@@ -1,0 +1,43 @@
+[project]
+name = "homestock-agent"
+version = "0.1.0"
+description = "Homestock AI service"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.168.1",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.18.1",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.0,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.10.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

@@ -1,0 +1,7 @@
+# Scripts, hooks and their tests. The agent project has its own settings.
+target-version = "py39"
+line-length = 100
+extend-exclude = ["agent"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

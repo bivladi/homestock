@@ -1,0 +1,31 @@
+# Java
+build/
+.gradle/
+.kotlin/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Web
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Editors and system
+.idea/
+.vscode/
+.DS_Store
+
+# AI tools: working files and personal settings
+.superpowers/
+.claude/settings.local.json
+.claude/worktrees/
