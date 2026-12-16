@@ -1,5 +1,6 @@
-pytest := "uv run --no-project --python 3.13 --with pytest==9.2.0 pytest"
+pytest := "uv run --no-project --python 3.13 --with pytest==9.2.0 --with pyyaml==6.0.5 pytest"
 ruff := "uv run --project agent ruff"
+actionlint := "uvx --from actionlint-py==1.7.12.25 actionlint"
 tooling := "scripts tests .claude/hooks"
 
 # List the available commands
@@ -72,6 +73,7 @@ format-web:
 lint-tooling:
     {{ ruff }} check {{ tooling }}
     {{ ruff }} format --check {{ tooling }}
+    {{ actionlint }}
 
 test-fast-tooling:
     {{ pytest }} tests
