@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: homestock-core
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8082
