@@ -29,7 +29,7 @@
 | Area | Versions |
 |---|---|
 | Java | Gradle 9.9.4, Spring Boot 4.2.0, Error Prone 2.54.0 with plugin `net.ltgt.errorprone` 5.2.0, Spotless 8.12.0, foojay resolver 1.0.0 |
-| Python | FastAPI 0.168.1, uvicorn 0.58.0, httpx 0.29.0, ruff 0.17.7, mypy 2.4.1, pytest 9.2.0 |
+| Python | FastAPI 0.168.1, uvicorn 0.58.0, httpx2 2.18.1, ruff 0.17.7, mypy 2.4.1, pytest 9.2.0 |
 | Web | Node 26, pnpm 12.29.0, Vite 8.4.4, React 19.3.1, TypeScript **6.0.3**, ESLint 10.17.0, typescript-eslint 8.76.0, Vitest 5.1.2, Prettier 3.10.3 |
 | Tools | just 1.59.0, gitleaks 8.30.1, uv 0.13.16 in CI and at least 0.10 locally, actionlint-py 1.7.12.25 |
 
