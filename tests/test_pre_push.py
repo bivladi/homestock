@@ -110,6 +110,36 @@ def test_child_commands_get_no_git_variables(pushed: Setup) -> None:
     assert not names & {"GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"}
 
 
+def test_refuses_a_branch_that_is_not_checked_out(pushed: Setup) -> None:
+    """The checks run on the working copy, so they would test the wrong code."""
+    git(pushed.repo, "switch", "--create", "topic")
+    change(pushed.repo, "agent/src/homestock_agent/extra.py", "x = 1\n")
+    git(pushed.repo, "switch", "main")
+
+    result = push(pushed.repo, "topic")
+
+    assert result.returncode != 0
+    assert "refs/heads/topic" in result.stdout
+    assert "check it out" in result.stdout
+    assert not pushed.calls.exists()
+
+
+def test_accepts_docs_on_a_branch_that_is_not_checked_out(pushed: Setup) -> None:
+    git(pushed.repo, "switch", "--create", "topic")
+    change(pushed.repo, "docs/note.md", "hello\n")
+    git(pushed.repo, "switch", "main")
+
+    assert push(pushed.repo, "topic").returncode == 0
+
+
+def test_accepts_an_annotated_tag_of_the_current_commit(pushed: Setup) -> None:
+    change(pushed.repo, "agent/src/homestock_agent/extra.py", "x = 1\n")
+    git(pushed.repo, "tag", "--annotate", "v1", "--message=v1")
+
+    assert push(pushed.repo, "v1").returncode == 0
+    assert pushed.calls.read_text() == "lint-agent test-fast-agent\n"
+
+
 def test_warns_about_uncommitted_changes(pushed: Setup) -> None:
     change(pushed.repo, "agent/src/homestock_agent/extra.py", "x = 1\n")
     (pushed.repo / "agent/src/homestock_agent/extra.py").write_text("x = 2\n")

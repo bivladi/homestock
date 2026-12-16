@@ -14,6 +14,10 @@ PROJECTS = ["java", "agent", "web", "tooling"]
 # The first matching rule decides. A path without a rule selects every project,
 # so a forgotten rule costs time instead of hiding a failure.
 RULES = [
+    # The tooling checks use the linters and formatters of these two projects.
+    (("agent/pyproject.toml", "agent/uv.lock"), ["agent", "tooling"]),
+    (("web/package.json", "web/pnpm-lock.yaml"), ["web", "tooling"]),
+    (("web/.nvmrc", "web/.prettierrc.json"), ["web", "tooling"]),
     (("backend/", "bff/", "build-logic/", "gradle/"), ["java"]),
     (("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew"), ["java"]),
     (("agent/",), ["agent"]),

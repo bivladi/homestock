@@ -37,6 +37,14 @@ def test_refuses_a_secret(repo_copy: Path) -> None:
     assert fake_secret() not in result.stdout
 
 
+@pytest.mark.parametrize("setting", ["color.ui", "color.diff"])
+def test_refuses_a_secret_when_git_always_uses_colour(repo_copy: Path, setting: str) -> None:
+    git(repo_copy, "config", setting, "always")
+    (repo_copy / "notes.txt").write_text(f'token = "{fake_secret()}"\n')
+
+    assert commit(repo_copy).returncode != 0
+
+
 def test_refuses_a_badly_formatted_python_file(repo_copy: Path) -> None:
     (repo_copy / "agent/src/homestock_agent/bad.py").write_text("x=1\n")
 
@@ -57,7 +65,11 @@ def test_accepts_clean_files_with_spaces_in_the_name(repo_copy: Path) -> None:
 
 
 def test_accepts_a_deleted_file(repo_copy: Path) -> None:
-    (repo_copy / "agent/src/homestock_agent/app.py").unlink()
+    gone = repo_copy / "agent/gone.py"
+    gone.write_text("x = 1\n")
+    git(repo_copy, "add", "--all")
+    git(repo_copy, "commit", "--no-verify", "--message=add")
+    gone.unlink()
 
     result = commit(repo_copy)
 

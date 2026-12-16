@@ -9,8 +9,8 @@ default:
 
 # Prepare this computer: check tools, enable git hooks, install dependencies
 setup:
-    python3 scripts/check_tools.py
     git config core.hooksPath .githooks
+    python3 scripts/check_tools.py
     uv sync --project agent
     pnpm --dir web install --frozen-lockfile
 

@@ -42,8 +42,20 @@ def tool_env(keep_git: bool) -> dict[str, str]:
     return env
 
 
+def without_colour(env: dict[str, str]) -> dict[str, str]:
+    """Make git print plain text. With colour always on, gitleaks finds nothing in its output."""
+    count = int(env.get("GIT_CONFIG_COUNT") or 0)
+    result = {**env, "GIT_CONFIG_COUNT": str(count + 2)}
+    for index, name in enumerate(["color.ui", "color.diff"], start=count):
+        result[f"GIT_CONFIG_KEY_{index}"] = name
+        result[f"GIT_CONFIG_VALUE_{index}"] = "false"
+    return result
+
+
 def run_check(check: Check, root: Path) -> bool:
     env = tool_env(check.keep_git)
+    if check.keep_git:
+        env = without_colour(env)
     folder = root / check.folder
     program = check.command[0]
     if not program.startswith("./") and shutil.which(program, path=env["PATH"]) is None:

@@ -16,20 +16,24 @@ def is_missing(commit: str) -> bool:
     return set(commit) == {"0"}
 
 
-def projects_to_check(lines: list[str], root: Path) -> list[str]:
-    """Projects changed by the pushed refs, which git lists on standard input."""
-    paths: set[str] = set()
-    for line in lines:
-        _, local_commit, _, remote_commit = line.split()
-        if is_missing(local_commit):
-            continue
-        bases = ["origin/main"] if is_missing(remote_commit) else [remote_commit, "origin/main"]
-        compared = (changed_paths(base, local_commit, root) for base in bases)
-        changed = next((result for result in compared if result is not None), None)
-        if changed is None:
-            return PROJECTS
-        paths.update(changed)
-    return projects_for(paths)
+def projects_to_check(local_commit: str, remote_commit: str, root: Path) -> list[str]:
+    """Projects changed by one pushed branch or tag."""
+    bases = ["origin/main"] if is_missing(remote_commit) else [remote_commit, "origin/main"]
+    for base in bases:
+        paths = changed_paths(base, local_commit, root)
+        if paths is not None:
+            return projects_for(paths)
+    return PROJECTS
+
+
+def is_checked_out(commit: str, root: Path) -> bool:
+    result = subprocess.run(
+        ["git", "rev-parse", f"{commit}^{{commit}}", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        encoding="utf-8",
+    )
+    return result.returncode == 0 and len(set(result.stdout.split())) == 1
 
 
 def has_uncommitted_changes(root: Path) -> bool:
@@ -41,12 +45,28 @@ def has_uncommitted_changes(root: Path) -> bool:
 
 def main() -> int:
     root = repo_root()
-    projects = projects_to_check(sys.stdin.read().splitlines(), root)
-    if not projects:
+    selected: set[str] = set()
+    # Git writes one line for each pushed ref: local ref, local commit, remote ref, remote commit.
+    for line in sys.stdin.read().splitlines():
+        local_ref, local_commit, _, remote_commit = line.rsplit(" ", 3)
+        if is_missing(local_commit):
+            continue
+        projects = projects_to_check(local_commit, remote_commit, root)
+        if projects and not is_checked_out(local_commit, root):
+            report(f"{local_ref} is not checked out, so its tests cannot run here.")
+            report("Please check it out and push again.")
+            return 1
+        selected.update(projects)
+    if not selected:
         return 0
     if has_uncommitted_changes(root):
         report("Warning: you have uncommitted changes. The checks include them, the push does not.")
-    recipes = [recipe for name in projects for recipe in (f"lint-{name}", f"test-fast-{name}")]
+    recipes = [
+        recipe
+        for name in PROJECTS
+        if name in selected
+        for recipe in (f"lint-{name}", f"test-fast-{name}")
+    ]
     return 0 if run_check(Check("Checks before push", ["just", *recipes]), root) else 1
 
 

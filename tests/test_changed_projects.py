@@ -24,6 +24,11 @@ ALL = ["java", "agent", "web", "tooling"]
         (["docs/adr/0001-x.md", "AGENTS.md", "CLAUDE.md"], ["tooling"]),
         (["agent/CLAUDE.md"], ["agent", "tooling"]),
         (["docs/specs/001-foundation.md", "README.md", "LICENSE"], []),
+        (["agent/uv.lock"], ["agent", "tooling"]),
+        (["agent/pyproject.toml"], ["agent", "tooling"]),
+        (["web/package.json"], ["web", "tooling"]),
+        (["web/pnpm-lock.yaml"], ["web", "tooling"]),
+        (["web/.nvmrc", "web/.prettierrc.json"], ["web", "tooling"]),
         (["justfile"], ALL),
         ([".github/workflows/ci.yml"], ALL),
         (["something/new.txt"], ALL),
@@ -47,20 +52,27 @@ def run(repo: Path, *args: str) -> str:
     return result.stdout
 
 
+def add_file(repo: Path, name: str) -> None:
+    (repo / name).write_text("hello\n")
+    commit_all(repo)
+
+
 def commit_all(repo: Path) -> None:
     git(repo, "add", "--all")
     git(repo, "commit", "--no-verify", "--message=change")
 
 
 def test_move_between_projects_selects_both(repo_copy: Path) -> None:
-    git(repo_copy, "mv", "agent/src/homestock_agent/app.py", "web/app.py")
+    add_file(repo_copy, "agent/moved.txt")
+    git(repo_copy, "mv", "agent/moved.txt", "web/moved.txt")
     commit_all(repo_copy)
 
     assert run(repo_copy, "--base", "HEAD~1").split() == ["agent", "web"]
 
 
 def test_deleted_file_selects_its_project(repo_copy: Path) -> None:
-    (repo_copy / "web/src/App.tsx").unlink()
+    add_file(repo_copy, "web/deleted.txt")
+    (repo_copy / "web/deleted.txt").unlink()
     commit_all(repo_copy)
 
     assert run(repo_copy, "--base", "HEAD~1").split() == ["web"]
