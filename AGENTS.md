@@ -1,0 +1,42 @@
+# Homestock: rules for coding agents
+
+Homestock tracks household consumables across several places and has an AI agent that proposes changes for the user to approve. Read [docs/high-level-design.md](docs/high-level-design.md) before changing how parts work together.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `bff/` | Java gateway: login, sessions, routing. No business logic |
+| `backend/` | Java app that owns all business data and rules |
+| `agent/` | Python service that owns everything AI |
+| `web/` | React app |
+| `build-logic/` | Build rules shared by the Java projects |
+| `scripts/`, `.githooks/`, `.claude/`, `tests/` | Repository tooling and its tests |
+| `docs/specs/`, `docs/plans/`, `docs/adr/` | What we build, how, and why |
+
+`bff/` and `backend/` form one Gradle build in the root folder.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `just setup` | Prepare this computer. Run it once after cloning |
+| `just lint` | All checks without tests |
+| `just test-fast` | Unit tests, without Docker |
+| `just test` | All tests |
+| `just format` | Format everything |
+
+Add `-java`, `-agent`, `-web` or `-tooling` to `lint`, `test-fast`, `test` or `format` to run one part, for example `just lint-web`.
+
+## Rules
+
+- Java owns business data and Python owns AI data. Neither reads the other's database schema.
+- The browser calls only the BFF, and tokens never reach the browser.
+- Nothing the agent proposes is written to business data before the user approves it.
+- Write the test first and see it fail. A failing test may be committed, but not pushed.
+- Never skip a failing hook with `--no-verify`. Fix the cause.
+- No secrets, personal data or prompt text in code, logs or test data.
+- Generated code is not edited and not committed.
+- A decision with lasting impact gets an ADR in `docs/adr/`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org). They carry no `Co-Authored-By` line for an AI tool.
+- A commit that adds a skill or hook says what prompted it: repeated work, a mistake or a clear risk.
