@@ -68,3 +68,12 @@ def test_skills_have_name_and_description() -> None:
         fields = dict(re.findall(r"^(\w[\w-]*): *(.+)$", frontmatter[1], flags=re.MULTILINE))
         assert fields.get("name") == skill.parent.name
         assert fields.get("description")
+
+
+def test_pull_request_template_has_four_parts() -> None:
+    text = (ROOT / ".github/pull_request_template.md").read_text(encoding="utf-8")
+
+    found = sections(text)
+
+    assert list(found) == ["Spec and plan", "Decisions", "Problems found", "Verification"]
+    assert "| Problem | Found by | Resolution |" in found["Problems found"]
