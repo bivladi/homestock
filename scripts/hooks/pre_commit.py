@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from hooks.common import Check, repo_root, report, run_check
+from hooks.common import PRETTIER, RUFF, Check, repo_root, report, run_check
 
 SECRETS = Check(
     "Secret scan (gitleaks)",
@@ -37,11 +37,10 @@ def checks_for(paths: list[str]) -> list[Check]:
         checks.append(Check("Java format (Spotless)", ["./gradlew", "spotlessCheck", "--quiet"]))
     python = [path for path in paths if path.endswith(".py")]
     if python:
-        ruff = ["uv", "run", "--quiet", "--frozen", "--project", "agent", "ruff"]
-        checks.append(Check("Python format (ruff)", [*ruff, "format", "--check", "--", *python]))
+        checks.append(Check("Python format (ruff)", [*RUFF, "format", "--check", "--", *python]))
     web = [path[len("web/") :] for path in paths if path.startswith("web/")]
     if web:
-        prettier = ["pnpm", "exec", "prettier", "--check", "--ignore-unknown", "--"]
+        prettier = [*PRETTIER, "--check", "--ignore-unknown", "--"]
         checks.append(Check("Web format (Prettier)", [*prettier, *web], folder="web"))
     return checks
 

@@ -10,6 +10,9 @@ from typing import NamedTuple
 # Programs such as IDEs start hooks with a short PATH that misses these folders.
 FALLBACK_FOLDERS = ["/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin")]
 
+RUFF = ["uv", "run", "--quiet", "--frozen", "--project", "agent", "ruff"]  # run in the root
+PRETTIER = ["pnpm", "exec", "prettier"]  # run in web/
+
 
 class Check(NamedTuple):
     name: str

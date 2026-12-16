@@ -1,6 +1,6 @@
 pytest := "uv run --no-project --python 3.13 --with pytest==9.2.0 pytest"
 ruff := "uv run --project agent ruff"
-tooling := "scripts tests"
+tooling := "scripts tests .claude/hooks"
 
 # List the available commands
 default:
