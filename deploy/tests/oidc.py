@@ -108,16 +108,17 @@ def sign_in(email: str, password: str = PASSWORD) -> Tokens:
 
 def exchange(client: str, token: str, audience: str) -> tuple[int, dict]:
     """Ask for a token for one service in place of the given one."""
-    return request_token(
-        client,
-        {
-            "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
-            "subject_token": token,
-            "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
-            "audience": audience,
-            "scope": f"{audience}-access",
-        },
-    )
+    return request_token(client, exchange_form(token, audience))
+
+
+def exchange_form(token: str, audience: str) -> dict[str, str]:
+    return {
+        "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+        "subject_token": token,
+        "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
+        "audience": audience,
+        "scope": f"{audience}-access",
+    }
 
 
 def request_token(client: str, form: dict[str, str]) -> tuple[int, dict]:

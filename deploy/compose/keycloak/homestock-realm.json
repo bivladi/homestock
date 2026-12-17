@@ -8,6 +8,8 @@
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
   "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12)",
   "accessTokenLifespan": 300,
   "smtpServer": {
     "host": "mailpit",

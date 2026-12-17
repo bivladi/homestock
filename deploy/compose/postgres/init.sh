@@ -16,9 +16,10 @@ revoke connect on database homestock from public;
 SQL
 
 # A user that owns one schema, finds its tables there by default, and has no other rights.
+# One transaction, so the user exists only when its schema does. The health check relies on it.
 add_service() {
   local user=$1 schema=$2
-  run_sql --set=user="$user" --set=schema="$schema" --set=password="${user/_/-}-local-only" <<'SQL'
+  run_sql --single-transaction --set=user="$user" --set=schema="$schema" --set=password="${user/_/-}-local-only" <<'SQL'
 create user :"user" password :'password';
 grant connect on database homestock to :"user";
 create schema :"schema" authorization :"user";

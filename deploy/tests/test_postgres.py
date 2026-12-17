@@ -103,11 +103,15 @@ def test_second_start_keeps_data(stack: Stack) -> None:
 
 
 def test_not_ready_after_a_failed_setup(tmp_path: Path) -> None:
-    """Postgres itself starts again after a failed setup, but without all its users."""
+    """Postgres itself starts again after a failed setup, but without all users and schemas."""
     script = (COMPOSE_FILE.parent / "postgres" / "init.sh").read_text(encoding="utf-8")
-    assert "add_service bff_app" in script
+    last_step = "add_service bff_app bff"
+    assert script.rstrip().endswith(last_step)
     broken_script = tmp_path / "init.sh"
-    broken_script.write_text(script.replace("add_service bff_app", "exit 1 #"))
+    broken_script.write_text(
+        # Postgres refuses schema names that start with pg_.
+        script.replace(last_step, "add_service bff_app pg_bff")
+    )
     broken_script.chmod(0o755)
     override = tmp_path / "broken.yaml"
     override.write_text(
@@ -127,3 +131,4 @@ def test_not_ready_after_a_failed_setup(tmp_path: Path) -> None:
 
     assert first.returncode != 0
     assert second.returncode != 0
+    assert "is unhealthy" in second.stderr

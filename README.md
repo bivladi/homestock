@@ -43,9 +43,9 @@ This starts the parts around our own services:
 
 There are two demo users, `anna@example.com` and `ben@example.com`, both with the password `homestock-local-only`. Postgres listens on port 5432.
 
-`just down` stops the stack and keeps its data. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start.
+`just down` stops the stack and keeps the users and the database. It empties the inbox. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start.
 
-If a port is already in use, choose another one, for example `POSTGRES_PORT=5433 just infra`. The variables are in [`compose.yaml`](deploy/compose/compose.yaml).
+If a port is already in use, choose another one, for example `POSTGRES_PORT=5433 just infra`. The variables are in [`compose.yaml`](deploy/compose/compose.yaml). Set them the same way every time. After changing `HOMESTOCK_PORT`, also run `just infra-reset`, because Keycloak stores that address on its first start and refuses to sign in from another one.
 
 ## Commands
 

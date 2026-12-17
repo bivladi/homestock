@@ -1,8 +1,9 @@
 """The realm lets people sign in and lets our services exchange tokens, and nothing more."""
 
 import json
+import re
 import time
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import urlopen
 
 import pytest
@@ -16,6 +17,7 @@ from oidc import (
     callback_parameters,
     claims,
     exchange,
+    exchange_form,
     login_url,
     pkce,
     request_token,
@@ -48,6 +50,26 @@ def test_issuer_is_public_on_both_addresses(stack: Stack) -> None:
     assert public["issuer"] == internal["issuer"] == REALM
     assert public["token_endpoint"].startswith(REALM)
     assert internal["token_endpoint"].startswith("http://keycloak:8080/")
+
+
+def test_token_requested_internally_has_the_public_issuer(stack: Stack, anna: Tokens) -> None:
+    """Our services ask for tokens over the internal address."""
+    form = {
+        "client_id": "homestock-bff",
+        "client_secret": "homestock-bff-local-only",
+        **exchange_form(anna.access, "homestock-core"),
+    }
+    response = stack.compose(
+        "exec",
+        "--no-TTY",
+        "postgres",
+        "wget",
+        "-qO-",
+        f"--post-data={urlencode(form)}",
+        "http://keycloak:8080/realms/homestock/protocol/openid-connect/token",
+    )
+
+    assert claims(json.loads(response.stdout)["access_token"])["iss"] == REALM
 
 
 @pytest.mark.parametrize("name", ["Anna", "Ben"])
@@ -120,27 +142,37 @@ def test_password_grant_is_refused() -> None:
     assert body["error"] == "unauthorized_client"
 
 
-def test_registration_sends_verification_email(stack: Stack) -> None:
+def verification_link(stack: Stack, address: str) -> str:
+    search = f"{stack.mailpit_url}/api/v1/search?query={quote(f'to:{address}')}"
+    deadline = time.monotonic() + 10
+    while not (messages := get_json(search)["messages"]):
+        assert time.monotonic() < deadline, "no email arrived"
+        time.sleep(0.2)
+    assert len(messages) == 1
+    text = get_json(f"{stack.mailpit_url}/api/v1/message/{messages[0]['ID']}")["Text"]
+    link = re.search(rf"{re.escape(REALM)}/login-actions/action-token\S+", text)
+    assert link, text
+    return link[0]
+
+
+def test_new_user_signs_up_with_a_verified_email(stack: Stack) -> None:
     email = "new.person@example.com"
     browser = Browser()
     page = browser.open(login_url(pkce()[1], page="registrations"))
-    browser.submit(
-        page,
-        "kc-register-form",
-        {
-            "email": email,
-            "firstName": "New",
-            "lastName": "Person",
-            "password": PASSWORD,
-            "password-confirm": PASSWORD,
-        },
+    page = browser.submit(
+        page, "kc-register-form", {"email": email, "firstName": "New", "lastName": "Person"}
+    )
+    assert "code" not in parse_qs(urlsplit(page.location).query), "signed in without the email"
+
+    # Keycloak asks for the password only after the link in the email was opened.
+    page = browser.open(verification_link(stack, email))
+    too_short = "elevenchars"
+    page = browser.submit(
+        page, "kc-passwd-update-form", {"password-new": too_short, "password-confirm": too_short}
+    )
+    page = browser.submit(
+        page, "kc-passwd-update-form", {"password-new": PASSWORD, "password-confirm": PASSWORD}
     )
 
-    search = f"{stack.mailpit_url}/api/v1/search?query={quote(f'to:{email}')}"
-    deadline = time.monotonic() + 10
-    while not (messages := get_json(search)["messages"]) and time.monotonic() < deadline:
-        time.sleep(0.2)
-
-    assert len(messages) == 1
-    text = get_json(f"{stack.mailpit_url}/api/v1/message/{messages[0]['ID']}")["Text"]
-    assert f"{REALM}/login-actions/action-token?" in text
+    assert callback_parameters(page)["code"]
+    assert claims(sign_in(email).id)["email_verified"] is True

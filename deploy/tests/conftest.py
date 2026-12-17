@@ -9,6 +9,7 @@ import pytest
 
 TESTS = Path(__file__).resolve().parent
 COMPOSE_FILE = TESTS.parent / "compose" / "compose.yaml"
+REALM_FILE = TESTS.parent / "compose" / "keycloak" / "homestock-realm.json"
 TEST_COMPOSE_FILE = TESTS / "compose.test.yaml"
 
 PORTS = {

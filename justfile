@@ -22,7 +22,7 @@ infra:
     @echo "Keycloak  http://localhost:${KEYCLOAK_PORT:-8081}"
     @echo "Mailpit   http://localhost:${MAILPIT_PORT:-8025}"
 
-# Stop the local stack and keep its data
+# Stop the local stack and keep its database
 down:
     {{ compose }} down
 
