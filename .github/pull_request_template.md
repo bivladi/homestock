@@ -1,20 +1,9 @@
-<!-- One or two sentences: what changes for the people who use or build Homestock? -->
+<!-- One or two sentences: what can people who use or build Homestock do now? Link the plan, if there is one. -->
 
-## Spec and plan
+## What changed
 
-<!-- Links to the files in docs/specs/ and docs/plans/, or "None" for a small change. -->
+<!-- A few points, in plain words. Describe the result, not the steps that led to it. -->
 
-## Decisions
+## Good to know
 
-<!-- Choices made while building that the plan did not settle: what, why, and what it costs if wrong. Link new ADRs. -->
-
-## Problems found
-
-<!-- Found by: tests, AI review or person. Write "None recorded" when there are none. -->
-
-| Problem | Found by | Resolution |
-| ------- | -------- | ---------- |
-
-## Verification
-
-<!-- Commands that were run and their results. Say what was not checked. -->
+<!-- At most five short points a reader would otherwise trip over: pitfalls, new commands, known gaps. Delete this section when there are none. -->

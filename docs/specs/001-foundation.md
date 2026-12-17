@@ -225,14 +225,14 @@ The repository carries its own guidance for AI coding agents. Each mechanism has
 
 | Skill | What it does | Added in |
 |---|---|---|
-| `prepare-pr` | Collects the decisions and review findings from the superpowers working folder and drafts the pull request from the template. It does not push or open anything. | Step 1 |
+| `prepare-pr` | Drafts a short pull request text from the template, and saves the decisions and review findings from the superpowers working folder in a local report. It does not push or open anything. | Step 1 |
 | `write-adr` | Writes a numbered ADR: context, decision, alternatives, consequences | Step 1 |
 | `add-endpoint` | Adds an endpoint in a fixed order: contract, permission tests, Java, web client, UI | End of step 4 |
 | `add-migration` | Adds a Flyway or Alembic migration that is safe for existing data, with a test | End of step 5 |
 
 The last two are written from work already done by hand in this phase. Each skill is tried on a real task before it is merged.
 
-The pull request template has four parts: links to the spec and plan, decisions made, problems found and by whom (tests, AI review or a person), and how the change was verified.
+The pull request text is short: what changed, and what a reader should know, such as pitfalls and known gaps. Decisions made while building, review findings and test results stay in the local report. A decision with lasting impact gets an ADR.
 
 **Hooks**
 
