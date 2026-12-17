@@ -48,3 +48,28 @@ def test_final_job_accepts_only_success() -> None:
 
     for result in ["failure", "cancelled", "skipped"]:
         assert f"contains(needs.*.result, '{result}')" in condition
+
+
+def test_dependency_review_blocks_vulnerable_libraries() -> None:
+    jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+    [review] = [
+        step
+        for step in jobs["dependencies"]["steps"]
+        if step.get("uses", "").startswith("actions/dependency-review-action@")
+    ]
+
+    assert review["with"]["fail-on-severity"] == "moderate"
+
+
+def test_pull_requests_get_no_write_access() -> None:
+    """Code from a pull request runs in these jobs, before anyone has reviewed it."""
+    for path in sorted(WORKFLOWS.glob("*.y*ml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers = workflow[True]
+        # This trigger runs for pull requests with the rights of the main branch.
+        assert "pull_request_target" not in triggers, path.name
+        if "pull_request" not in triggers:
+            continue
+        # Without this block, the rights depend on a setting of the repository.
+        assert workflow["permissions"] == {"contents": "read"}, path.name
+        assert [name for name, job in workflow["jobs"].items() if "permissions" in job] == []
