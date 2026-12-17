@@ -1,0 +1,27 @@
+# The local stack for development and tests. Start it with `just infra`.
+# The passwords here are only for this stack, which is reachable only from this computer.
+name: homestock
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    environment:
+      POSTGRES_DB: homestock
+      POSTGRES_PASSWORD: postgres-local-only
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Signs in as the last user that init.sh creates, so a failed setup is never healthy.
+      # It uses TCP, which Postgres does not open during setup.
+      test: ["CMD", "psql", "--host=127.0.0.1", "--username=bff_app", "--dbname=homestock", "--command=select 1"]
+      start_period: 20s
+      start_interval: 1s
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
