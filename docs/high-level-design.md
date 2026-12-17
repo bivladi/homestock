@@ -294,7 +294,7 @@ Versions were checked on 2026-12-15. Pin the latest stable release when each par
 
 ## 11. Delivery and runtime
 
-**Pull requests** run only the jobs for changed paths: build, format, static checks, tests, contract checks, the fast eval subset and security scans. End-to-end tests run on the full stack in Docker Compose.
+**Pull requests** run every check for every project, so a change in one that breaks another is found before the merge: build, format, static checks, tests, contract checks and security scans. Only the fast eval subset depends on what changed, because it calls paid models. End-to-end tests run on the full stack in Docker Compose.
 
 **Main** builds images, creates SBOMs, signs the images and pushes them to GHCR. It then updates the image tags in `deploy/gitops`. Argo CD syncs the cluster, and smoke tests follow.
 

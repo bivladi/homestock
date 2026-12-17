@@ -1,6 +1,6 @@
 """Print the projects affected by the changes between two commits.
 
-Used by the pre-push hook and by CI, so both follow the same rules.
+Used by the pre-push hook. CI always runs every project.
 """
 
 import argparse
@@ -9,13 +9,13 @@ from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
-PROJECTS = ["java", "agent", "web", "tooling"]
+PROJECTS = ["java", "agent", "web", "tooling", "stack"]
 
 # The first matching rule decides. A path without a rule selects every project,
 # so a forgotten rule costs time instead of hiding a failure.
 RULES = [
-    # The tooling checks use the linters and formatters of these two projects.
-    (("agent/pyproject.toml", "agent/uv.lock"), ["agent", "tooling"]),
+    # Other projects use the linters and formatters of these two.
+    (("agent/pyproject.toml", "agent/uv.lock"), ["agent", "tooling", "stack"]),
     (("web/package.json", "web/pnpm-lock.yaml"), ["web", "tooling"]),
     (("web/.nvmrc", "web/.prettierrc.json"), ["web", "tooling"]),
     (("backend/", "bff/", "build-logic/", "gradle/"), ["java"]),
@@ -23,6 +23,7 @@ RULES = [
     (("agent/",), ["agent"]),
     (("web/",), ["web"]),
     (("contracts/",), ["java", "web"]),
+    (("deploy/",), ["stack"]),
     (("scripts/", "tests/", ".githooks/", ".claude/", "docs/adr/", "ruff.toml"), ["tooling"]),
     (("docs/", "README.md", "LICENSE"), []),
 ]
@@ -63,16 +64,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", default="HEAD")
-    parser.add_argument("--format", choices=["plain", "github"], default="plain")
     args = parser.parse_args()
 
     paths = changed_paths(args.base, args.head, Path.cwd())
-    projects = PROJECTS if paths is None else projects_for(paths)
-    if args.format == "github":
-        for project in PROJECTS:
-            print(f"{project}={'true' if project in projects else 'false'}")
-    else:
-        print(" ".join(projects))
+    print(" ".join(PROJECTS if paths is None else projects_for(paths)))
 
 
 if __name__ == "__main__":

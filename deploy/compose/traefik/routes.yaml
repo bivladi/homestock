@@ -1,0 +1,19 @@
+# Which service answers which path. Keep in step with section 3.1 of docs/specs/001-foundation.md.
+http:
+  routers:
+    bff:
+      rule: PathPrefix(`/api/`) || PathPrefix(`/oauth2/`) || PathPrefix(`/login/`) || Path(`/logout`)
+      service: bff
+    web:
+      rule: PathPrefix(`/`)
+      service: web
+
+  services:
+    bff:
+      loadBalancer:
+        servers:
+          - url: '{{ env "BFF_URL" }}'
+    web:
+      loadBalancer:
+        servers:
+          - url: '{{ env "WEB_URL" }}'

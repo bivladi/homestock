@@ -77,7 +77,8 @@ def test_unknown_history_checks_every_project(pushed: Setup) -> None:
 
     assert pushed.calls.read_text() == (
         "lint-java test-fast-java lint-agent test-fast-agent "
-        "lint-web test-fast-web lint-tooling test-fast-tooling\n"
+        "lint-web test-fast-web lint-tooling test-fast-tooling "
+        "lint-stack test-fast-stack\n"
     )
 
 

@@ -225,14 +225,14 @@ The repository carries its own guidance for AI coding agents. Each mechanism has
 
 | Skill | What it does | Added in |
 |---|---|---|
-| `prepare-pr` | Collects the decisions and review findings from the superpowers working folder and drafts the pull request from the template. It does not push or open anything. | Step 1 |
+| `prepare-pr` | Drafts a short pull request text from the template, and saves the decisions and review findings from the superpowers working folder in a local report. It does not push or open anything. | Step 1 |
 | `write-adr` | Writes a numbered ADR: context, decision, alternatives, consequences | Step 1 |
 | `add-endpoint` | Adds an endpoint in a fixed order: contract, permission tests, Java, web client, UI | End of step 4 |
 | `add-migration` | Adds a Flyway or Alembic migration that is safe for existing data, with a test | End of step 5 |
 
 The last two are written from work already done by hand in this phase. Each skill is tried on a real task before it is merged.
 
-The pull request template has four parts: links to the spec and plan, decisions made, problems found and by whom (tests, AI review or a person), and how the change was verified.
+The pull request text is short: what changed, and what a reader should know, such as pitfalls and known gaps. Decisions made while building, review findings and test results stay in the local report. A decision with lasting impact gets an ADR.
 
 **Hooks**
 
@@ -273,7 +273,7 @@ Each step ends in a working state and is reviewed before the next begins.
 
 | Step | Delivers | Done when |
 |---|---|---|
-| 1. Repository base | Git, layout, `justfile`, `AGENTS.md` and root `CLAUDE.md`, empty but buildable projects, CI with path filters, pull request template, format, commit and push hooks, skills `prepare-pr` and `write-adr`, ADRs 1–4 | `just lint` and `just test` pass locally and in CI; the hook tests pass; the pull request for this step was drafted with `prepare-pr` |
+| 1. Repository base | Git, layout, `justfile`, `AGENTS.md` and root `CLAUDE.md`, empty but buildable projects, CI that checks every project, pull request template, format, commit and push hooks, skills `prepare-pr` and `write-adr`, ADRs 1–4 | `just lint` and `just test` pass locally and in CI; the hook tests pass; the pull request for this step was drafted with `prepare-pr` |
 | 2. Local stack | Compose with Postgres, Keycloak realm import, Mailpit, Traefik; demo users Anna and Ben | `just infra` starts cleanly from nothing; the schema isolation test passes |
 | 3. Login slice | BFF login, `/api/me`, `whoami` through Python, streaming check, landing page | Token tests and the streaming check pass; a user sees their own name |
 | 4. Households | Create, list, view and edit, from contract to UI; protected-files hook and its CI check; skill `add-endpoint` | Boundary and hook tests pass; a household can be created in the browser |

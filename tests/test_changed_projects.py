@@ -6,7 +6,7 @@ import pytest
 from changed_projects import projects_for
 from conftest import ROOT, git
 
-ALL = ["java", "agent", "web", "tooling"]
+ALL = ["java", "agent", "web", "tooling", "stack"]
 
 
 @pytest.mark.parametrize(
@@ -19,13 +19,15 @@ ALL = ["java", "agent", "web", "tooling"]
         (["agent/src/a.py"], ["agent"]),
         (["web/src/App.tsx"], ["web"]),
         (["contracts/openapi.yaml"], ["java", "web"]),
+        (["deploy/compose/compose.yaml"], ["stack"]),
+        (["deploy/tests/test_postgres.py"], ["stack"]),
         (["scripts/check_tools.py"], ["tooling"]),
         ([".claude/skills/write-adr/SKILL.md"], ["tooling"]),
         (["docs/adr/0001-x.md", "AGENTS.md", "CLAUDE.md"], ["tooling"]),
         (["agent/CLAUDE.md"], ["agent", "tooling"]),
         (["docs/specs/001-foundation.md", "README.md", "LICENSE"], []),
-        (["agent/uv.lock"], ["agent", "tooling"]),
-        (["agent/pyproject.toml"], ["agent", "tooling"]),
+        (["agent/uv.lock"], ["agent", "tooling", "stack"]),
+        (["agent/pyproject.toml"], ["agent", "tooling", "stack"]),
         (["web/package.json"], ["web", "tooling"]),
         (["web/pnpm-lock.yaml"], ["web", "tooling"]),
         (["web/.nvmrc", "web/.prettierrc.json"], ["web", "tooling"]),
@@ -82,10 +84,8 @@ def test_unknown_base_selects_everything(repo_copy: Path) -> None:
     assert run(repo_copy, "--base", "f" * 40).split() == ALL
 
 
-def test_github_format(repo_copy: Path) -> None:
+def test_new_file_with_a_space_selects_its_project(repo_copy: Path) -> None:
     (repo_copy / "web/src/new file.ts").write_text("export {};\n")
     commit_all(repo_copy)
 
-    output = run(repo_copy, "--base", "HEAD~1", "--head", "HEAD", "--format", "github")
-
-    assert output == "java=false\nagent=false\nweb=true\ntooling=false\n"
+    assert run(repo_copy, "--base", "HEAD~1").split() == ["web"]

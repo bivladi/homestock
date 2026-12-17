@@ -70,10 +70,8 @@ def test_skills_have_name_and_description() -> None:
         assert fields.get("description")
 
 
-def test_pull_request_template_has_four_parts() -> None:
+def test_pull_request_template_is_short() -> None:
+    """Readers want to know what changed. How it was built stays in a local report."""
     text = (ROOT / ".github/pull_request_template.md").read_text(encoding="utf-8")
 
-    found = sections(text)
-
-    assert list(found) == ["Spec and plan", "Decisions", "Problems found", "Verification"]
-    assert "| Problem | Found by | Resolution |" in found["Problems found"]
+    assert list(sections(text)) == ["What changed", "Good to know"]

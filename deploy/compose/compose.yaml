@@ -1,0 +1,105 @@
+# The local stack for development and tests. Start it with `just infra`.
+# The passwords here are only for this stack, which is reachable only from this computer.
+name: homestock
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    environment:
+      POSTGRES_DB: homestock
+      POSTGRES_PASSWORD: postgres-local-only
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Signs in as the last user that init.sh creates, so a failed setup is never healthy.
+      # It uses TCP, which Postgres does not open during setup.
+      test: ["CMD", "psql", "--host=127.0.0.1", "--username=bff_app", "--dbname=homestock", "--command=select 1"]
+      start_period: 20s
+      start_interval: 1s
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak-local-only
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: homestock-local-only
+      # Tokens name this address as issuer, whichever address they were requested from.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8081}
+      # Our services use http://keycloak:8080 and get internal addresses back.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      # The realm file refers to this one, so a new port takes effect after `just infra-reset`.
+      HOMESTOCK_URL: http://localhost:${HOMESTOCK_PORT:-8080}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      # Keycloak imports the realm only when it does not exist yet, so a change in the file
+      # takes effect after `just infra-reset`.
+      - ./keycloak/homestock-realm.json:/opt/keycloak/data/import/homestock-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl. This is the check from Keycloak's documentation.
+      test:
+        - CMD
+        - bash
+        - -c
+        - "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"
+      start_period: 120s
+      start_interval: 2s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      start_period: 15s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  traefik:
+    image: traefik:v3.8.2@sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968
+    command:
+      - --entryPoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --ping
+    environment:
+      # By default, services that run on this computer, for example from an IDE.
+      BFF_URL: ${BFF_URL:-http://host.docker.internal:8083}
+      WEB_URL: ${WEB_URL:-http://host.docker.internal:5173}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:${HOMESTOCK_PORT:-8080}:80"
+    volumes:
+      - ./traefik/routes.yaml:/etc/traefik/routes.yaml:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      start_period: 15s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres-data:

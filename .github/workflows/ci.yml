@@ -21,25 +21,6 @@ env:
   UV_VERSION: "0.13.16"
 
 jobs:
-  changes:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      java: ${{ steps.projects.outputs.java }}
-      agent: ${{ steps.projects.outputs.agent }}
-      web: ${{ steps.projects.outputs.web }}
-      tooling: ${{ steps.projects.outputs.tooling }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Find changed projects
-        id: projects
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python3 scripts/changed_projects.py --base "$BASE" --format github | tee -a "$GITHUB_OUTPUT"
-
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -53,8 +34,6 @@ jobs:
         run: gitleaks git --redact --no-banner --verbose
 
   java:
-    needs: changes
-    if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -72,8 +51,6 @@ jobs:
       - run: just lint-java test-java
 
   agent:
-    needs: changes
-    if: needs.changes.outputs.agent == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -90,8 +67,6 @@ jobs:
       - run: just lint-agent test-agent
 
   web:
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -114,8 +89,6 @@ jobs:
       - run: pnpm --dir web build
 
   tooling:
-    needs: changes
-    if: needs.changes.outputs.tooling == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -137,13 +110,28 @@ jobs:
       - uses: ./.github/actions/install-gitleaks
       - run: just lint-tooling test-tooling
 
-  # The only check that main requires. Skipped jobs are fine: their project did not change.
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: ${{ env.JUST_VERSION }}
+      - run: just lint-stack test-stack
+
+  # The only check that main requires. Every job runs on every change.
   ci:
-    needs: [changes, secrets, java, agent, web, tooling]
+    needs: [secrets, java, agent, web, tooling, stack]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Fail when a job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - name: Fail unless every job passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
