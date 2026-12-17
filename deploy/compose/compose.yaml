@@ -23,5 +23,59 @@ services:
       timeout: 5s
       retries: 10
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak-local-only
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: homestock-local-only
+      # Tokens name this address as issuer, whichever address they were requested from.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8081}
+      # Our services use http://keycloak:8080 and get internal addresses back.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      # The realm file refers to this one.
+      HOMESTOCK_URL: http://localhost:${HOMESTOCK_PORT:-8080}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      # Keycloak imports the realm only when it does not exist yet, so a change in the file
+      # takes effect after `just infra-reset`.
+      - ./keycloak/homestock-realm.json:/opt/keycloak/data/import/homestock-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl. This is the check from Keycloak's documentation.
+      test:
+        - CMD
+        - bash
+        - -c
+        - "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"
+      start_period: 120s
+      start_interval: 2s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      start_period: 15s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
 volumes:
   postgres-data:
