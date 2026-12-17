@@ -10,6 +10,7 @@ Homestock tracks household consumables across several places and has an AI agent
 | `backend/` | Java app that owns all business data and rules |
 | `agent/` | Python service that owns everything AI |
 | `web/` | React app |
+| `deploy/` | Local stack: Postgres, Keycloak, Mailpit, Traefik, and its tests |
 | `build-logic/` | Build rules shared by the Java projects |
 | `scripts/`, `.githooks/`, `.claude/`, `tests/` | Repository tooling and its tests |
 | `docs/specs/`, `docs/plans/`, `docs/adr/` | What we build, how, and why |
@@ -21,12 +22,16 @@ Homestock tracks household consumables across several places and has an AI agent
 | Command | Does |
 |---|---|
 | `just setup` | Prepare this computer. Run it once after cloning |
+| `just infra` | Start the local stack |
+| `just down` | Stop it and keep its data |
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |
-| `just test` | All tests |
+| `just test` | All tests. Docker must be running |
 | `just format` | Format everything |
 
-Add `-java`, `-agent`, `-web` or `-tooling` to `lint`, `test-fast`, `test` or `format` to run one part, for example `just lint-web`.
+Add `-java`, `-agent`, `-web`, `-tooling` or `-stack` to `lint`, `test-fast`, `test` or `format` to run one part, for example `just lint-web`.
+
+The local stack reads the realm file and `init.sh` in `deploy/compose/` only on its first start. After changing one, `just infra-reset` is needed. It deletes all local data, so ask the user first.
 
 ## Rules
 

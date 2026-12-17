@@ -25,13 +25,35 @@ just setup
 
 This checks your tools, turns on the git hooks and installs the dependencies.
 
+## Run the local stack
+
+With Docker running:
+
+```bash
+just infra
+```
+
+This starts the parts around our own services:
+
+| Address | What it is |
+|---|---|
+| http://localhost:8080 | Homestock. It answers "Bad Gateway" for now, because the web app and the BFF are not part of the stack yet |
+| http://localhost:8081 | Keycloak, which handles sign-in. Admin: `admin`, password `homestock-local-only` |
+| http://localhost:8025 | Mailpit, an inbox for every email the stack sends. Nothing leaves your computer |
+
+There are two demo users, `anna@example.com` and `ben@example.com`, both with the password `homestock-local-only`. Postgres listens on port 5432.
+
+`just down` stops the stack and keeps its data. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start.
+
+If a port is already in use, choose another one, for example `POSTGRES_PORT=5433 just infra`. The variables are in [`compose.yaml`](deploy/compose/compose.yaml).
+
 ## Commands
 
 | Command | Does |
 |---|---|
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |
-| `just test` | All tests |
+| `just test` | All tests. Docker must be running |
 | `just format` | Format everything |
 
 Run `just` to see all commands, including those for a single project.
