@@ -62,6 +62,12 @@ Run `just` to see all commands, including those for a single project.
 
 The commit hook refuses secrets and badly formatted files. The push hook runs lint and unit tests for the projects you changed. The rules for people and coding agents are in [AGENTS.md](AGENTS.md).
 
+Every pull request is also checked for security flaws and vulnerable libraries. Part of that is set on GitHub, not in this repository. A copy of the project needs the same settings:
+
+- Dependabot alerts and security updates are on.
+- CodeQL runs with its default setup and the extended set of queries.
+- The rules for `main` require a pull request, the `ci` check, and no CodeQL errors or security findings rated high or critical.
+
 ## Licence
 
 [Apache 2.0](LICENSE)

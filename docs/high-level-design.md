@@ -287,16 +287,17 @@ Versions were checked on 2026-12-15. Pin the latest stable release when each par
 | Data | PostgreSQL, Flyway (Java), Alembic (Python) |
 | Identity | Keycloak |
 | Resilience | Resilience4j |
-| Java quality | JUnit 5, Testcontainers, ArchUnit, Spotless, Error Prone |
+| Java quality | JUnit 5, Testcontainers, ArchUnit, Spotless, Error Prone, NullAway |
 | Python quality | pytest, Testcontainers, ruff, mypy |
 | Web quality | ESLint, unit tests, Playwright end to end |
+| Security checks | CodeQL, GitHub dependency review, Dependabot, gitleaks |
 | Operations | Docker Compose locally; k3s, Traefik, Helm, Argo CD, cert-manager, CloudNativePG, Terraform |
 
 ## 11. Delivery and runtime
 
 **Pull requests** run every check for every project, so a change in one that breaks another is found before the merge: build, format, static checks, tests, contract checks and security scans. Only the fast eval subset depends on what changed, because it calls paid models. End-to-end tests run on the full stack in Docker Compose.
 
-**Main** builds images, creates SBOMs, signs the images and pushes them to GHCR. It then updates the image tags in `deploy/gitops`. Argo CD syncs the cluster, and smoke tests follow.
+**Main** builds images, creates SBOMs, signs the images and pushes them to GHCR. It then updates the image tags in `deploy/gitops`. Argo CD syncs the cluster, and smoke tests follow. Each merge also reports the Java libraries in use to GitHub, which warns about vulnerable ones.
 
 **Runtime** is one VM with k3s. Terraform creates the VM, firewall, DNS and object storage. CloudNativePG runs Postgres with backups to object storage. A single VM means no high availability: an outage lasts until the VM is back or restored from backup.
 
