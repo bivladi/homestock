@@ -2,6 +2,7 @@
 
 from pathlib import Path, PurePosixPath
 
+import tomllib
 import yaml
 from conftest import ROOT, git
 
@@ -9,9 +10,14 @@ from conftest import ROOT, git
 FILES = {
     "settings.gradle.kts": "gradle",
     "uv.lock": "uv",
+    "requirements*.txt": "pip",
     "pnpm-lock.yaml": "npm",
-    "compose.yaml": "docker-compose",
-    "compose.*.yaml": "docker-compose",
+    "package-lock.json": "npm",
+    "yarn.lock": "npm",
+    "Dockerfile*": "docker",
+    "*.Dockerfile": "docker",
+    "*compose*.yaml": "docker-compose",
+    "*compose*.yml": "docker-compose",
     "action.yml": "github-actions",
     "action.yaml": "github-actions",
 }
@@ -63,4 +69,15 @@ def test_updates_that_would_break_are_ignored() -> None:
         "docker-compose": [
             {"dependency-name": "postgres", "update-types": ["version-update:semver-major"]}
         ],
+    }
+
+
+def test_gradle_plugins_are_listed_as_plugins() -> None:
+    """Dependabot searches the plugin portal only for these, so others would never be updated."""
+    catalog = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8"))
+    modules = [library["module"] for library in catalog["libraries"].values()]
+
+    assert [module for module in modules if module.endswith(".gradle.plugin")] == []
+    assert {"net.ltgt.errorprone", "net.ltgt.nullaway"} <= {
+        plugin["id"] for plugin in catalog["plugins"].values()
     }

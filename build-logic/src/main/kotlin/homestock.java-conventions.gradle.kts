@@ -37,12 +37,8 @@ tasks.withType<JavaCompile>().configureEach {
   options.compilerArgs.add("-parameters")
   options.errorprone.nullaway {
     treatGeneratedAsUnannotated = true
-  }
-}
-
-tasks.compileTestJava {
-  options.errorprone.nullaway {
-    disable()
+    // Only production code. Tests often leave fields empty until a framework fills them.
+    if (name != JavaPlugin.COMPILE_JAVA_TASK_NAME) disable()
   }
 }
 

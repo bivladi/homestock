@@ -51,25 +51,58 @@ def test_final_job_accepts_only_success() -> None:
 
 
 def test_dependency_review_blocks_vulnerable_libraries() -> None:
-    jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+    """Every setting counts: several others would turn the review off and keep the job green."""
+    job = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]["dependencies"]
     [review] = [
         step
-        for step in jobs["dependencies"]["steps"]
+        for step in job["steps"]
         if step.get("uses", "").startswith("actions/dependency-review-action@")
     ]
+    del review["name"], review["uses"]
 
-    assert review["with"]["fail-on-severity"] == "moderate"
+    assert review == {
+        "if": "github.event_name == 'pull_request'",
+        "with": {
+            "fail-on-severity": "moderate",
+            "fail-on-scopes": "runtime, development, unknown",
+        },
+    }
 
 
-def test_pull_requests_get_no_write_access() -> None:
-    """Code from a pull request runs in these jobs, before anyone has reviewed it."""
+def test_no_job_hides_a_failure() -> None:
+    for path in sorted(WORKFLOWS.glob("*.y*ml")):
+        for name, job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+            hidden = [part for part in [job, *job["steps"]] if "continue-on-error" in part]
+            assert hidden == [], f"{path.name}: {name}"
+
+
+def test_java_libraries_are_reported_after_a_merge() -> None:
+    path = WORKFLOWS / "dependency-submission.yml"
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+    [report] = [
+        step
+        for step in workflow["jobs"]["java"]["steps"]
+        if step.get("uses", "").startswith("gradle/actions/dependency-submission@")
+    ]
+
+    assert workflow[True] == {"push": {"branches": ["main"]}}
+    # Names what to leave out, not what to report, so a new application is reported too.
+    assert report["with"] == {
+        "dependency-graph-exclude-projects": ":build-logic",
+        "dependency-graph-include-configurations": "runtimeClasspath",
+    }
+
+
+def test_only_known_workflows_may_write() -> None:
+    """Code from a pull request must never run with write access."""
+    may_write = {"dependency-submission.yml"}
     for path in sorted(WORKFLOWS.glob("*.y*ml")):
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-        triggers = workflow[True]
-        # This trigger runs for pull requests with the rights of the main branch.
-        assert "pull_request_target" not in triggers, path.name
-        if "pull_request" not in triggers:
+        if path.name in may_write:
+            assert list(workflow[True]) == ["push"], path.name
             continue
         # Without this block, the rights depend on a setting of the repository.
         assert workflow["permissions"] == {"contents": "read"}, path.name
         assert [name for name, job in workflow["jobs"].items() if "permissions" in job] == []
+        # These two run with the rights of the main branch, even for a pull request from outside.
+        assert not {"pull_request_target", "workflow_run"} & set(workflow[True]), path.name

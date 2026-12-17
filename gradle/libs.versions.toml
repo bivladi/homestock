@@ -16,10 +16,9 @@ errorprone-core = { module = "com.google.errorprone:error_prone_core", version.r
 jspecify = { module = "org.jspecify:jspecify" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 
-# Plugins used by build-logic, as libraries
-errorprone-gradle-plugin = { module = "net.ltgt.errorprone:net.ltgt.errorprone.gradle.plugin", version.ref = "errorprone-plugin" }
-nullaway-gradle-plugin = { module = "net.ltgt.nullaway:net.ltgt.nullaway.gradle.plugin", version.ref = "nullaway-plugin" }
-spotless-gradle-plugin = { module = "com.diffplug.spotless:com.diffplug.spotless.gradle.plugin", version.ref = "spotless-plugin" }
-
+# Also the plugins used by build-logic. Dependabot looks for plugins only in this section.
 [plugins]
+errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
+nullaway = { id = "net.ltgt.nullaway", version.ref = "nullaway-plugin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless-plugin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
