@@ -4,5 +4,6 @@ plugins {
 
 dependencies {
   implementation(libs.errorprone.gradle.plugin)
+  implementation(libs.nullaway.gradle.plugin)
   implementation(libs.spotless.gradle.plugin)
 }

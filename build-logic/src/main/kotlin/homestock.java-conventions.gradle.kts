@@ -1,8 +1,12 @@
+import net.ltgt.gradle.errorprone.errorprone
+import net.ltgt.gradle.nullaway.nullaway
+
 // Rules shared by every Java project: Java version, formatting, static checks, tests.
 plugins {
   java
   id("com.diffplug.spotless")
   id("net.ltgt.errorprone")
+  id("net.ltgt.nullaway")
 }
 
 val catalog = versionCatalogs.named("libs")
@@ -15,11 +19,31 @@ java {
 
 dependencies {
   errorprone(catalog.findLibrary("errorprone-core").get())
+  errorprone(catalog.findLibrary("nullaway").get())
+
+  // Provides @Nullable. Spring Boot's platform, which every project uses, sets the version.
+  compileOnly(catalog.findLibrary("jspecify").get())
+}
+
+// Refuses code that could throw a NullPointerException. Mark a value that may be null @Nullable.
+nullaway {
+  annotatedPackages.add("dev.homestock")
+  jspecifyMode = true
+  error()
 }
 
 tasks.withType<JavaCompile>().configureEach {
   options.encoding = "UTF-8"
   options.compilerArgs.add("-parameters")
+  options.errorprone.nullaway {
+    treatGeneratedAsUnannotated = true
+  }
+}
+
+tasks.compileTestJava {
+  options.errorprone.nullaway {
+    disable()
+  }
 }
 
 tasks.withType<Test>().configureEach {
