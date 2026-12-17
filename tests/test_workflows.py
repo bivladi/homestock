@@ -31,3 +31,20 @@ def test_final_job_waits_for_all_others() -> None:
     jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
 
     assert sorted(jobs["ci"]["needs"]) == sorted(set(jobs) - {"ci"})
+
+
+def test_every_job_always_runs() -> None:
+    """Choosing jobs by changed files could hide a project that breaks another one."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    triggers = workflow[True]  # YAML reads the key `on` as true
+
+    assert triggers == {"pull_request": None, "push": {"branches": ["main"]}}
+    assert [name for name, job in workflow["jobs"].items() if "if" in job] == ["ci"]
+
+
+def test_final_job_accepts_only_success() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    condition = workflow["jobs"]["ci"]["steps"][0]["if"]
+
+    for result in ["failure", "cancelled", "skipped"]:
+        assert f"contains(needs.*.result, '{result}')" in condition

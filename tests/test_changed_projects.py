@@ -84,10 +84,8 @@ def test_unknown_base_selects_everything(repo_copy: Path) -> None:
     assert run(repo_copy, "--base", "f" * 40).split() == ALL
 
 
-def test_github_format(repo_copy: Path) -> None:
+def test_new_file_with_a_space_selects_its_project(repo_copy: Path) -> None:
     (repo_copy / "web/src/new file.ts").write_text("export {};\n")
     commit_all(repo_copy)
 
-    output = run(repo_copy, "--base", "HEAD~1", "--head", "HEAD", "--format", "github")
-
-    assert output == "java=false\nagent=false\nweb=true\ntooling=false\nstack=false\n"
+    assert run(repo_copy, "--base", "HEAD~1").split() == ["web"]

@@ -273,7 +273,7 @@ Each step ends in a working state and is reviewed before the next begins.
 
 | Step | Delivers | Done when |
 |---|---|---|
-| 1. Repository base | Git, layout, `justfile`, `AGENTS.md` and root `CLAUDE.md`, empty but buildable projects, CI with path filters, pull request template, format, commit and push hooks, skills `prepare-pr` and `write-adr`, ADRs 1–4 | `just lint` and `just test` pass locally and in CI; the hook tests pass; the pull request for this step was drafted with `prepare-pr` |
+| 1. Repository base | Git, layout, `justfile`, `AGENTS.md` and root `CLAUDE.md`, empty but buildable projects, CI that checks every project, pull request template, format, commit and push hooks, skills `prepare-pr` and `write-adr`, ADRs 1–4 | `just lint` and `just test` pass locally and in CI; the hook tests pass; the pull request for this step was drafted with `prepare-pr` |
 | 2. Local stack | Compose with Postgres, Keycloak realm import, Mailpit, Traefik; demo users Anna and Ben | `just infra` starts cleanly from nothing; the schema isolation test passes |
 | 3. Login slice | BFF login, `/api/me`, `whoami` through Python, streaming check, landing page | Token tests and the streaming check pass; a user sees their own name |
 | 4. Households | Create, list, view and edit, from contract to UI; protected-files hook and its CI check; skill `add-endpoint` | Boundary and hook tests pass; a household can be created in the browser |
