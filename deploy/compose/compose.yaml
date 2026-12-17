@@ -77,5 +77,29 @@ services:
       timeout: 5s
       retries: 3
 
+  traefik:
+    image: traefik:v3.8.2@sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968
+    command:
+      - --entryPoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --ping
+    environment:
+      # By default, services that run on this computer, for example from an IDE.
+      BFF_URL: ${BFF_URL:-http://host.docker.internal:8083}
+      WEB_URL: ${WEB_URL:-http://host.docker.internal:5173}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:${HOMESTOCK_PORT:-8080}:80"
+    volumes:
+      - ./traefik/routes.yaml:/etc/traefik/routes.yaml:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      start_period: 15s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
 volumes:
   postgres-data:

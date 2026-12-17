@@ -1,0 +1,16 @@
+# Added to the stack in tests. The echo services answer with the request they received.
+services:
+  bff: &echo
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    environment:
+      WHOAMI_NAME: bff
+
+  web:
+    <<: *echo
+    environment:
+      WHOAMI_NAME: web
+
+  traefik:
+    environment:
+      BFF_URL: http://bff
+      WEB_URL: http://web
