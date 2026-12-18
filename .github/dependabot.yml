@@ -1,0 +1,77 @@
+# Opens pull requests for new versions once a week. Small updates of one kind come together, major
+# ones separately. A version must be 7 days old, because hijacked releases are mostly found within
+# days. Security fixes do not wait.
+#
+# Not covered: versions in the justfile, in the env block of ci.yml and in the gitleaks action.
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /agent
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support newer versions yet.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /deploy/compose
+      - /deploy/tests
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      # A new major version cannot read the data of the old one.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]

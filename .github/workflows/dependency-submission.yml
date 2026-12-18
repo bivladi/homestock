@@ -1,0 +1,33 @@
+# Tells GitHub which Java libraries we use, including those our libraries bring in, so Dependabot
+# can warn about vulnerable ones. It needs write access, so it never runs for a pull request.
+name: Report Java dependencies
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: dependency-submission
+  cancel-in-progress: true
+
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only what runs in production, not test libraries or build tools.
+          dependency-graph-exclude-projects: ":build-logic"
+          dependency-graph-include-configurations: "runtimeClasspath"

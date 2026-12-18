@@ -251,6 +251,20 @@ The pull request text is short: what changed, and what a reader should know, suc
 
 More skills and hooks are added only after the same work has been done by hand at least once, or to prevent a mistake that happened or a clear risk. The commit message says which.
 
+### 3.10 Code and dependency checks
+
+| Check | Looks at | Runs | Blocks a merge |
+|---|---|---|---|
+| NullAway | Our Java code: values that could be null | Every compile | Yes, as a compile error |
+| CodeQL | Security flaws in Java, Python, TypeScript and CI files | Pull requests, `main`, weekly | Yes, for errors and for security findings rated high or critical |
+| Dependency review | Libraries a pull request adds or changes: Python, web, GitHub Actions | Pull requests | Yes, from severity moderate |
+| Dependabot alerts | All libraries, including those our Java libraries bring in | After a merge, and whenever a new vulnerability is published | No, it opens an alert |
+| Dependabot updates | New versions that are at least 7 days old | Weekly | No, it opens pull requests |
+
+Vulnerable Java libraries are reported only after the merge. GitHub cannot read them from Gradle files, so the build reports them. That needs write access to the repository, which code from a pull request must not have. When the vulnerable library comes with another one, such as Spring Boot, Dependabot only warns: the fix is a new version of that other library.
+
+GitHub does not apply the CodeQL rule to the pull requests Dependabot opens.
+
 ## 4. Tests
 
 | Level | Covers |
