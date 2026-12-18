@@ -2,6 +2,7 @@ package dev.homestock.bff;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -21,7 +23,12 @@ class SecurityConfiguration {
 
   @Bean
   SecurityFilterChain securityFilterChain(
-      HttpSecurity http, ClientRegistrationRepository registrations) throws Exception {
+      HttpSecurity http,
+      ClientRegistrationRepository registrations,
+      OAuth2AuthorizedClientRepository clients,
+      @Value("${homestock.keycloak-url}") String keycloakUrl)
+      throws Exception {
+    var signOut = new SignOut(clients, keycloakUrl);
     return http.authorizeHttpRequests(requests ->
             requests
                 .requestMatchers("/actuator/health", "/actuator/health/**")
@@ -42,7 +49,7 @@ class SecurityConfiguration {
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
         // The token travels in a cookie that the web app reads and sends back as X-XSRF-TOKEN.
         .csrf(csrf -> csrf.spa())
-        .logout(logout -> logout.logoutSuccessHandler(new SignOut(registrations)))
+        .logout(logout -> logout.addLogoutHandler(signOut).logoutSuccessHandler(signOut))
         .build();
   }
 

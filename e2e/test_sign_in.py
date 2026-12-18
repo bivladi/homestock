@@ -1,10 +1,8 @@
 """A person signs in through the BFF and sees their own name (spec 2.1, step 3)."""
 
-from urllib.parse import urlsplit
-
 import pytest
 from client import Browser
-from conftest import APP, REALM, Keycloak, Stack, wait_until_expired
+from conftest import APP, Keycloak, Stack, wait_until_expired
 
 pytestmark = [pytest.mark.docker, pytest.mark.usefixtures("stack")]
 
@@ -89,10 +87,9 @@ def test_sign_out_ends_both_sessions() -> None:
     answer = browser.sign_out()
 
     assert answer.status == 202
-    keycloak_sign_out = answer.headers["Location"]
-    assert keycloak_sign_out.startswith(f"{REALM}/protocol/openid-connect/logout?")
-    back = browser.open(keycloak_sign_out)
-    assert urlsplit(back.url)[:3] == urlsplit(APP + "/")[:3]
+    assert answer.headers["Location"] == "/"
+    # The BFF ends Keycloak's session itself, so no token passes through the browser.
+    assert not [value for value in answer.headers.values() if "eyJ" in value]
     assert browser.open("/api/me").status == 401
     # Keycloak asks for the password again, instead of signing in silently.
     again = browser.open("/oauth2/authorization/homestock")

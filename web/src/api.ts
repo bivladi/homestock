@@ -54,7 +54,7 @@ export async function getMe(): Promise<Me | null> {
   return (await response.json()) as Me;
 }
 
-/** Ends the Homestock session, then Keycloak's, which the BFF names in Location. */
+/** Ends the Homestock and Keycloak sessions, then goes where the BFF says in Location. */
 export async function signOut(): Promise<void> {
   const response = await send("/logout", { method: "POST" });
   browser.go(response.headers.get("Location") ?? "/");
