@@ -50,9 +50,9 @@ def test_forwards_the_public_address(stack: Stack) -> None:
 
 
 def test_unavailable_service_gives_502(stack: Stack) -> None:
-    stack.compose("stop", "bff")
+    stack.compose("stop", "fake-bff")
     try:
         assert get(stack, "/api/me")[0] == 502
         assert get(stack, "/")[0] == 200
     finally:
-        stack.compose("start", "bff")
+        stack.compose("start", "fake-bff")

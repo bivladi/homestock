@@ -4,6 +4,37 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: ${homestock.db-url}
+    username: bff_app
+    password: ${HOMESTOCK_DB_PASSWORD:bff-app-local-only}
+  flyway:
+    # bff_app owns this schema. init.sh in deploy/compose/postgres creates it.
+    schemas: bff
+    create-schemas: false
+  session:
+    jdbc:
+      # Flyway creates the tables: db/migration/V1__spring_session.sql.
+      initialize-schema: never
 
 server:
   port: 8083
+  # Traefik tells the BFF the public address, which Keycloak's redirect must match.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
+
+# Defaults for running on this computer with `just infra`. Containers set the HOMESTOCK_ variables.
+homestock:
+  db-url: ${HOMESTOCK_DB_URL:jdbc:postgresql://localhost:5432/homestock}
+  # Keycloak's public address: tokens name it, and the browser goes there to sign in.
+  issuer: ${HOMESTOCK_ISSUER:http://localhost:8081/realms/homestock}
+  # Where the BFF reaches Keycloak for tokens and keys.
+  keycloak-url: ${HOMESTOCK_KEYCLOAK_URL:http://localhost:8081/realms/homestock}
+  bff-client-secret: ${HOMESTOCK_BFF_CLIENT_SECRET}
+  core-url: ${HOMESTOCK_CORE_URL:http://localhost:8082}
+  agent-url: ${HOMESTOCK_AGENT_URL:http://localhost:8084}

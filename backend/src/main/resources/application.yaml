@@ -4,6 +4,22 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: ${homestock.db-url}
+    username: core_app
+    password: ${HOMESTOCK_DB_PASSWORD:core-app-local-only}
+  flyway:
+    # core_app owns this schema. init.sh in deploy/compose/postgres creates it.
+    schemas: core
+    create-schemas: false
 
 server:
   port: 8082
+
+# Defaults for running on this computer with `just infra`. Containers set the HOMESTOCK_ variables.
+homestock:
+  db-url: ${HOMESTOCK_DB_URL:jdbc:postgresql://localhost:5432/homestock}
+  # Tokens name this address as issuer.
+  issuer: ${HOMESTOCK_ISSUER:http://localhost:8081/realms/homestock}
+  # Where Java fetches Keycloak's keys.
+  keycloak-url: ${HOMESTOCK_KEYCLOAK_URL:http://localhost:8081/realms/homestock}

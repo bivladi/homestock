@@ -5,12 +5,13 @@ description = "Homestock AI service"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi==0.168.1",
+    "httpx2==2.18.1",
+    "pyjwt[crypto]==2.15.1",
     "uvicorn==0.58.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2==2.18.1",
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.7",
@@ -40,4 +41,5 @@ target-version = "py313"
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# S101: tests use assert. S106: tests pass made-up secrets to stubbed services, never real ones.
+"tests/**" = ["S101", "S106"]

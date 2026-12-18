@@ -4,6 +4,7 @@ import net.ltgt.gradle.nullaway.nullaway
 // Rules shared by every Java project: Java version, formatting, static checks, tests.
 plugins {
   java
+  `jvm-test-suite`
   id("com.diffplug.spotless")
   id("net.ltgt.errorprone")
   id("net.ltgt.nullaway")
@@ -44,6 +45,29 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
   useJUnitPlatform()
+}
+
+// Tests that need Docker, for example for Postgres. `just test-fast-java` leaves them out.
+testing {
+  suites {
+    register<JvmTestSuite>("integrationTest") {
+      useJUnitJupiter()
+      dependencies {
+        implementation(project())
+      }
+      targets.configureEach {
+        testTask.configure { shouldRunAfter(tasks.named("test")) }
+      }
+    }
+  }
+}
+
+// Integration tests use the same libraries as unit tests.
+configurations.named("integrationTestImplementation") {
+  extendsFrom(configurations.testImplementation.get())
+}
+configurations.named("integrationTestRuntimeOnly") {
+  extendsFrom(configurations.testRuntimeOnly.get())
 }
 
 spotless {

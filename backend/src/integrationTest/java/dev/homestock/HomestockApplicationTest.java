@@ -1,4 +1,4 @@
-package dev.homestock.bff;
+package dev.homestock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
-class BffApplicationTest {
+class HomestockApplicationTest extends DatabaseTest {
   @LocalServerPort int port;
 
   @Test

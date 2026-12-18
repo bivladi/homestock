@@ -69,6 +69,11 @@ def test_updates_that_would_break_are_ignored() -> None:
         "docker-compose": [
             {"dependency-name": "postgres", "update-types": ["version-update:semver-major"]}
         ],
+        # The builds use Java 25 and Python 3.13; the images must match them.
+        "docker": [
+            {"dependency-name": "eclipse-temurin", "versions": [">=26"]},
+            {"dependency-name": "python", "versions": [">=3.14"]},
+        ],
     }
 
 

@@ -22,9 +22,22 @@ infra:
     @echo "Keycloak  http://localhost:${KEYCLOAK_PORT:-8081}"
     @echo "Mailpit   http://localhost:${MAILPIT_PORT:-8025}"
 
+# Build and start the whole application, and wait until it is ready
+up: build-app
+    BFF_URL=http://bff:8083 WEB_URL=http://web:8080 {{ compose }} --profile app up --detach --wait --build
+
+# Build what the application's images copy
+[private]
+build-app:
+    ./gradlew :backend:bootJar :bff:bootJar
+    cd web && pnpm build
+
+# Run the end-to-end tests, in their own copy of the whole application
+e2e: test-e2e
+
 # Stop the local stack and keep its database
 down:
-    {{ compose }} down
+    {{ compose }} --profile app down
 
 # Stop the local stack and delete all its data
 [confirm("This deletes all local Homestock data. Continue? (y/N)")]
@@ -32,24 +45,25 @@ infra-reset:
     {{ compose }} down --volumes
 
 # Run all checks without tests
-lint: lint-java lint-agent lint-web lint-tooling lint-stack
+lint: lint-java lint-agent lint-web lint-tooling lint-stack lint-e2e
 
 # Run the unit tests, without Docker
-test-fast: test-fast-java test-fast-agent test-fast-web test-fast-tooling test-fast-stack
+test-fast: test-fast-java test-fast-agent test-fast-web test-fast-tooling test-fast-stack test-fast-e2e
 
 # Run all tests. Docker must be running
-test: test-java test-agent test-web test-tooling test-stack
+test: test-java test-agent test-web test-tooling test-stack test-e2e
 
 # Format all files
-format: format-java format-agent format-web format-tooling format-stack
+format: format-java format-agent format-web format-tooling format-stack format-e2e
 
 lint-java:
-    ./gradlew spotlessCheck compileTestJava
+    ./gradlew spotlessCheck compileTestJava compileIntegrationTestJava
 
 test-fast-java:
     ./gradlew test
 
-test-java: test-fast-java
+test-java:
+    ./gradlew test integrationTest
 
 format-java:
     ./gradlew spotlessApply
@@ -115,3 +129,18 @@ test-stack:
 format-stack:
     {{ ruff }} check --fix deploy/tests
     {{ ruff }} format deploy/tests
+
+lint-e2e:
+    {{ compose }} --file e2e/compose.e2e.yaml --profile app config --quiet
+    {{ ruff }} check e2e
+    {{ ruff }} format --check e2e
+
+test-fast-e2e:
+    {{ pytest }} e2e -m "not docker"
+
+test-e2e: build-app
+    {{ pytest }} e2e
+
+format-e2e:
+    {{ ruff }} check --fix e2e
+    {{ ruff }} format e2e

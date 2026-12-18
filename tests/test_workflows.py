@@ -33,6 +33,13 @@ def test_final_job_waits_for_all_others() -> None:
     assert sorted(jobs["ci"]["needs"]) == sorted(set(jobs) - {"ci"})
 
 
+def test_end_to_end_tests_run_on_every_pull_request() -> None:
+    jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+
+    commands = [step.get("run", "") for step in jobs["e2e"]["steps"]]
+    assert "just lint-e2e test-e2e" in commands
+
+
 def test_every_job_always_runs() -> None:
     """Choosing jobs by changed files could hide a project that breaks another one."""
     workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))

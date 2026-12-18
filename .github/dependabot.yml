@@ -46,10 +46,33 @@ updates:
       - dependency-name: typescript
         versions: [">=6.1"]
 
+  - package-ecosystem: docker
+    directories:
+      - /agent
+      - /backend
+      - /bff
+      - /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    # The builds use Java 25 and Python 3.13; the images must match them.
+    ignore:
+      - dependency-name: eclipse-temurin
+        versions: [">=26"]
+      - dependency-name: python
+        versions: [">=3.14"]
+
   - package-ecosystem: docker-compose
     directories:
       - /deploy/compose
       - /deploy/tests
+      - /e2e
     schedule:
       interval: weekly
     cooldown:

@@ -1,0 +1,4 @@
+# Only the built pages, which `just up` builds before the image.
+*
+!dist
+!nginx.conf
