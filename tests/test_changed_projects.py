@@ -6,7 +6,7 @@ import pytest
 from changed_projects import projects_for
 from conftest import ROOT, git
 
-ALL = ["java", "agent", "web", "tooling", "stack"]
+ALL = ["java", "agent", "web", "tooling", "stack", "e2e"]
 
 
 @pytest.mark.parametrize(
@@ -21,6 +21,7 @@ ALL = ["java", "agent", "web", "tooling", "stack"]
         (["contracts/openapi.yaml"], ["java", "web"]),
         (["deploy/compose/compose.yaml"], ["stack"]),
         (["deploy/tests/test_postgres.py"], ["stack"]),
+        (["e2e/test_sign_in.py", "e2e/compose.e2e.yaml"], ["e2e"]),
         (["scripts/check_tools.py"], ["tooling"]),
         ([".claude/skills/write-adr/SKILL.md"], ["tooling"]),
         (["docs/adr/0001-x.md", "AGENTS.md", "CLAUDE.md"], ["tooling"]),

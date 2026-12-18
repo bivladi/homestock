@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
-PROJECTS = ["java", "agent", "web", "tooling", "stack"]
+PROJECTS = ["java", "agent", "web", "tooling", "stack", "e2e"]
 
 # The first matching rule decides. A path without a rule selects every project,
 # so a forgotten rule costs time instead of hiding a failure.
@@ -24,6 +24,7 @@ RULES = [
     (("web/",), ["web"]),
     (("contracts/",), ["java", "web"]),
     (("deploy/",), ["stack"]),
+    (("e2e/",), ["e2e"]),
     (("scripts/", "tests/", ".githooks/", ".claude/", "docs/adr/", "ruff.toml"), ["tooling"]),
     (("docs/", "README.md", "LICENSE"), []),
 ]
