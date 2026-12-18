@@ -22,3 +22,4 @@ The browser talks only to a backend for frontend (BFF), built with the Web MVC v
 - Every request passes through one more service, which must be up for anything to work.
 - Cookies make us responsible for protection against cross-site request forgery.
 - The documentation does not cover streaming through this variant. Step 3 of phase 0 tests it. If it fails, we return to the reactive variant.
+  - 2026-12-18: the check passed, with sign-in and sessions in Postgres, through Traefik. Events arrive one by one, a 2-minute stream is not cut off, and Python stops within 5 seconds after the client leaves. `e2e/test_streaming.py` repeats it on every pull request, so the fallback is no longer planned.
