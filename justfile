@@ -44,12 +44,13 @@ test: test-java test-agent test-web test-tooling test-stack
 format: format-java format-agent format-web format-tooling format-stack
 
 lint-java:
-    ./gradlew spotlessCheck compileTestJava
+    ./gradlew spotlessCheck compileTestJava compileIntegrationTestJava
 
 test-fast-java:
     ./gradlew test
 
-test-java: test-fast-java
+test-java:
+    ./gradlew test integrationTest
 
 format-java:
     ./gradlew spotlessApply

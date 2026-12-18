@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
-class HomestockApplicationTest {
+class HomestockApplicationTest extends DatabaseTest {
   @LocalServerPort int port;
 
   @Test
