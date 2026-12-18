@@ -1,0 +1,10 @@
+# Local development over plain http, on this computer only.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+homestock:
+  # The secret of the local realm in deploy/compose/keycloak, usable only on this computer.
+  bff-client-secret: ${HOMESTOCK_BFF_CLIENT_SECRET:homestock-bff-local-only}
