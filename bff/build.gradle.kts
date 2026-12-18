@@ -20,3 +20,6 @@ dependencies {
   testImplementation(libs.testcontainers.junit.jupiter)
   testImplementation(libs.testcontainers.postgresql)
 }
+
+// The name the Dockerfile copies.
+tasks.bootJar { archiveFileName = "app.jar" }

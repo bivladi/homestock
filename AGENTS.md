@@ -22,7 +22,8 @@ Homestock tracks household consumables across several places and has an AI agent
 | Command | Does |
 |---|---|
 | `just setup` | Prepare this computer. Run it once after cloning |
-| `just infra` | Start the local stack |
+| `just up` | Build and start the whole application at http://localhost:8080 |
+| `just infra` | Start only the local stack, to run the services from an IDE |
 | `just down` | Stop it and keep its database |
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |

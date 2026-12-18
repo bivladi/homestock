@@ -1,0 +1,4 @@
+# Not the local environment, which is built for this computer.
+.venv
+**/__pycache__
+tests

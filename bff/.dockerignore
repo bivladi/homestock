@@ -1,0 +1,3 @@
+# Only the application jar, which `just up` builds before the image.
+*
+!build/libs/app.jar

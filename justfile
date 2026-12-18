@@ -22,9 +22,15 @@ infra:
     @echo "Keycloak  http://localhost:${KEYCLOAK_PORT:-8081}"
     @echo "Mailpit   http://localhost:${MAILPIT_PORT:-8025}"
 
+# Build and start the whole application, and wait until it is ready
+up:
+    ./gradlew :backend:bootJar :bff:bootJar
+    cd web && pnpm build
+    BFF_URL=http://bff:8083 WEB_URL=http://web:8080 {{ compose }} --profile app up --detach --wait --build
+
 # Stop the local stack and keep its database
 down:
-    {{ compose }} down
+    {{ compose }} --profile app down
 
 # Stop the local stack and delete all its data
 [confirm("This deletes all local Homestock data. Continue? (y/N)")]
