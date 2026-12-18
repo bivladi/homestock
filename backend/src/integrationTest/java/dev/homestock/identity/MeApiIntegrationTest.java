@@ -73,6 +73,21 @@ class MeApiIntegrationTest extends DatabaseTest {
     assertThat(response.getBody()).isNull();
   }
 
+  @Test
+  void callsWithATokenNeedNoCsrfToken() {
+    // Java has no cookies, so a POST with a token reaches the app: 405, as /api/me has no POST.
+    var response =
+        client()
+            .post()
+            .uri("/api/me")
+            .header("Authorization", "Bearer " + TestTokens.token(c -> c.subject(subject)))
+            .retrieve()
+            .onStatus(s -> true, (req, res) -> {})
+            .toEntity(String.class);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+  }
+
   ResponseEntity<Map<String, Object>> me(String token) {
     return client()
         .get()

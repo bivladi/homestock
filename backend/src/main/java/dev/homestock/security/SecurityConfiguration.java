@@ -24,8 +24,6 @@ class SecurityConfiguration {
                 .authenticated())
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        // No cookies, so no forged requests from a browser.
-        .csrf(csrf -> csrf.disable())
         .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
         .build();
   }
