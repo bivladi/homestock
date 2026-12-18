@@ -34,7 +34,7 @@ class ServiceRoutesTest {
   void reset() {
     CORE.seen.clear();
     AGENT.seen.clear();
-    FakeExchangedTokens.failing = false;
+    FakeExchangedTokens.failing = null;
   }
 
   @Test
@@ -77,14 +77,27 @@ class ServiceRoutesTest {
   }
 
   @Test
-  void failedExchangeGives401AndEndsTheSession() throws Exception {
-    FakeExchangedTokens.failing = true;
+  void refusedExchangeGives401AndEndsTheSession() throws Exception {
+    FakeExchangedTokens.failing = "invalid_grant";
     var session = new MockHttpSession();
 
     mvc.perform(get("/api/me").session(session).with(oauth2Login()))
         .andExpect(status().isUnauthorized());
 
     assertThat(session.isInvalid()).isTrue();
+    assertThat(CORE.seen).isEmpty();
+  }
+
+  @Test
+  void keycloakNotAnsweringGives503AndKeepsTheSession() throws Exception {
+    // Spring reports a failed call to Keycloak (down, timeout, 5xx) with this code.
+    FakeExchangedTokens.failing = "invalid_token_response";
+    var session = new MockHttpSession();
+
+    mvc.perform(get("/api/me").session(session).with(oauth2Login()))
+        .andExpect(status().isServiceUnavailable());
+
+    assertThat(session.isInvalid()).isFalse();
     assertThat(CORE.seen).isEmpty();
   }
 }

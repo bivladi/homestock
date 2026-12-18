@@ -1,6 +1,7 @@
 package dev.homestock.bff;
 
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -14,7 +15,8 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 /** Hands out "exchanged-for-<service>" instead of asking Keycloak, or fails when told to. */
 @TestConfiguration
 class FakeExchangedTokens {
-  static volatile boolean failing;
+  /** The OAuth2 error code Keycloak answers with, or null when it hands out tokens. */
+  static volatile @Nullable String failing;
 
   @Bean
   @Primary
@@ -22,9 +24,10 @@ class FakeExchangedTokens {
       ClientRegistrationRepository registrations) {
     return request -> {
       var registration = registrations.findByRegistrationId(request.getClientRegistrationId());
-      if (failing) {
+      var error = failing;
+      if (error != null) {
         throw new ClientAuthorizationException(
-            new OAuth2Error("invalid_grant"), request.getClientRegistrationId());
+            new OAuth2Error(error), request.getClientRegistrationId());
       }
       var token =
           new OAuth2AccessToken(
