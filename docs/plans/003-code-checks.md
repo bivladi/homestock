@@ -159,6 +159,7 @@ With the owner's go-ahead, in this order:
 - [ ] **Change the settings on GitHub:**
   1. Turn on Dependabot alerts and security updates. This also turns on the list of libraries that the dependency review needs. GitHub does not return that list for our repository today.
   2. Turn on CodeQL's default setup with the `extended` queries.
+- [ ] **Wait until CodeQL has scanned `main` once.** It scans a pull request only when the pull request is opened or gets a new commit, not when it is reopened. A pull request opened earlier stays unscanned until its next commit.
 - [ ] **Push the branch and open the pull request.** Expected: `ci` passes, and CodeQL reports results.
 - [ ] **Add the CodeQL rule to "Protect main"**, once CodeQL has reported at least once: errors, and security findings rated high or critical.
 - [ ] **Prove that it blocks.** Open a throwaway pull request that adds an old web library with a known vulnerability and a small piece of code with an obvious injection flaw, neither of which is ever deployed. Expected: both checks fail and merging is blocked. Close it without merging and delete its branch.
