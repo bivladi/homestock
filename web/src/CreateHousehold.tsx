@@ -67,7 +67,6 @@ export function CreateHousehold({ heading = "New household" }: { heading?: strin
       <input
         id={`${id}-name`}
         value={name}
-        maxLength={80}
         autoComplete="off"
         aria-invalid={errors.name !== undefined}
         aria-describedby={describedBy("name")}
