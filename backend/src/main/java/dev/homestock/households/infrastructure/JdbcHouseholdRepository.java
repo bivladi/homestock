@@ -72,6 +72,25 @@ class JdbcHouseholdRepository implements HouseholdRepository {
         .optional();
   }
 
+  @Override
+  public boolean update(UUID householdId, long version, HouseholdDetails details) {
+    var rows =
+        jdbc.sql(
+                """
+                update household
+                set name = :name, timezone = :timezone, currency = :currency,
+                    version = version + 1
+                where id = :id and version = :version
+                """)
+            .param("name", details.name())
+            .param("timezone", details.timezone())
+            .param("currency", details.currency())
+            .param("id", householdId)
+            .param("version", version)
+            .update();
+    return rows == 1;
+  }
+
   private static Household household(ResultSet row) throws SQLException {
     return new Household(
         row.getObject("id", UUID.class),

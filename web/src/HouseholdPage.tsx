@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { getHousehold, type Household } from "./households";
+import { HouseholdForm } from "./HouseholdForm";
+import {
+  getHousehold,
+  type Household,
+  type HouseholdChanges,
+  mayChangeDetails,
+  updateHousehold,
+} from "./households";
 
 type State =
   | { kind: "loading" }
@@ -12,6 +19,7 @@ type State =
 export function HouseholdPage() {
   const { id = "" } = useParams();
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     void getHousehold(id).then((answer) => {
@@ -43,7 +51,32 @@ export function HouseholdPage() {
             <dt>Currency</dt>
             <dd>{state.household.currency}</dd>
           </dl>
+          {saved && <p role="status">Saved.</p>}
         </section>
+      )}
+      {state.kind === "loaded" && mayChangeDetails(state.household.role) && (
+        <HouseholdForm
+          // A new version starts the form again from what the server holds.
+          key={state.household.version}
+          heading="Settings"
+          initial={state.household}
+          submitLabel="Save"
+          onSubmit={async (details) => {
+            const household = state.household;
+            const changes: HouseholdChanges = { version: household.version };
+            if (details.name !== household.name) changes.name = details.name;
+            if (details.timezone !== household.timezone) changes.timezone = details.timezone;
+            if (details.currency !== household.currency) changes.currency = details.currency;
+            const answer = await updateHousehold(household.id, changes);
+            if (!answer.ok) {
+              setSaved(false);
+              return answer.problem;
+            }
+            setState({ kind: "loaded", household: answer.data });
+            setSaved(true);
+            return undefined;
+          }}
+        />
       )}
     </>
   );

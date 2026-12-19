@@ -1,11 +1,13 @@
 package dev.homestock.households.api;
 
 import dev.homestock.contract.Household;
+import dev.homestock.contract.HouseholdChanges;
 import dev.homestock.contract.HouseholdSummary;
 import dev.homestock.contract.HouseholdsApi;
 import dev.homestock.contract.NewHousehold;
 import dev.homestock.contract.Role;
 import dev.homestock.households.application.HouseholdService;
+import dev.homestock.households.domain.HouseholdChange;
 import dev.homestock.households.domain.HouseholdDetails;
 import dev.homestock.identity.CurrentUserService;
 import java.net.URI;
@@ -46,6 +48,13 @@ class HouseholdsController implements HouseholdsApi {
   @Override
   public ResponseEntity<Household> getHousehold(UUID householdId) {
     return ResponseEntity.ok(household(households.get(userId(), householdId)));
+  }
+
+  @Override
+  public ResponseEntity<Household> updateHousehold(UUID householdId, HouseholdChanges changes) {
+    var change = new HouseholdChange(changes.name(), changes.timezone(), changes.currency());
+    var household = households.change(userId(), householdId, changes.version(), change);
+    return ResponseEntity.ok(household(household));
   }
 
   private UUID userId() {

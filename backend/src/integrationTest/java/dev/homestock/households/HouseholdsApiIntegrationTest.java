@@ -1,10 +1,13 @@
 package dev.homestock.households;
 
+import static dev.homestock.households.TestApi.newHousehold;
+import static dev.homestock.households.TestApi.newPerson;
+import static dev.homestock.households.TestApi.withoutInstance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
-import dev.homestock.security.TestTokens;
+import dev.homestock.households.TestApi.Answer;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -13,21 +16,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.web.client.RestClient;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 class HouseholdsApiIntegrationTest extends DatabaseTest {
-  static final JsonMapper JSON = JsonMapper.builder().build();
-
   @LocalServerPort int port;
 
   // A new pair of people for every test, because all tests share one database.
-  final String anna = token("Anna Adams");
-  final String ben = token("Ben Brown");
+  final String anna = newPerson("Anna Adams");
+  final String ben = newPerson("Ben Brown");
 
   @Test
   void creatorBecomesOwner() {
@@ -114,43 +110,15 @@ class HouseholdsApiIntegrationTest extends DatabaseTest {
         .isEqualTo(HttpStatus.UNAUTHORIZED);
   }
 
-  record Answer(HttpStatus status, JsonNode body, @Nullable String location, String contentType) {}
-
-  static String token(String name) {
-    var subject = UUID.randomUUID().toString();
-    return TestTokens.token(c -> c.subject(subject).claim("name", name));
-  }
-
-  static ObjectNode newHousehold(String name) {
-    return JSON.createObjectNode()
-        .put("name", name)
-        .put("timezone", "Europe/Berlin")
-        .put("currency", "EUR");
-  }
-
   Answer create(String token, String name) {
-    return call(HttpMethod.POST, "/api/households", token, newHousehold(name).toString());
-  }
-
-  static JsonNode withoutInstance(JsonNode problem) {
-    return ((ObjectNode) problem.deepCopy()).without("instance");
+    return api().create(token, name);
   }
 
   Answer call(HttpMethod method, String path, @Nullable String token, @Nullable String body) {
-    var request = RestClient.create("http://localhost:" + port).method(method).uri(path);
-    if (token != null) {
-      request.header("Authorization", "Bearer " + token);
-    }
-    if (body != null) {
-      request.contentType(MediaType.APPLICATION_JSON).body(body);
-    }
-    var response = request.retrieve().onStatus(s -> true, (req, res) -> {}).toEntity(String.class);
-    var text = response.getBody();
-    var type = response.getHeaders().getContentType();
-    return new Answer(
-        HttpStatus.valueOf(response.getStatusCode().value()),
-        text == null ? JSON.missingNode() : JSON.readTree(text),
-        response.getHeaders().getFirst("Location"),
-        type == null ? "" : type.getType() + "/" + type.getSubtype());
+    return api().call(method, path, token, body);
+  }
+
+  TestApi api() {
+    return new TestApi(port);
   }
 }

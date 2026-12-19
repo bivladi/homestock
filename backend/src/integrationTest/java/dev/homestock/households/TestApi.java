@@ -1,0 +1,64 @@
+package dev.homestock.households;
+
+import dev.homestock.security.TestTokens;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/** Calls the running backend as a person would, and reads the answers as JSON. */
+record TestApi(int port) {
+  static final JsonMapper JSON = JsonMapper.builder().build();
+
+  record Answer(HttpStatus status, JsonNode body, @Nullable String location, String contentType) {}
+
+  /** A token for a new person, because all tests share one database. */
+  static String newPerson(String name) {
+    var subject = UUID.randomUUID().toString();
+    return TestTokens.token(c -> c.subject(subject).claim("name", name));
+  }
+
+  static ObjectNode newHousehold(String name) {
+    return JSON.createObjectNode()
+        .put("name", name)
+        .put("timezone", "Europe/Berlin")
+        .put("currency", "EUR");
+  }
+
+  static JsonNode withoutInstance(JsonNode problem) {
+    return ((ObjectNode) problem.deepCopy()).without("instance");
+  }
+
+  Answer create(String token, String name) {
+    return call(HttpMethod.POST, "/api/households", token, newHousehold(name).toString());
+  }
+
+  /** Our id of the person the token belongs to. */
+  UUID userId(String token) {
+    return UUID.fromString(
+        call(HttpMethod.GET, "/api/me", token, null).body().get("id").asString());
+  }
+
+  Answer call(HttpMethod method, String path, @Nullable String token, @Nullable String body) {
+    var request = RestClient.create("http://localhost:" + port).method(method).uri(path);
+    if (token != null) {
+      request.header("Authorization", "Bearer " + token);
+    }
+    if (body != null) {
+      request.contentType(MediaType.APPLICATION_JSON).body(body);
+    }
+    var response = request.retrieve().onStatus(s -> true, (req, res) -> {}).toEntity(String.class);
+    var text = response.getBody();
+    var type = response.getHeaders().getContentType();
+    return new Answer(
+        HttpStatus.valueOf(response.getStatusCode().value()),
+        text == null ? JSON.missingNode() : JSON.readTree(text),
+        response.getHeaders().getFirst("Location"),
+        type == null ? "" : type.getType() + "/" + type.getSubtype());
+  }
+}

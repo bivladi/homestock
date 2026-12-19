@@ -36,3 +36,22 @@ export async function getHousehold(id: string): Promise<Result<Household>> {
     await client.GET("/api/households/{householdId}", { params: { path: { householdId: id } } }),
   );
 }
+
+export type HouseholdChanges = components["schemas"]["HouseholdChanges"];
+
+export async function updateHousehold(
+  id: string,
+  changes: HouseholdChanges,
+): Promise<Result<Household>> {
+  return result(
+    await client.PATCH("/api/households/{householdId}", {
+      params: { path: { householdId: id } },
+      body: changes,
+    }),
+  );
+}
+
+/** Spec 2.3. Only hides controls: the server checks every change. */
+export function mayChangeDetails(role: Role): boolean {
+  return role === "ADMIN" || role === "OWNER";
+}

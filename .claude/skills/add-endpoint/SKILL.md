@@ -5,7 +5,7 @@ description: Use when adding or changing an operation of the Java API that the w
 
 # Add an endpoint
 
-The order is fixed: contract, permission tests, Java, web client, UI. Each step starts with a test that fails. Read `backend/AGENTS.md` and `web/AGENTS.md` first.
+The order is fixed: contract, permission tests, Java, web client, UI. Each step after the contract starts with a test that fails; for the contract, the build that stops compiling is that signal. Read `backend/AGENTS.md` and `web/AGENTS.md` first.
 
 ## 1. Contract: `contracts/openapi.yaml`
 
@@ -13,15 +13,16 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
 - Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
 - Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types.
+- Add the new method to the controller with only `throw new UnsupportedOperationException("Not built yet")`, so the tests of the next step compile and fail for the right reason.
 
 ## 2. Permission tests
 
-- Add the action to `Action` and its cells to the table in `PermissionsTest`, exactly as spec 2.3 says. Run `./gradlew :backend:test`: the new cells fail.
+- If the operation needs a new action, add it to `Action` and its cells to the table in `PermissionsTest`, exactly as spec 2.3 says. Run `./gradlew :backend:test`: the new cells fail. An existing action needs nothing here.
 - In the feature's API integration test (`backend/src/integrationTest/...`), before any success case:
   - every role the spec refuses gets 403 with code `not-allowed`;
   - a non-member gets 404 with the same body as an unknown id;
   - no token gets 401.
-- Then the success cases and each problem code the contract lists. Give every test its own users: all integration tests share one database.
+- Then the success cases and each problem code the contract lists. Give every test its own users with `TestApi.newPerson`: all integration tests share one database. Until invitations exist, a test gives someone a role by inserting the membership with `JdbcClient`.
 
 ## 3. Java
 
@@ -35,17 +36,18 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 ## 4. Web client
 
-- One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`.
+- One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes next to it, such as `mayChangeDetails`.
+- A change sends the `version` and only the fields that changed.
 - Use `client` from `client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
 
 ## 5. UI
 
 - Write the component tests first, with `fakeBff` from `web/src/testing.ts`:
-  - controls are hidden for every role that may not use them;
+  - controls are hidden for every role that may not use them, and shown for the others: a test that something is hidden passes before the component exists, so it proves nothing alone;
   - the success path;
   - each problem the user can cause is shown in words, next to its field when the problem names one.
-- Then the component. Keep it usable from 360 px wide.
+- Then the component. Reuse `HouseholdForm` for household details. Keep it usable from 360 px wide.
 
 ## Finish
 

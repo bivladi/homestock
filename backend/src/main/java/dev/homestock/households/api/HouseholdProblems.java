@@ -3,6 +3,7 @@ package dev.homestock.households.api;
 import dev.homestock.households.domain.HouseholdNotFoundException;
 import dev.homestock.households.domain.InvalidHouseholdException;
 import dev.homestock.households.domain.NotAllowedException;
+import dev.homestock.households.domain.VersionConflictException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -32,6 +33,11 @@ class HouseholdProblems {
   @ExceptionHandler
   ProblemDetail notAllowed(NotAllowedException e) {
     return problem(HttpStatus.FORBIDDEN, "not-allowed", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail conflict(VersionConflictException e) {
+    return problem(HttpStatus.CONFLICT, "version-conflict", e.getMessage());
   }
 
   @ExceptionHandler
