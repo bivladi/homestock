@@ -75,6 +75,27 @@ class Browser:
                 response.status, response.url, dict(response.headers), response.read().decode()
             )
 
+    def send_json(self, method: str, path: str, body: object, csrf: bool = True) -> Page:
+        """A change with a JSON body, with the CSRF header as the web app sends it."""
+        headers = {"Content-Type": "application/json"}
+        if csrf:
+            if self.cookie("XSRF-TOKEN") is None:
+                self.open("/api/me")  # The BFF sets its CSRF cookie with any answer.
+            token = self.cookie("XSRF-TOKEN")
+            assert token, "the BFF has not set its CSRF cookie"
+            headers["X-XSRF-TOKEN"] = token
+        if path.startswith("/"):
+            path = APP + path
+        request = Request(path, data=json.dumps(body).encode(), method=method, headers=headers)
+        try:
+            response = self._opener.open(request, timeout=30)
+        except HTTPError as error:
+            response = error
+        with response:
+            return Page(
+                response.status, response.url, dict(response.headers), response.read().decode()
+            )
+
     def cookie(self, name: str) -> str | None:
         return next((c.value for c in self.cookies if c.name == name), None)
 
