@@ -8,14 +8,16 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "generate": "openapi-typescript ../contracts/openapi.yaml -o src/generated/api.ts",
+    "build": "pnpm generate && vite build",
+    "lint": "pnpm generate && eslint . --max-warnings 0",
+    "typecheck": "pnpm generate && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "pnpm generate && vitest run"
   },
   "dependencies": {
+    "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -32,6 +34,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",

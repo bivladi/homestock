@@ -18,7 +18,7 @@ ALL = ["java", "agent", "web", "tooling", "stack", "e2e"]
         (["gradle/libs.versions.toml", "settings.gradle.kts", "gradlew"], ["java"]),
         (["agent/src/a.py"], ["agent"]),
         (["web/src/App.tsx"], ["web"]),
-        (["contracts/openapi.yaml"], ["java", "web"]),
+        (["contracts/openapi.yaml"], ["java", "web", "tooling"]),
         (["deploy/compose/compose.yaml"], ["stack"]),
         (["deploy/tests/test_postgres.py"], ["stack"]),
         (["e2e/test_sign_in.py", "e2e/compose.e2e.yaml"], ["e2e"]),

@@ -3,6 +3,7 @@ package dev.homestock.identity.application;
 import dev.homestock.identity.domain.AppUser;
 import dev.homestock.identity.domain.AppUserRepository;
 import java.util.Objects;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +14,20 @@ public class CurrentUserService {
 
   CurrentUserService(AppUserRepository users) {
     this.users = users;
+  }
+
+  /** The user of the current request. Only for requests that passed the token check. */
+  public AppUser current() {
+    return fromToken(token());
+  }
+
+  /** The token of the current request. Only for requests that passed the token check. */
+  public static Jwt token() {
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication != null && authentication.getPrincipal() instanceof Jwt token) {
+      return token;
+    }
+    throw new IllegalStateException("No token in this request");
   }
 
   public AppUser fromToken(Jwt token) {

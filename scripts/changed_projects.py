@@ -22,7 +22,8 @@ RULES = [
     (("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew"), ["java"]),
     (("agent/",), ["agent"]),
     (("web/",), ["web"]),
-    (("contracts/",), ["java", "web"]),
+    # tests/test_contract.py reads the contract too.
+    (("contracts/",), ["java", "web", "tooling"]),
     (("deploy/",), ["stack"]),
     (("e2e/",), ["e2e"]),
     (("scripts/", "tests/", ".githooks/", ".claude/", "docs/adr/", "ruff.toml"), ["tooling"]),

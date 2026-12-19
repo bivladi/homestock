@@ -36,6 +36,8 @@ nullaway {
 tasks.withType<JavaCompile>().configureEach {
   options.encoding = "UTF-8"
   options.compilerArgs.add("-parameters")
+  // Generated code is not ours to fix: it is rebuilt from contracts/ in every build.
+  options.errorprone.excludedPaths = ".*/build/generated/.*"
   options.errorprone.nullaway {
     treatGeneratedAsUnannotated = true
     // Only production code. Tests often leave fields empty until a framework fills them.
@@ -72,6 +74,8 @@ configurations.named("integrationTestRuntimeOnly") {
 
 spotless {
   java {
+    // Our sources only: generated code in build/ is never formatted or committed.
+    target("src/**/*.java")
     googleJavaFormat()
   }
   kotlinGradle {

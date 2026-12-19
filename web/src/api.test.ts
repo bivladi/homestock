@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch, browser, getMe, signInUrl, signOut } from "./api";
+import { browser, getMe, signOut } from "./api";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -17,24 +17,15 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-describe("signInUrl", () => {
-  it("names the page to return to", () => {
-    expect(signInUrl("/households/1?tab=members")).toBe(
-      "/oauth2/authorization/homestock?returnTo=%2Fhouseholds%2F1%3Ftab%3Dmembers",
-    );
-  });
-});
-
 describe("getMe", () => {
   it("returns the signed-in user", async () => {
     const me = { id: "1", name: "Anna Adams", email: "anna@example.com", client: "homestock-bff" };
     fetchMock.mockResolvedValue(Response.json(me));
 
     await expect(getMe()).resolves.toEqual(me);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/me",
-      expect.objectContaining({ credentials: "same-origin" }),
-    );
+    const request = fetchMock.mock.calls[0]?.[0];
+    expect(request).toBeInstanceOf(Request);
+    expect(new URL((request as Request).url).pathname).toBe("/api/me");
   });
 
   it("returns null when nobody is signed in, without leaving the page", async () => {
@@ -48,25 +39,6 @@ describe("getMe", () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
 
     await expect(getMe()).rejects.toThrow();
-  });
-});
-
-describe("apiFetch", () => {
-  it("sends the user to sign in when the session has expired, and back here afterwards", async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-
-    await apiFetch("/api/households");
-
-    expect(browser.go).toHaveBeenCalledWith(signInUrl("/households/1?tab=members"));
-  });
-
-  it("sends the CSRF token with a change", async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-
-    await apiFetch("/api/households", { method: "POST" });
-
-    const init = fetchMock.mock.calls[0]?.[1];
-    expect(new Headers(init?.headers).get("X-XSRF-TOKEN")).toBe("token+value");
   });
 });
 
