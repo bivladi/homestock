@@ -174,7 +174,9 @@ components:
       properties:
         name:
           type: string
-          description: 1 to 80 characters after spaces at both ends are removed
+          description: >-
+            1 to 80 characters as people see them (an emoji counts as one), on one line,
+            after spaces at both ends are removed
         timezone:
           type: string
           description: A region timezone, such as Europe/Berlin

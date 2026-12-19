@@ -45,6 +45,19 @@ class HouseholdsApiIntegrationTest extends DatabaseTest {
   }
 
   @Test
+  void storesANameOf80Emoji() {
+    var name = "👨‍👩‍👧".repeat(80);
+
+    var created = create(anna, name);
+
+    assertThat(created.status()).isEqualTo(HttpStatus.CREATED);
+    var id = created.body().get("id").asString();
+    assertThat(
+            call(HttpMethod.GET, "/api/households/" + id, anna, null).body().get("name").asString())
+        .isEqualTo(name);
+  }
+
+  @Test
   void listShowsOwnHouseholdsWithRole() {
     create(anna, "Zuhause");
     create(anna, "Apartment");

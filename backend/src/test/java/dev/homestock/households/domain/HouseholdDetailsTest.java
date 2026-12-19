@@ -19,6 +19,32 @@ class HouseholdDetailsTest {
     assertRefused(() -> new HouseholdDetails(name, "UTC", "EUR"), "name");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"\u00A0\u00A0", "\u200B", " \u2007\u202F ", "\u3000"})
+  void refusesANameWithoutVisibleCharacters(String name) {
+    assertRefused(() -> new HouseholdDetails(name, "UTC", "EUR"), "name");
+  }
+
+  @Test
+  void stripsInvisibleSpacesAtBothEnds() {
+    assertThat(new HouseholdDetails("\u00A0Home\u200B ", "UTC", "EUR").name()).isEqualTo("Home");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Home\u0000", "Home\nAway", "Home\tAway"})
+  void refusesControlCharacters(String name) {
+    assertRefused(() -> new HouseholdDetails(name, "UTC", "EUR"), "name");
+  }
+
+  @Test
+  void countsEmojiMadeOfSeveralCodePointsAsOne() {
+    for (var emoji : new String[] {"❤️", "👍🏽", "👨‍👩‍👧", "🇩🇪"}) {
+      assertThat(new HouseholdDetails(emoji.repeat(80), "UTC", "EUR").name())
+          .isEqualTo(emoji.repeat(80));
+      assertRefused(() -> new HouseholdDetails(emoji.repeat(81), "UTC", "EUR"), "name");
+    }
+  }
+
   @Test
   void countsCharactersAsPeopleDo() {
     var eightyHouses = "🏠".repeat(80);

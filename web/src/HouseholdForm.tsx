@@ -13,6 +13,14 @@ function choices(kind: "timeZone" | "currency", current: string): string[] {
   return values.includes(current) ? values : [current, ...values].sort();
 }
 
+// The server's rule: characters as people see them, so an emoji made of several counts as one.
+const MAX_NAME_LENGTH = 80;
+const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function visibleLength(text: string): number {
+  return [...characters.segment(text)].length;
+}
+
 const messages: Record<string, string> = {
   "version-conflict": "Someone else changed this household. Reload to see the latest version.",
 };
@@ -45,6 +53,10 @@ export function HouseholdForm({
     const name = details.name.trim();
     if (name === "") {
       setErrors({ name: "Enter a name." });
+      return;
+    }
+    if (visibleLength(name) > MAX_NAME_LENGTH) {
+      setErrors({ name: "The name must have 1 to 80 characters." });
       return;
     }
     setSending(true);

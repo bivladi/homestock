@@ -42,6 +42,25 @@ it("refuses a blank name before sending", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("refuses a name longer than 80 characters before sending, counting emoji as one", async () => {
+  const fetchMock = fakeBff({ "POST /api/households": Response.json(apartment, { status: 201 }) });
+  renderForm();
+  const name = screen.getByRole("textbox", { name: "Name" });
+
+  await userEvent.type(name, "a".repeat(81));
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  expect(screen.getByText("The name must have 1 to 80 characters.")).toBeInTheDocument();
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  await userEvent.clear(name);
+  await userEvent.click(name);
+  await userEvent.paste("👨‍👩‍👧".repeat(80));
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  expect(await screen.findByText("Household page")).toBeInTheDocument();
+});
+
 it("shows the server's message for a field", async () => {
   fakeBff({
     "POST /api/households": problem(
