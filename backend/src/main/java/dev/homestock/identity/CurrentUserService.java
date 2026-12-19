@@ -3,6 +3,7 @@ package dev.homestock.identity;
 import dev.homestock.identity.domain.AppUser;
 import dev.homestock.identity.domain.AppUserRepository;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,9 @@ public class CurrentUserService {
     this.users = users;
   }
 
-  /** The user of the current request. Only for requests that passed the token check. */
-  public AppUser current() {
-    return fromToken(token());
+  /** Our id of the user of the current request. Only for requests that passed the token check. */
+  public UUID currentUserId() {
+    return fromToken(token()).id();
   }
 
   /** The token of the current request. Only for requests that passed the token check. */

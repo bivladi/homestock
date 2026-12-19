@@ -32,5 +32,9 @@ def test_every_error_is_a_problem() -> None:
                     continue
                 if "$ref" in response:
                     response = responses[response["$ref"].rsplit("/", 1)[1]]
+                if status == "401":
+                    # Spring Security and the BFF answer 401 without a body.
+                    assert "content" not in response, (path, method)
+                    continue
                 schema = response["content"]["application/problem+json"]["schema"]
                 assert schema == {"$ref": "#/components/schemas/Problem"}, (path, method, status)

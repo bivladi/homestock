@@ -87,10 +87,7 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Unauthorized:
-      description: No valid token
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/Problem" }
+      description: No valid token, or no session in the BFF. The answer has no body
     Forbidden:
       description: "The caller's role does not allow this. Code: not-allowed"
       content:
