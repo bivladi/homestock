@@ -95,6 +95,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # check_migrations.py compares with the base, so it needs the history.
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -109,6 +111,11 @@ jobs:
           just-version: ${{ env.JUST_VERSION }}
       - uses: ./.github/actions/install-gitleaks
       - run: just lint-tooling test-tooling
+      - name: Migrations on main are unchanged
+        env:
+          # The pull request's base, or the previous state of main after a push.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: uv run --no-project --python 3.13 python scripts/check_migrations.py --base "$BASE"
 
   stack:
     runs-on: ubuntu-24.04

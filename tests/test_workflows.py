@@ -113,3 +113,17 @@ def test_only_known_workflows_may_write() -> None:
         assert [name for name, job in workflow["jobs"].items() if "permissions" in job] == []
         # These two run with the rights of the main branch, even for a pull request from outside.
         assert not {"pull_request_target", "workflow_run"} & set(workflow[True]), path.name
+
+
+def test_migrations_on_main_are_checked() -> None:
+    jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+    steps = jobs["tooling"]["steps"]
+
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"]["fetch-depth"] == 0
+    check = next(step for step in steps if "check_migrations.py" in step.get("run", ""))
+    # The base comes from an environment variable, never from an expression inside run.
+    assert "${{" not in check["run"]
+    assert '--base "$BASE"' in check["run"]
+    assert "pull_request.base.sha" in check["env"]["BASE"]
+    assert "event.before" in check["env"]["BASE"]
