@@ -4,11 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { browser } from "./api";
 import { App } from "./App";
-
-const fetchMock = vi.fn<typeof fetch>();
+import { anna, apartment, fakeBff } from "./testing";
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(browser, "go").mockImplementation(() => undefined);
   window.history.pushState({}, "", "/");
 });
@@ -16,11 +14,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  fetchMock.mockReset();
 });
 
 it("offers to sign in when nobody is signed in", async () => {
-  fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+  fakeBff({ "GET /api/me": new Response(null, { status: 401 }) });
 
   render(<App />);
 
@@ -29,33 +26,38 @@ it("offers to sign in when nobody is signed in", async () => {
   expect(screen.getByRole("heading", { name: "Homestock" })).toBeInTheDocument();
 });
 
-it("shows the signed-in user's own name", async () => {
-  fetchMock.mockResolvedValue(
-    Response.json({
-      id: "1",
-      name: "Anna Adams",
-      email: "anna@example.com",
-      client: "homestock-bff",
-    }),
-  );
+it("shows the signed-in user's own name and their households", async () => {
+  fakeBff({
+    "GET /api/me": Response.json(anna),
+    "GET /api/households": Response.json([{ id: apartment.id, name: "Apartment", role: "OWNER" }]),
+  });
 
   render(<App />);
 
-  expect(await screen.findByText("Signed in as Anna Adams")).toBeInTheDocument();
+  expect(await screen.findByText("Anna Adams")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Apartment" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
 });
 
+it("opens the page in the address", async () => {
+  window.history.pushState({}, "", `/households/${apartment.id}`);
+  fakeBff({
+    "GET /api/me": Response.json(anna),
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+  });
+
+  render(<App />);
+
+  expect(await screen.findByRole("heading", { name: "Apartment" })).toBeInTheDocument();
+});
+
 it("signs out", async () => {
-  fetchMock.mockResolvedValueOnce(
-    Response.json({
-      id: "1",
-      name: "Anna Adams",
-      email: "anna@example.com",
-      client: "homestock-bff",
-    }),
-  );
-  fetchMock.mockResolvedValueOnce(new Response(null, { status: 202, headers: { Location: "/" } }));
+  const fetchMock = fakeBff({
+    "GET /api/me": Response.json(anna),
+    "GET /api/households": Response.json([]),
+    "POST /logout": new Response(null, { status: 202, headers: { Location: "/" } }),
+  });
   render(<App />);
 
   await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
@@ -64,10 +66,11 @@ it("signs out", async () => {
     "/logout",
     expect.objectContaining({ method: "POST" }),
   );
+  expect(browser.go).toHaveBeenCalledWith("/");
 });
 
 it("says so when the BFF fails", async () => {
-  fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+  fakeBff({ "GET /api/me": new Response(null, { status: 500 }) });
 
   render(<App />);
 
