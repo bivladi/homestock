@@ -1,4 +1,4 @@
-package dev.homestock.identity.application;
+package dev.homestock.identity;
 
 import dev.homestock.identity.domain.AppUser;
 import dev.homestock.identity.domain.AppUserRepository;

@@ -2,7 +2,7 @@ package dev.homestock.identity.api;
 
 import dev.homestock.contract.Me;
 import dev.homestock.contract.MeApi;
-import dev.homestock.identity.application.CurrentUserService;
+import dev.homestock.identity.CurrentUserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 

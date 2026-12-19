@@ -20,6 +20,10 @@ dependencies {
   testFixturesImplementation(platform(libs.spring.boot.bom))
   testFixturesImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
 
+  // Module and layer boundaries, checked in ArchitectureTest.
+  testImplementation(platform(libs.spring.modulith.bom))
+  testImplementation(libs.spring.modulith.starter.test)
+  testImplementation(libs.archunit.junit5)
   testImplementation(libs.spring.boot.starter.webmvc.test)
   testImplementation(libs.testcontainers.junit.jupiter)
   testImplementation(libs.testcontainers.postgresql)
