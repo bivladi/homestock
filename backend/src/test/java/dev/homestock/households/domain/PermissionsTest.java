@@ -86,4 +86,12 @@ class PermissionsTest {
         .map(action -> new NotAllowedException(action).getMessage())
         .forEach(message -> assertThat(message).doesNotContain("_").endsWith("."));
   }
+
+  @Test
+  void refusalsToManageOrAssignReadNaturally() {
+    assertThat(NotAllowedException.toManage(Role.ADMIN).getMessage())
+        .isEqualTo("Your role does not allow changing or removing admins.");
+    assertThat(NotAllowedException.toAssign(Role.OWNER).getMessage())
+        .isEqualTo("Your role does not allow making someone an owner.");
+  }
 }

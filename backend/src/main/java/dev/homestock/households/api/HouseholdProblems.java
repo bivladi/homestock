@@ -2,6 +2,8 @@ package dev.homestock.households.api;
 
 import dev.homestock.households.domain.HouseholdNotFoundException;
 import dev.homestock.households.domain.InvalidHouseholdException;
+import dev.homestock.households.domain.LastOwnerException;
+import dev.homestock.households.domain.MemberNotFoundException;
 import dev.homestock.households.domain.NotAllowedException;
 import dev.homestock.households.domain.VersionConflictException;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +30,16 @@ class HouseholdProblems {
   @ExceptionHandler
   ProblemDetail notFound(MethodArgumentTypeMismatchException e) {
     return notFound(new HouseholdNotFoundException());
+  }
+
+  @ExceptionHandler
+  ProblemDetail memberNotFound(MemberNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "member-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail lastOwner(LastOwnerException e) {
+    return problem(HttpStatus.CONFLICT, "last-owner", e.getMessage());
   }
 
   @ExceptionHandler

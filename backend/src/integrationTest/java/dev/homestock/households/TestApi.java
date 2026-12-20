@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,6 +33,13 @@ record TestApi(int port) {
 
   static JsonNode withoutInstance(JsonNode problem) {
     return ((ObjectNode) problem.deepCopy()).without("instance");
+  }
+
+  /** Gives someone a role in a household directly, as the database allows without invitations. */
+  static void join(JdbcClient jdbc, UUID householdId, UUID userId, String role) {
+    jdbc.sql("insert into membership (household_id, user_id, role) values (?, ?, ?)")
+        .params(householdId, userId, role)
+        .update();
   }
 
   Answer create(String token, String name) {
