@@ -79,10 +79,10 @@ export function Members({ household, me }: { household: Household; me: Me }) {
             const nameId = `member-${member.userId}`;
             return (
               <li key={member.userId} aria-labelledby={nameId}>
-                <span id={nameId} className="member-name">
-                  {member.name}
+                <span className="member-name">
+                  <span id={nameId}>{member.name}</span>
+                  {isMe && " (you)"}
                 </span>
-                {isMe && " (you)"}
                 {controls ? (
                   <select
                     aria-label={`Role of ${member.name}`}

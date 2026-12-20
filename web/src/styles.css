@@ -173,6 +173,11 @@ button {
   overflow-wrap: anywhere;
 }
 
+.member-list select {
+  width: auto;
+  margin: 0;
+}
+
 .confirm {
   display: flex;
   flex-wrap: wrap;
