@@ -5,6 +5,6 @@ public final class NotAllowedException extends RuntimeException {
   private static final long serialVersionUID = 1L;
 
   public NotAllowedException(Action action) {
-    super("Your role in this household does not allow " + action + ".");
+    super("Your role does not allow " + action.description() + ".");
   }
 }

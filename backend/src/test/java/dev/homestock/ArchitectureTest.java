@@ -28,13 +28,40 @@ class ArchitectureTest {
   }
 
   @Test
-  void householdRulesDependOnNoFrameworkDatabaseOrContract() {
+  void domainRulesDependOnNoFrameworkDatabaseOrContract() {
     noClasses()
         .that()
-        .resideInAPackage("dev.homestock.households.domain..")
+        .resideInAPackage("dev.homestock.*.domain..")
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("org.springframework..", "java.sql..", "dev.homestock.contract..")
+        .check(classes);
+  }
+
+  @Test
+  void applicationUsesDomainTypesNotTheContract() {
+    noClasses()
+        .that()
+        .resideInAPackage("dev.homestock.*.application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("dev.homestock.contract..")
+        .check(classes);
+  }
+
+  /** The layer rule below checks only classes inside the four layers. */
+  @Test
+  void classesOutsideTheLayersUseNoApiOrInfrastructure() {
+    noClasses()
+        .that()
+        .resideOutsideOfPackages(
+            "dev.homestock.*.api..",
+            "dev.homestock.*.application..",
+            "dev.homestock.*.domain..",
+            "dev.homestock.*.infrastructure..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("dev.homestock.*.api..", "dev.homestock.*.infrastructure..")
         .check(classes);
   }
 
