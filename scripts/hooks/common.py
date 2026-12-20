@@ -10,6 +10,15 @@ from typing import NamedTuple
 # Programs such as IDEs start hooks with a short PATH that misses these folders.
 FALLBACK_FOLDERS = ["/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin")]
 
+# Flyway runs each migration once. Changing one that a database has already run breaks that
+# database, so migrations on main are never changed: a new migration fixes an old one.
+MIGRATION_DIRS = (
+    "backend/src/main/resources/db/migration/",
+    "bff/src/main/resources/db/migration/",
+)
+# Rebuilt from contracts/openapi.yaml in every build. Change the contract instead.
+GENERATED_DIRS = ("backend/build/", "bff/build/", "web/src/generated/")
+
 RUFF = ["uv", "run", "--quiet", "--frozen", "--project", "agent", "ruff"]  # run in the root
 PRETTIER = ["pnpm", "exec", "prettier"]  # run in web/
 

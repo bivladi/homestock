@@ -1,0 +1,62 @@
+---
+name: add-endpoint
+description: Use when adding or changing an operation of the Java API that the web app calls, such as a new GET, POST, PATCH or DELETE under /api
+---
+
+# Add an endpoint
+
+The order is fixed: contract, permission tests, Java, web client, UI. Each step after the contract starts with a test that fails; for the contract, the build that stops compiling is that signal. Read `backend/AGENTS.md` and `web/AGENTS.md` first.
+
+## 1. Contract: `contracts/openapi.yaml`
+
+- Add the operation under its path, with `operationId` (a verb and a noun, such as `updateHousehold`) and the feature's tag. The tag names the generated Java interface (`households` → `HouseholdsApi`).
+- Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
+- Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
+- Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types.
+- Add the new method to the controller with only `throw new UnsupportedOperationException("Not built yet")`, so the tests of the next step compile and fail for the right reason.
+
+## 2. Permission tests
+
+- If the operation needs a new action, add it to `Action` and its cells to the table in `PermissionsTest`, exactly as spec 2.3 says. Run `./gradlew :backend:test`: the new cells fail. An existing action needs nothing here.
+- In the feature's API integration test (`backend/src/integrationTest/...`), before any success case:
+  - every role the spec refuses gets 403 with code `not-allowed`;
+  - a non-member gets 404 with the same body as an unknown id;
+  - no token gets 401.
+- Then the success cases and each problem code the contract lists. Give every test its own users with `TestApi.newPerson`: all integration tests share one database. Until invitations exist, a test gives someone a role by inserting the membership with `JdbcClient`.
+
+## 3. Java
+
+- **Domain:** rules and their exceptions, no Spring, JDBC or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
+- **Application:** one public method on the feature's service, `@Transactional`. It loads the household with the caller's role, checks `Permissions.allows`, and throws `HouseholdNotFoundException` for a non-member before anything else. It takes domain types, not contract records.
+- **Log line:** `Household {} <verb> by user {}` with ids and field names only, never names, emails or tokens.
+- **Infrastructure:** SQL with `JdbcClient` in the repository. A change uses `where id = ? and version = ?` and `version = version + 1`.
+- **API:** the controller implements the generated method and only translates between contract and domain. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
+- A schema change is a new Flyway migration. Never edit one that is on `main`; a hook refuses it.
+- Run `just lint-java test-java`.
+
+## 4. Web client
+
+- One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes next to it, such as `mayChangeDetails`.
+- A change sends the `version` and only the fields that changed.
+- Use `client` from `client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
+- Never edit `web/src/generated/`; it comes from the contract.
+
+## 5. UI
+
+- Write the component tests first, with `fakeBff` from `web/src/testing.ts`:
+  - controls are hidden for every role that may not use them, and shown for the others: a test that something is hidden passes before the component exists, so it proves nothing alone;
+  - the success path;
+  - each problem the user can cause is shown in words, next to its field when the problem names one.
+- Then the component. Reuse `HouseholdForm` for household details. Keep it usable from 360 px wide.
+
+## Finish
+
+- `just lint test`, and `just test-e2e` when the change crosses the BFF.
+- One commit per endpoint: `feat: <what a person can do now>`.
+
+| Part | Command |
+|---|---|
+| Contract | `just test-fast-tooling` |
+| Java | `just lint-java test-java` |
+| Web | `just lint-web test-web` |
+| Through the BFF | `just test-e2e` |

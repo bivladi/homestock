@@ -1,0 +1,214 @@
+# The API of the Java backend. Java interfaces and TypeScript types are generated from it.
+# The browser reaches these paths through the BFF, which adds the token.
+openapi: 3.1.0
+info:
+  title: Homestock API
+  version: 0.1.0
+tags:
+  - name: me
+    description: The signed-in user
+  - name: households
+    description: Households and the caller's role in them
+
+paths:
+  /api/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: The signed-in user, and the application that called on their behalf
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/households:
+    get:
+      tags: [households]
+      operationId: listHouseholds
+      summary: The caller's households, sorted by name
+      responses:
+        "200":
+          description: The households, each with the caller's role
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/HouseholdSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [households]
+      operationId: createHousehold
+      summary: Create a household. The caller becomes its owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewHousehold" }
+      responses:
+        "201":
+          description: The new household
+          headers:
+            Location:
+              description: The address of the new household
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/households/{householdId}:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [households]
+      operationId: getHousehold
+      summary: One household, with the caller's role
+      responses:
+        "200":
+          description: The household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [households]
+      operationId: updateHousehold
+      summary: Change a household's name, timezone or currency. Only admins and owners may
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HouseholdChanges" }
+      responses:
+        "200":
+          description: The household after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+components:
+  responses:
+    BadRequest:
+      description: "The request is not valid. Codes: invalid-request, invalid-household"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: No valid token, or no session in the BFF. The answer has no body
+    Forbidden:
+      description: "The caller's role does not allow this. Code: not-allowed"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: "No such household, or the caller is not a member. Code: household-not-found"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: "Someone else changed it first. Code: version-conflict"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Me:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        client:
+          type: string
+          description: The application that called on the user's behalf
+
+    Role:
+      type: string
+      enum: [VIEWER, MEMBER, ADMIN, OWNER]
+
+    HouseholdSummary:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+
+    Household:
+      type: object
+      required: [id, name, timezone, currency, version, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        timezone:
+          type: string
+          description: A region timezone, such as Europe/Berlin
+        currency:
+          type: string
+          description: An ISO 4217 code, such as EUR
+        version:
+          type: integer
+          format: int64
+          description: Send it back with a change. It goes up by one with every change
+        role: { $ref: "#/components/schemas/Role" }
+
+    # Lengths and formats are checked by the domain, not here: bean validation counts emoji
+    # as two characters and would not name the field in the answer.
+    NewHousehold:
+      type: object
+      required: [name, timezone, currency]
+      properties:
+        name:
+          type: string
+          description: >-
+            1 to 80 characters as people see them (an emoji counts as one), on one line,
+            after spaces at both ends are removed
+        timezone:
+          type: string
+          description: A region timezone, such as Europe/Berlin
+        currency:
+          type: string
+          description: An ISO 4217 code in capitals, such as EUR
+
+    HouseholdChanges:
+      type: object
+      description: Only the fields that change. The same rules as for a new household apply
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version the change is based on. An older one gives version-conflict
+        name: { type: string }
+        timezone: { type: string }
+        currency: { type: string }
+
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) with a stable code
+      required: [title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: Stable, for programs. The title and detail are for people
+        field:
+          type: string
+          description: The field that is not valid, for invalid-household

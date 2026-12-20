@@ -2,6 +2,7 @@ plugins {
   id("homestock.java-conventions")
   `java-test-fixtures`
   alias(libs.plugins.spring.boot)
+  alias(libs.plugins.openapi.generator)
 }
 
 dependencies {
@@ -10,6 +11,7 @@ dependencies {
   implementation(libs.spring.boot.starter.flyway)
   implementation(libs.spring.boot.starter.jdbc)
   implementation(libs.spring.boot.starter.security.oauth2.resource.server)
+  implementation(libs.spring.boot.starter.validation)
   implementation(libs.spring.boot.starter.webmvc)
   runtimeOnly(libs.flyway.postgresql)
   runtimeOnly(libs.postgresql)
@@ -18,10 +20,53 @@ dependencies {
   testFixturesImplementation(platform(libs.spring.boot.bom))
   testFixturesImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
 
+  // Module and layer boundaries, checked in ArchitectureTest.
+  testImplementation(platform(libs.spring.modulith.bom))
+  testImplementation(libs.spring.modulith.starter.test)
+  testImplementation(libs.archunit.junit5)
   testImplementation(libs.spring.boot.starter.webmvc.test)
   testImplementation(libs.testcontainers.junit.jupiter)
   testImplementation(libs.testcontainers.postgresql)
 }
+
+// Interfaces and records for the API, from the contract the web app is generated from too.
+// The output is rebuilt in every build and never committed.
+val generatedApi = layout.buildDirectory.dir("generated/openapi")
+
+openApiGenerate {
+  generatorName = "spring"
+  inputSpec = rootProject.layout.projectDirectory.file("contracts/openapi.yaml")
+  outputDir = generatedApi
+  apiPackage = "dev.homestock.contract"
+  modelPackage = "dev.homestock.contract"
+  generateApiTests = false
+  generateModelTests = false
+  generateApiDocumentation = false
+  generateModelDocumentation = false
+  globalProperties = mapOf("apis" to "", "models" to "", "supportingFiles" to "false")
+  configOptions =
+    mapOf(
+      "interfaceOnly" to "true",
+      "useSpringBoot4" to "true",
+      "useJackson3" to "true",
+      "useRecords" to "true",
+      "useTags" to "true",
+      "useResponseEntity" to "true",
+      "openApiNullable" to "false",
+      "useBeanValidation" to "true",
+      "documentationProvider" to "none",
+      "annotationLibrary" to "none",
+      "skipDefaultInterface" to "true",
+      "hideGenerationTimestamp" to "true",
+      "sourceFolder" to "",
+    )
+}
+
+sourceSets.main {
+  java.srcDir(generatedApi)
+}
+
+tasks.compileJava { dependsOn(tasks.openApiGenerate) }
 
 // The name the Dockerfile copies.
 tasks.bootJar { archiveFileName = "app.jar" }

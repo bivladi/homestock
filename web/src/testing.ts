@@ -1,0 +1,63 @@
+// Helpers for tests: a fake BFF that answers by method and path.
+
+import { vi } from "vitest";
+
+export type Answers = Record<string, Response | (() => Response)>;
+
+/** Replaces fetch. Keys are "GET /api/households"; anything else gets 404. */
+export function fakeBff(answers: Answers) {
+  const fetchMock = vi.fn<typeof fetch>((input, init) => {
+    const request =
+      input instanceof Request
+        ? input
+        : new Request(new URL(String(input), "http://localhost"), init);
+    const key = `${request.method} ${new URL(request.url).pathname}`;
+    const answer = answers[key];
+    const response =
+      answer === undefined
+        ? new Response(null, { status: 404 })
+        : typeof answer === "function"
+          ? answer()
+          : answer.clone();
+    return Promise.resolve(response);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+/** The requests the fake BFF received, as "METHOD /path". */
+export async function sentBodies(
+  fetchMock: ReturnType<typeof fakeBff>,
+  key: string,
+): Promise<unknown[]> {
+  const bodies: unknown[] = [];
+  for (const [input] of fetchMock.mock.calls) {
+    if (input instanceof Request && `${input.method} ${new URL(input.url).pathname}` === key) {
+      bodies.push(await input.clone().json());
+    }
+  }
+  return bodies;
+}
+
+export function problem(status: number, code: string, detail: string, field?: string): Response {
+  return Response.json(
+    { title: "Problem", status, code, detail, ...(field === undefined ? {} : { field }) },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+export const anna = {
+  id: "u1",
+  name: "Anna Adams",
+  email: "anna@example.com",
+  client: "homestock-bff",
+};
+
+export const apartment = {
+  id: "0196f000-0000-7000-8000-000000000001",
+  name: "Apartment",
+  timezone: "Europe/Berlin",
+  currency: "EUR",
+  version: 0,
+  role: "OWNER",
+};

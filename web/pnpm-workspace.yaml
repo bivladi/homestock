@@ -1,0 +1,5 @@
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript 7.13, the newest, names TypeScript 5. It runs on 6: the build and the
+    # tests use what it generates. Remove this once a release names TypeScript 6.
+    openapi-typescript>typescript: "6"

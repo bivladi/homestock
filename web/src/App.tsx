@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
+import { BrowserRouter, Route, Routes } from "react-router";
 
-import { getMe, type Me, signInUrl, signOut } from "./api";
+import { getMe, type Me, signInUrl } from "./api";
+import { Home } from "./Home";
+import { HouseholdPage } from "./HouseholdPage";
+import { Layout } from "./Layout";
 
 type State =
   { kind: "loading" } | { kind: "signedOut" } | { kind: "signedIn"; me: Me } | { kind: "failed" };
@@ -19,21 +23,26 @@ export function App() {
     );
   }, []);
 
+  if (state.kind === "signedIn") {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout me={state.me} />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/households/:id" element={<HouseholdPage />} />
+            <Route path="*" element={<p>This page does not exist.</p>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    );
+  }
   return (
-    <main>
+    <main className="welcome">
       <h1>Homestock</h1>
       {state.kind === "signedOut" && (
         <>
           <p>Keep track of what your household has at home.</p>
           <a href={signInUrl(window.location.pathname + window.location.search)}>Sign in</a>
-        </>
-      )}
-      {state.kind === "signedIn" && (
-        <>
-          <p>Signed in as {state.me.name}</p>
-          <button type="button" onClick={() => void signOut()}>
-            Sign out
-          </button>
         </>
       )}
       {state.kind === "failed" && <p role="alert">Something went wrong. Try again later.</p>}
