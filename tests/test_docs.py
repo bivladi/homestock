@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -68,6 +69,25 @@ def test_skills_have_name_and_description() -> None:
         fields = dict(re.findall(r"^(\w[\w-]*): *(.+)$", frontmatter[1], flags=re.MULTILINE))
         assert fields.get("name") == skill.parent.name
         assert fields.get("description")
+
+
+def test_claude_code_turns_on_the_plugin_the_plans_use() -> None:
+    """Plans name superpowers skills, so a fresh clone must offer that plugin."""
+    settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+
+    assert settings["enabledPlugins"]["superpowers@claude-plugins-official"] is True
+    marketplace = settings["extraKnownMarketplaces"]["claude-plugins-official"]
+    assert marketplace["source"] == {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official",
+    }
+
+
+def test_the_process_is_described_and_linked() -> None:
+    process = ROOT / "docs/process.md"
+    assert process.is_file()
+    assert "docs/process.md" in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "docs/process.md" in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 def test_pull_request_template_is_short() -> None:

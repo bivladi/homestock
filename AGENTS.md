@@ -1,6 +1,6 @@
 # Homestock: rules for coding agents
 
-Homestock tracks household consumables across several places and has an AI agent that proposes changes for the user to approve. Read [docs/high-level-design.md](docs/high-level-design.md) before changing how parts work together.
+Homestock tracks household consumables across several places and has an AI agent that proposes changes for the user to approve. Read [docs/high-level-design.md](docs/high-level-design.md) before changing how parts work together. [docs/process.md](docs/process.md) says how a change goes from spec to merge.
 
 ## Folders
 

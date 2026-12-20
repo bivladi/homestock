@@ -2,16 +2,16 @@
 
 Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low or about to expire, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
 
-**Status:** early development, phase 0 of 4. The projects build and are tested, but there is nothing to use yet. See the [roadmap](docs/high-level-design.md#13-roadmap).
+**Status:** early development, phase 0 of 4. You can sign in with a demo user and see who you are. There is nothing else to use yet. See the [roadmap](docs/high-level-design.md#13-roadmap).
 
 ## How it is built
 
 | Part | Technology | Responsibility |
 |---|---|---|
 | [`web/`](web) | React, TypeScript | User interface |
-| [`bff/`](bff) | Spring Cloud Gateway (planned) | Sign-in, sessions, routing |
+| [`bff/`](bff) | Spring Cloud Gateway | Sign-in, sessions, routing |
 | [`backend/`](backend) | Spring Boot | Business data and rules |
-| [`agent/`](agent) | Python, FastAPI, LangGraph (planned) | AI agent |
+| [`agent/`](agent) | Python, FastAPI. LangGraph from phase 2 | AI agent |
 
 Read more in the [high-level design](docs/high-level-design.md), the [architecture decisions](docs/adr) and the [specs](docs/specs).
 
@@ -25,19 +25,21 @@ just setup
 
 This checks your tools, turns on the git hooks and installs the dependencies.
 
-## Run the local stack
+## Run it
 
 With Docker running:
 
 ```bash
-just infra
+just up
 ```
 
-This starts the parts around our own services:
+This builds the services and starts them with everything around them. To run the services from your IDE instead, start only the parts around them with `just infra`. Traffic then goes to the BFF on port 8083 and to the web dev server on port 5173 on your computer.
+
+Either way you get:
 
 | Address | What it is |
 |---|---|
-| http://localhost:8080 | Homestock. It answers "Bad Gateway" for now, because the web app and the BFF are not part of the stack yet |
+| http://localhost:8080 | Homestock |
 | http://localhost:8081 | Keycloak, which handles sign-in. Admin: `admin`, password `homestock-local-only` |
 | http://localhost:8025 | Mailpit, an inbox for every email the stack sends. Nothing leaves your computer |
 
@@ -51,6 +53,8 @@ If a port is already in use, choose another one, for example `POSTGRES_PORT=5433
 
 | Command | Does |
 |---|---|
+| `just up` | Build and start the whole application |
+| `just infra` | Start only the parts around the services |
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |
 | `just test` | All tests. Docker must be running |
@@ -60,7 +64,7 @@ Run `just` to see all commands, including those for a single project.
 
 ## Contributing
 
-The commit hook refuses secrets and badly formatted files. The push hook runs lint and unit tests for the projects you changed. The rules for people and coding agents are in [AGENTS.md](AGENTS.md).
+The commit hook refuses secrets and badly formatted files. The push hook runs lint and unit tests for the projects you changed. The rules for people and coding agents are in [AGENTS.md](AGENTS.md). [docs/process.md](docs/process.md) describes how a change goes from spec to merge.
 
 Every pull request is also checked for security flaws and vulnerable libraries. Part of that is set on GitHub, not in this repository. A copy of the project needs the same settings:
 
