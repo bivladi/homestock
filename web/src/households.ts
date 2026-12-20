@@ -55,3 +55,47 @@ export async function updateHousehold(
 export function mayChangeDetails(role: Role): boolean {
   return role === "ADMIN" || role === "OWNER";
 }
+
+export type Member = components["schemas"]["Member"];
+
+export async function listMembers(householdId: string): Promise<Result<Member[]>> {
+  return result(
+    await client.GET("/api/households/{householdId}/members", {
+      params: { path: { householdId } },
+    }),
+  );
+}
+
+export async function changeMemberRole(
+  householdId: string,
+  userId: string,
+  role: Role,
+): Promise<Result<Member>> {
+  return result(
+    await client.PATCH("/api/households/{householdId}/members/{userId}", {
+      params: { path: { householdId, userId } },
+      body: { role },
+    }),
+  );
+}
+
+/** Removes a member; with the caller's own id, leaves the household. */
+export async function removeMember(householdId: string, userId: string): Promise<Result<null>> {
+  const answer = await client.DELETE("/api/households/{householdId}/members/{userId}", {
+    params: { path: { householdId, userId } },
+  });
+  const failed = answer.response.ok ? undefined : result(answer);
+  return failed === undefined || failed.ok ? { ok: true, data: null } : failed;
+}
+
+const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
+
+/** Spec 2.3: who may change the role of, or remove, whom. Only hides controls. */
+export function mayManage(actor: Role, target: Role): boolean {
+  return actor === "OWNER" || (actor === "ADMIN" && (target === "MEMBER" || target === "VIEWER"));
+}
+
+/** The roles the actor may give, most rights first. */
+export function assignableRoles(actor: Role): Role[] {
+  return ROLES.filter((role) => mayManage(actor, role));
+}

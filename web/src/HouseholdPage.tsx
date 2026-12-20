@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import type { Me } from "./api";
 import { HouseholdForm } from "./HouseholdForm";
 import {
   getHousehold,
@@ -9,26 +10,39 @@ import {
   mayChangeDetails,
   updateHousehold,
 } from "./households";
+import { Members } from "./Members";
 
-type State =
-  | { kind: "loading" }
+type Loaded =
   | { kind: "notFound" }
   | { kind: "failed" }
-  | { kind: "loaded"; household: Household };
+  | { kind: "loaded"; household: Household; saved: boolean };
 
-export function HouseholdPage() {
+// Each answer remembers the id it is for, so another id shows "Loading…", not the old household.
+type State = { kind: "loading" } | Loaded;
+
+export function HouseholdPage({ me }: { me: Me }) {
   const { id = "" } = useParams();
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [saved, setSaved] = useState(false);
+  const [answered, setAnswered] = useState<Loaded & { for: string }>();
+  const state: State = answered?.for === id ? answered : { kind: "loading" };
+
+  function show(loaded: Loaded) {
+    setAnswered({ ...loaded, for: id });
+  }
 
   useEffect(() => {
+    let current = true;
     void getHousehold(id).then((answer) => {
+      // An answer for a household the page has left is dropped.
+      if (!current) return;
       if (answer.ok) {
-        setState({ kind: "loaded", household: answer.data });
+        setAnswered({ kind: "loaded", household: answer.data, saved: false, for: id });
       } else {
-        setState({ kind: answer.problem.status === 404 ? "notFound" : "failed" });
+        setAnswered({ kind: answer.problem.status === 404 ? "notFound" : "failed", for: id });
       }
     });
+    return () => {
+      current = false;
+    };
   }, [id]);
 
   return (
@@ -51,7 +65,7 @@ export function HouseholdPage() {
             <dt>Currency</dt>
             <dd>{state.household.currency}</dd>
           </dl>
-          {saved && <p role="status">Saved.</p>}
+          {state.saved && <p role="status">Saved.</p>}
         </section>
       )}
       {state.kind === "loaded" && mayChangeDetails(state.household.role) && (
@@ -69,15 +83,15 @@ export function HouseholdPage() {
             if (details.currency !== household.currency) changes.currency = details.currency;
             const answer = await updateHousehold(household.id, changes);
             if (!answer.ok) {
-              setSaved(false);
+              show({ kind: "loaded", household, saved: false });
               return answer.problem;
             }
-            setState({ kind: "loaded", household: answer.data });
-            setSaved(true);
+            show({ kind: "loaded", household: answer.data, saved: true });
             return undefined;
           }}
         />
       )}
+      {state.kind === "loaded" && <Members household={state.household} me={me} />}
     </>
   );
 }
