@@ -31,7 +31,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - **Application:** one public method on the feature's service, `@Transactional`. It takes domain types, not contract records.
   - **On a household the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
   - **A change to members** (or invitations) calls `HouseholdRepository.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
-  - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything.
+  - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household as below before reading the invitation again and inserting the membership.
 - **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
 - **Infrastructure:** SQL with `JdbcClient` in the repository. A change to the household's own details uses `where id = ? and version = ?` and `version = version + 1`; a change to members relies on the lock instead.
 - **API:** the controller implements the generated method and only translates between contract and domain. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
@@ -41,7 +41,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 ## 4. Web client
 
 - One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes next to it, such as `mayChangeDetails`.
-- A change sends the `version` and only the fields that changed.
+- A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
 - Use `client` from `client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
 
