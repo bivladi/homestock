@@ -195,3 +195,31 @@ it("says the member is gone instead of something went wrong", async () => {
     "This household or member no longer exists for you. Reload the page.",
   );
 });
+
+it("moves focus into the leave question and back to the button on Cancel", async () => {
+  fakeBff({
+    [`GET ${path}`]: Response.json(membersWith("MEMBER", { name: "Olivia Owner", role: "OWNER" })),
+  });
+  renderMembers("MEMBER");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Leave household" }));
+
+  const question = screen.getByRole("group", { name: "Leave Apartment?" });
+  expect(within(question).getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Leave household" })).toHaveFocus();
+});
+
+it("moves focus into the remove question and back to its button on Cancel", async () => {
+  fakeBff({
+    [`GET ${path}`]: Response.json(membersWith("OWNER", { name: "Ben Brown", role: "MEMBER" })),
+  });
+  renderMembers("OWNER");
+
+  await userEvent.click(await screen.findByRole("button", { name: "Remove Ben Brown" }));
+
+  const question = screen.getByRole("group", { name: "Remove Ben Brown?" });
+  expect(within(question).getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Remove Ben Brown" })).toHaveFocus();
+});

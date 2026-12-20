@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import type { Me } from "./api";
@@ -23,7 +23,22 @@ export function Members({ household, me }: { household: Household; me: Me }) {
   const [failure, setFailure] = useState<string>();
   const [asking, setAsking] = useState<Asking>();
   const [savedFor, setSavedFor] = useState<string>();
+  // Where focus goes back to when a question is cancelled.
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const leaveButton = useRef<HTMLButtonElement>(null);
+  const focusBack = useRef<"leave" | "opener">(undefined);
   const myRole = household.role;
+
+  useEffect(() => {
+    if (asking !== undefined || focusBack.current === undefined) return;
+    (focusBack.current === "leave" ? leaveButton.current : opener.current)?.focus();
+    focusBack.current = undefined;
+  }, [asking]);
+
+  function cancel(back: "leave" | "opener") {
+    focusBack.current = back;
+    setAsking(undefined);
+  }
 
   useEffect(() => {
     let current = true;
@@ -105,7 +120,8 @@ export function Members({ household, me }: { household: Household; me: Me }) {
                     type="button"
                     className="quiet"
                     aria-label={`Remove ${member.name}`}
-                    onClick={() => {
+                    onClick={(event) => {
+                      opener.current = event.currentTarget;
                       setAsking({ kind: "remove", member });
                     }}
                   >
@@ -119,7 +135,7 @@ export function Members({ household, me }: { household: Household; me: Me }) {
                     yes="Remove"
                     onYes={() => void remove(member.userId)}
                     onNo={() => {
-                      setAsking(undefined);
+                      cancel("opener");
                     }}
                   />
                 )}
@@ -135,11 +151,12 @@ export function Members({ household, me }: { household: Household; me: Me }) {
           yes="Leave"
           onYes={() => void remove(me.id)}
           onNo={() => {
-            setAsking(undefined);
+            cancel("leave");
           }}
         />
       ) : (
         <button
+          ref={leaveButton}
           type="button"
           className="quiet"
           onClick={() => {
@@ -164,13 +181,21 @@ function Confirm({
   onYes: () => void;
   onNo: () => void;
 }) {
+  const questionId = useId();
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  // Keyboard and screen reader users land on the question, on its safe answer.
+  useEffect(() => {
+    cancelButton.current?.focus();
+  }, []);
+
   return (
-    <div className="confirm">
-      <p>{question}</p>
+    <div className="confirm" role="group" aria-labelledby={questionId}>
+      <p id={questionId}>{question}</p>
       <button type="button" onClick={onYes}>
         {yes}
       </button>
-      <button type="button" className="quiet" onClick={onNo}>
+      <button ref={cancelButton} type="button" className="quiet" onClick={onNo}>
         Cancel
       </button>
     </div>
