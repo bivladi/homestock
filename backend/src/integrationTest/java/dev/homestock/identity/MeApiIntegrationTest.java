@@ -5,8 +5,12 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 import dev.homestock.DatabaseTest;
 import dev.homestock.security.TestTokens;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -50,6 +54,24 @@ class MeApiIntegrationTest extends DatabaseTest {
     assertThat(second.getBody())
         .containsEntry("name", "Anna Brown")
         .containsEntry("client", "homestock-agent");
+  }
+
+  @Test
+  void twoFirstCallsAtOnceCreateOneUser() throws Exception {
+    try (var threads = Executors.newFixedThreadPool(2)) {
+      for (var round = 0; round < 20; round++) {
+        var token = TestTokens.token(c -> c.subject(UUID.randomUUID().toString()));
+        var start = new CyclicBarrier(2);
+        Callable<Object> firstCall =
+            () -> {
+              start.await();
+              return me(token).getBody().get("id");
+            };
+        var ids = threads.invokeAll(List.of(firstCall, firstCall));
+
+        assertThat(ids.get(0).get()).isNotNull().isEqualTo(ids.get(1).get());
+      }
+    }
   }
 
   @Test

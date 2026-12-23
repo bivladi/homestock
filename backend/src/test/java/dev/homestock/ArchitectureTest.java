@@ -34,7 +34,22 @@ class ArchitectureTest {
         .resideInAPackage("dev.homestock.*.domain..")
         .should()
         .dependOnClassesThat()
-        .resideInAnyPackage("org.springframework..", "java.sql..", "dev.homestock.contract..")
+        .resideInAnyPackage(
+            "org.springframework..",
+            "jakarta.persistence..",
+            "org.hibernate..",
+            "java.sql..",
+            "dev.homestock.contract..")
+        .check(classes);
+  }
+
+  /** Repositories use Spring Data JPA (ADR 5). */
+  @Test
+  void noClassTalksToTheDatabaseThroughJdbc() {
+    noClasses()
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("org.springframework.jdbc..", "java.sql..")
         .check(classes);
   }
 

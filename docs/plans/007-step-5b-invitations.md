@@ -6,7 +6,7 @@
 
 **Architecture:** Invitations live in the `households` module. Sending one stores it and publishes `InvitationCreated` in the same transaction; Spring Modulith's JDBC event publication registry keeps the event until a listener has handled it (ADR 3). The listener creates a random 256-bit token, stores only its SHA-256 hash and sends the email. A failed delivery rolls the hash back and stays incomplete; a scheduled job resubmits it, each time with a new token. The link is `/invitation#token=…`; the web app moves the token into session storage, out of the address bar, while the person signs in. Preview and accept take the token in the request body. Skill `add-migration` is written from the migrations so far and used for the event table. Builds on [006-step-5a-members.md](006-step-5a-members.md).
 
-**Tech Stack:** as in 5a, plus `spring-modulith-starter-jdbc` (Spring Modulith 2.2.0 BOM, already in the catalog) and `spring-boot-starter-mail` (Spring Boot BOM); Mailpit's HTTP API in the end-to-end tests.
+**Tech Stack:** as in 5a, with Spring Data JPA for the repositories ([ADR 5](../adr/0005-spring-data-jpa-for-business-data.md)), plus `spring-modulith-starter-jdbc` (Spring Modulith 2.2.0 BOM, already in the catalog) and `spring-boot-starter-mail` (Spring Boot BOM); Mailpit's HTTP API in the end-to-end tests.
 
 **Spec:** [docs/specs/001-foundation.md](../specs/001-foundation.md): sections 2.3 (invitation rows), 2.4, 2.5 (invitation screen, pending invitations), 3.2 (`invitation`, `event_publication`, lock rule), 3.5 (invitation rows), 3.6, 3.9 (`add-migration`), 4 and step 5 of section 5; [ADR 3](../adr/0003-outbox-without-a-broker.md).
 
@@ -39,7 +39,7 @@
 - Produces: `record EmailAddress(String value)`, normalised to trimmed lower case (`Locale.ROOT`), throwing `InvalidInvitationException("email")` unless it has 3 to 254 characters, exactly one `@` with text on both sides, a dot in the part after `@`, and no whitespace or control characters. `enum InvitationStatus { PENDING, ACCEPTED, REVOKED }`. `record Invitation(UUID id, UUID householdId, EmailAddress email, Role role, InvitationStatus status, UUID invitedBy, Instant expiresAt)` with `boolean usable(Instant now)` (PENDING and `now` before `expiresAt`) and `void checkAcceptableBy(@Nullable String email, boolean emailVerified, Instant now)` throwing `InvitationNotValidException` or `WrongAccountException`, in that order. `Invitation.VALID_FOR = Duration.ofDays(7)`, `Invitation.MAX_PENDING = 20`. `InvitationToken`: `static InvitationToken create()` (32 bytes from `SecureRandom`, base64url without padding), `static Optional<InvitationToken> parse(String)` (exactly 43 base64url characters), `byte[] hash()` (SHA-256), `String value()`, and a `toString()` that does not print the value.
 
 - [ ] **Step 1: Write the tests.** `EmailAddressTest`: `normalises` (`" Kim@Example.com "` → `"kim@example.com"`); `refuses` (`""`, `"kim"`, `"kim@"`, `"@example.com"`, `"kim@@example.com"`, `"kim@localhost"`, `"k im@example.com"`, `"kim@example.com\n"`, 255 characters). `InvitationTest`: `usableWhilePendingAndNotExpired`; `notUsableAtExactlyExpiry`; `notUsableWhenRevokedOrAccepted`; `acceptableByTheSameAddressInAnyCase`; `refusesAnotherAddress` (`WrongAccountException`); `refusesAnUnverifiedAddress`; `refusesNoAddress`; `anInvalidInvitationSaysSoBeforeTheAddress` (expired and wrong address → `InvitationNotValidException`). `InvitationTokenTest`: `isRandomAnd43Characters`; `parsesWhatItCreates`; `refusesOtherShapes` (42 and 44 characters, `+` or `/`, empty); `hashIsSha256OfTheValue`; `toStringHidesTheValue`. Run `./gradlew :backend:test`. Expected: FAIL.
-- [ ] **Step 2: Implement.** No Spring or JDBC types; `MessageDigest` and `Base64.getUrlEncoder().withoutPadding()`.
+- [ ] **Step 2: Implement.** No Spring or JPA types; `MessageDigest` and `Base64.getUrlEncoder().withoutPadding()`.
 - [ ] **Step 3:** `./gradlew :backend:test`. Expected: PASS. Commit `feat(backend): invitation rules`.
 
 ## Task 2: Send, list and revoke, with the skill
@@ -47,7 +47,7 @@
 Follow `add-endpoint` for the three operations, and record its gaps in the ledger as in 5a.
 
 **Files:**
-- Create: `db/migration/V3__invitation.sql`; `households/domain/InvitationRepository.java`; `households/application/InvitationService.java`; `households/infrastructure/JdbcInvitationRepository.java`; `households/api/InvitationsController.java`
+- Create: `db/migration/V3__invitation.sql`; `households/domain/InvitationRepository.java`; `households/application/InvitationService.java`; `households/infrastructure/InvitationEntity.java`, `InvitationJpaRepository.java` and `JpaInvitationRepository.java`; `households/api/InvitationsController.java`
 - Modify: `contracts/openapi.yaml`, `households/api/HouseholdProblems.java`
 - Test: `backend/src/integrationTest/java/dev/homestock/households/InvitationsApiIntegrationTest.java`, `InvitationRepositoryIntegrationTest.java`
 

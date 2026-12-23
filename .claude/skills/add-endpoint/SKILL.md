@@ -27,13 +27,13 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 ## 3. Java
 
-- **Domain:** rules and their exceptions, no Spring, JDBC or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
+- **Domain:** rules and their exceptions, no Spring, JPA or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
 - **Application:** one public method on the feature's service, `@Transactional`. It takes domain types, not contract records.
   - **On a household the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
   - **A change to members** (or invitations) calls `HouseholdRepository.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
   - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household as below before reading the invitation again and inserting the membership.
 - **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
-- **Infrastructure:** SQL with `JdbcClient` in the repository. A change to the household's own details uses `where id = ? and version = ?` and `version = version + 1`; a change to members relies on the lock instead.
+- **Infrastructure:** an entity and a Spring Data interface per table, and a class that implements the domain's repository with them; method names or JPQL, never SQL (ADR 5). A change to the household's own details relies on `@Version`, with a flush so that a conflict becomes `version-conflict`; a change to members relies on the lock instead.
 - **API:** the controller implements the generated method and only translates between contract and domain. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
 - A schema change is a new Flyway migration. Never edit one that is on `main`; a hook refuses it.
 - Run `just lint-java test-java`.

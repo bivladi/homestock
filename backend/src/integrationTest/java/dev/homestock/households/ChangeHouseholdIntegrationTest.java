@@ -5,7 +5,11 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 import dev.homestock.DatabaseTest;
 import dev.homestock.households.TestApi.Answer;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -103,6 +108,31 @@ class ChangeHouseholdIntegrationTest extends DatabaseTest {
     assertThat(second.body().get("code").asString()).isEqualTo("version-conflict");
     assertThat(read(owner, id).body().get("name").asString()).isEqualTo("First");
     assertThat(read(owner, id).body().get("version").asLong()).isEqualTo(1);
+  }
+
+  @Test
+  void ofTwoChangesAtOnceOneGets409() throws Exception {
+    try (var threads = Executors.newFixedThreadPool(2)) {
+      for (var round = 0; round < 20; round++) {
+        var id = household();
+        var start = new CyclicBarrier(2);
+        var answers =
+            threads.invokeAll(
+                List.<Callable<HttpStatusCode>>of(
+                    () -> {
+                      start.await();
+                      return patch(owner, id, changes(0).put("name", "First")).status();
+                    },
+                    () -> {
+                      start.await();
+                      return patch(owner, id, changes(0).put("name", "Second")).status();
+                    }));
+
+        assertThat(List.of(answers.get(0).get(), answers.get(1).get()))
+            .containsExactlyInAnyOrder(HttpStatus.OK, HttpStatus.CONFLICT);
+        assertThat(read(owner, id).body().get("version").asLong()).isEqualTo(1);
+      }
+    }
   }
 
   @Test
