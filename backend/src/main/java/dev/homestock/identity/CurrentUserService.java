@@ -11,6 +11,11 @@ import org.springframework.stereotype.Service;
 /** Finds the user a token belongs to, and keeps name and email up to date with the token. */
 @Service
 public class CurrentUserService {
+  /**
+   * The name of a user whose token has none. Never the email or the subject: other members see it.
+   */
+  private static final String UNNAMED = "Unnamed user";
+
   private final AppUserRepository users;
 
   CurrentUserService(AppUserRepository users) {
@@ -37,14 +42,7 @@ public class CurrentUserService {
     var subject = Objects.requireNonNull(token.getSubject(), "subject");
     var email = token.getClaimAsString("email");
     var name = token.getClaimAsString("name");
-    String displayName;
-    if (name != null && !name.isBlank()) {
-      displayName = name;
-    } else if (email != null) {
-      displayName = email;
-    } else {
-      displayName = subject;
-    }
+    var displayName = name == null || name.isBlank() ? UNNAMED : name;
     return users.save(issuer, subject, displayName, email);
   }
 }

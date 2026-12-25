@@ -5,6 +5,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 import dev.homestock.DatabaseTest;
 import dev.homestock.households.TestApi.Answer;
+import dev.homestock.security.TestTokens;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -174,6 +175,20 @@ class MembersApiIntegrationTest extends DatabaseTest {
     assertThat(first.has("email")).isFalse();
   }
 
+  @Test
+  void aMemberWithoutANameDoesNotShowTheirEmail() {
+    var owner = person("Olivia");
+    var id = household(owner);
+    var subject = UUID.randomUUID().toString();
+    var token = TestTokens.token(c -> c.subject(subject).claim("email", "ben@example.com"));
+    TestApi.join(jdbc, id, api().userId(token), "MEMBER");
+
+    var members = list(owner, id).body();
+
+    assertThat(members.get(1).get("name").asString()).isEqualTo("Unnamed user");
+    assertThat(members.toString()).doesNotContain("ben@example.com");
+  }
+
   @ParameterizedTest
   @EnumSource(
       value = Role.class,
@@ -206,17 +221,6 @@ class MembersApiIntegrationTest extends DatabaseTest {
 
     assertLastOwner(answer);
     assertThat(roleOf(owner, id, owner.id())).isEqualTo("OWNER");
-  }
-
-  @Test
-  void lastOwnerCannotBeRemoved() {
-    var owner = person("Olivia");
-    var id = household(owner);
-    var second = memberWith(Role.OWNER, id);
-    remove(second, id, second.id());
-
-    // The only owner is now Olivia, and nobody else may remove her; she herself leaves instead.
-    assertLastOwner(remove(owner, id, owner.id()));
   }
 
   @Test

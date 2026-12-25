@@ -75,10 +75,14 @@ class MeApiIntegrationTest extends DatabaseTest {
   }
 
   @Test
-  void usesTheEmailWhenTheTokenHasNoName() {
-    var me = me(TestTokens.token(c -> c.subject(subject).claim("email", "ben@example.com")));
+  void neverUsesTheEmailOrSubjectAsTheName() {
+    var withEmail = me(TestTokens.token(c -> c.subject(subject).claim("email", "ben@example.com")));
+    var withNothing = me(TestTokens.token(c -> c.subject(subject).claim("name", " ")));
 
-    assertThat(me.getBody()).containsEntry("name", "ben@example.com");
+    assertThat(withEmail.getBody())
+        .containsEntry("name", "Unnamed user")
+        .containsEntry("email", "ben@example.com");
+    assertThat(withNothing.getBody()).containsEntry("name", "Unnamed user");
   }
 
   @Test
