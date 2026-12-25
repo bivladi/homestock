@@ -23,17 +23,28 @@ function result<T>(answer: { data?: T; error?: unknown; response: Response }): R
   return { ok: false, problem: { title: "Unexpected answer", status, code: "unexpected" } };
 }
 
+/** Waits for the answer. A request that got none, for example offline, is a Problem too. */
+async function send<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<Result<T>> {
+  try {
+    return result(await request);
+  } catch {
+    return { ok: false, problem: { title: "No answer", status: 0, code: "unreachable" } };
+  }
+}
+
 export async function listHouseholds(): Promise<Result<HouseholdSummary[]>> {
-  return result(await client.GET("/api/households"));
+  return send(client.GET("/api/households"));
 }
 
 export async function createHousehold(input: NewHousehold): Promise<Result<Household>> {
-  return result(await client.POST("/api/households", { body: input }));
+  return send(client.POST("/api/households", { body: input }));
 }
 
 export async function getHousehold(id: string): Promise<Result<Household>> {
-  return result(
-    await client.GET("/api/households/{householdId}", { params: { path: { householdId: id } } }),
+  return send(
+    client.GET("/api/households/{householdId}", { params: { path: { householdId: id } } }),
   );
 }
 
@@ -43,8 +54,8 @@ export async function updateHousehold(
   id: string,
   changes: HouseholdChanges,
 ): Promise<Result<Household>> {
-  return result(
-    await client.PATCH("/api/households/{householdId}", {
+  return send(
+    client.PATCH("/api/households/{householdId}", {
       params: { path: { householdId: id } },
       body: changes,
     }),
@@ -59,8 +70,8 @@ export function mayChangeDetails(role: Role): boolean {
 export type Member = components["schemas"]["Member"];
 
 export async function listMembers(householdId: string): Promise<Result<Member[]>> {
-  return result(
-    await client.GET("/api/households/{householdId}/members", {
+  return send(
+    client.GET("/api/households/{householdId}/members", {
       params: { path: { householdId } },
     }),
   );
@@ -71,8 +82,8 @@ export async function changeMemberRole(
   userId: string,
   role: Role,
 ): Promise<Result<Member>> {
-  return result(
-    await client.PATCH("/api/households/{householdId}/members/{userId}", {
+  return send(
+    client.PATCH("/api/households/{householdId}/members/{userId}", {
       params: { path: { householdId, userId } },
       body: { role },
     }),
@@ -81,11 +92,16 @@ export async function changeMemberRole(
 
 /** Removes a member; with the caller's own id, leaves the household. */
 export async function removeMember(householdId: string, userId: string): Promise<Result<null>> {
-  const answer = await client.DELETE("/api/households/{householdId}/members/{userId}", {
-    params: { path: { householdId, userId } },
-  });
-  const failed = answer.response.ok ? undefined : result(answer);
-  return failed === undefined || failed.ok ? { ok: true, data: null } : failed;
+  return send(
+    client
+      .DELETE("/api/households/{householdId}/members/{userId}", {
+        params: { path: { householdId, userId } },
+      })
+      // Success has no body, which would otherwise look like an unexpected answer.
+      .then((answer) =>
+        answer.response.ok ? { ...answer, data: null } : { ...answer, data: undefined },
+      ),
+  );
 }
 
 const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];

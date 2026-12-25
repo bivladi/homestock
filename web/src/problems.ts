@@ -7,6 +7,9 @@ const messages: Record<string, string> = {
   "not-allowed": "Your role does not allow this.",
   "household-not-found": "This household or member no longer exists for you. Reload the page.",
   "member-not-found": "This household or member no longer exists for you. Reload the page.",
+  // The request may have arrived even though the answer did not.
+  unreachable:
+    "The server could not be reached. Check your connection, then reload the page to see what was saved.",
   "last-owner": "A household needs an owner. Make someone else an owner first.",
 };
 

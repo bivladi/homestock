@@ -4,7 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { HouseholdPage } from "./HouseholdPage";
-import { anna, apartment, fakeBff, later, problem, sentBodies } from "./testing";
+import { anna, apartment, fakeBff, later, offline, problem, sentBodies } from "./testing";
 
 const noMembers = { [`GET /api/households/${apartment.id}/members`]: Response.json([]) };
 
@@ -198,4 +198,51 @@ it("says so when the role no longer allows saving", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Save" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Your role does not allow this.");
+});
+
+it.each([
+  ["saved", Response.json({ ...apartment, name: "Flat", version: 1 })],
+  ["refused", problem(403, "not-allowed", "No.")],
+])("keeps the new household when a late save of the old one is %s", async (_, answer) => {
+  const save = later(answer);
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${office.id}/members`]: Response.json([]),
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`GET /api/households/${office.id}`]: Response.json(office),
+    [`PATCH /api/households/${apartment.id}`]: save.answer,
+  });
+  renderWithLinkToOffice();
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await userEvent.click(screen.getByRole("link", { name: "Office" }));
+  expect(await screen.findByRole("heading", { name: "Office" })).toBeInTheDocument();
+
+  save.release();
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByRole("heading", { name: "Office" })).toBeInTheDocument();
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+});
+
+it("says so when the server cannot be reached, and lets the person save again", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`PATCH /api/households/${apartment.id}`]: offline,
+  });
+  renderPage(apartment.id);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
+  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+it("does not stay at Loading when the server cannot be reached", async () => {
+  fakeBff({ [`GET /api/households/${apartment.id}`]: offline });
+
+  renderPage(apartment.id);
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
 });

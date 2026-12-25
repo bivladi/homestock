@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import type { Me } from "./api";
@@ -25,12 +25,16 @@ export function HouseholdPage({ me }: { me: Me }) {
   const [answered, setAnswered] = useState<Loaded & { for: string }>();
   const state: State = answered?.for === id ? answered : { kind: "loading" };
 
-  function show(loaded: Loaded) {
-    setAnswered({ ...loaded, for: id });
+  // The household on the page now. A late answer for another one is dropped.
+  const shownId = useRef(id);
+
+  function show(loaded: Loaded, forId: string) {
+    if (shownId.current === forId) setAnswered({ ...loaded, for: forId });
   }
 
   useEffect(() => {
     let current = true;
+    shownId.current = id;
     void getHousehold(id).then((answer) => {
       // An answer for a household the page has left is dropped.
       if (!current) return;
@@ -83,10 +87,10 @@ export function HouseholdPage({ me }: { me: Me }) {
             if (details.currency !== household.currency) changes.currency = details.currency;
             const answer = await updateHousehold(household.id, changes);
             if (!answer.ok) {
-              show({ kind: "loaded", household, saved: false });
+              show({ kind: "loaded", household, saved: false }, household.id);
               return answer.problem;
             }
-            show({ kind: "loaded", household: answer.data, saved: true });
+            show({ kind: "loaded", household: answer.data, saved: true }, household.id);
             return undefined;
           }}
         />

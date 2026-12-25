@@ -76,6 +76,11 @@ export function later(response: Response) {
   };
 }
 
+/** What fetch does when the server cannot be reached. */
+export function offline(): Promise<Response> {
+  return Promise.reject(new TypeError("Failed to fetch"));
+}
+
 /** The members of apartment as the server sends them; Anna is the caller. */
 export function membersWith(annaRole: string, ...others: { name: string; role: string }[]) {
   return [
