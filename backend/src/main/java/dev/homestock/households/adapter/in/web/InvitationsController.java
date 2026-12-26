@@ -1,11 +1,16 @@
 package dev.homestock.households.adapter.in.web;
 
+import dev.homestock.contract.AcceptedInvitation;
+import dev.homestock.contract.InvitationPreview;
 import dev.homestock.contract.InvitationsApi;
 import dev.homestock.contract.NewInvitation;
 import dev.homestock.contract.PendingInvitation;
+import dev.homestock.contract.TokenBody;
 import dev.homestock.households.application.port.in.ManageInvitations;
 import dev.homestock.households.domain.enums.Role;
+import dev.homestock.households.domain.exception.InvitationNotValidException;
 import dev.homestock.households.domain.model.EmailAddress;
+import dev.homestock.households.domain.model.InvitationToken;
 import dev.homestock.identity.application.port.in.CurrentUser;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -49,6 +54,30 @@ class InvitationsController implements InvitationsApi {
   public ResponseEntity<Void> revokeInvitation(UUID householdId, UUID invitationId) {
     invitations.revoke(currentUser.id(), householdId, invitationId);
     return ResponseEntity.noContent().build();
+  }
+
+  @Override
+  public ResponseEntity<InvitationPreview> previewInvitation(TokenBody body) {
+    var details = invitations.preview(token(body));
+    return ResponseEntity.ok(
+        new InvitationPreview(
+            details.householdName(),
+            HouseholdsController.role(details.invitation().role()),
+            details.inviterName(),
+            details.invitation().email().value()));
+  }
+
+  @Override
+  public ResponseEntity<AcceptedInvitation> acceptInvitation(TokenBody body) {
+    var caller = currentUser.get();
+    var householdId =
+        invitations.accept(caller.id(), caller.email(), caller.emailVerified(), token(body));
+    return ResponseEntity.ok(new AcceptedInvitation(householdId));
+  }
+
+  /** Text that cannot be a token is answered like a token that nobody has. */
+  private static InvitationToken token(TokenBody body) {
+    return InvitationToken.parse(body.token()).orElseThrow(InvitationNotValidException::new);
   }
 
   private static PendingInvitation pending(

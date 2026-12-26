@@ -5,11 +5,13 @@ import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.InvalidHouseholdException;
 import dev.homestock.households.domain.exception.InvalidInvitationException;
 import dev.homestock.households.domain.exception.InvitationNotFoundException;
+import dev.homestock.households.domain.exception.InvitationNotValidException;
 import dev.homestock.households.domain.exception.LastOwnerException;
 import dev.homestock.households.domain.exception.MemberNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
 import dev.homestock.households.domain.exception.TooManyInvitationsException;
 import dev.homestock.households.domain.exception.VersionConflictException;
+import dev.homestock.households.domain.exception.WrongAccountException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -83,6 +85,16 @@ class HouseholdProblems {
   @ExceptionHandler
   ProblemDetail invitationNotFound(InvitationNotFoundException e) {
     return problem(HttpStatus.NOT_FOUND, "invitation-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invitationNotValid(InvitationNotValidException e) {
+    return problem(HttpStatus.NOT_FOUND, "invitation-not-valid", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail wrongAccount(WrongAccountException e) {
+    return problem(HttpStatus.FORBIDDEN, "wrong-account", e.getMessage());
   }
 
   @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class})

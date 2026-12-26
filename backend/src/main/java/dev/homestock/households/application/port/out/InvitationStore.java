@@ -32,7 +32,18 @@ public interface InvitationStore {
 
   void revoke(UUID invitationId);
 
+  void accept(UUID invitationId);
+
   Optional<InvitationDetails> details(UUID invitationId);
+
+  /** The invitation whose latest email had the token with this hash. */
+  Optional<InvitationDetails> details(byte[] tokenHash);
+
+  /**
+   * The household of that invitation, to lock it before reading the invitation. Reading the
+   * invitation twice in one transaction would return the first result again.
+   */
+  Optional<UUID> householdOf(byte[] tokenHash);
 
   /**
    * Replaces the hash of the token in the link, so an earlier link stops working. Needs no lock on

@@ -233,6 +233,50 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # The token is in the body, because addresses end up in logs.
+  /api/invitations/preview:
+    post:
+      tags: [invitations]
+      operationId: previewInvitation
+      summary: What the link of an invitation leads to. Changes nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenBody" }
+      responses:
+        "200":
+          description: The invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/invitations/accept:
+    post:
+      tags: [invitations]
+      operationId: acceptInvitation
+      summary: >-
+        Become a member of the household. Only for an account with the invited address, which it
+        has verified. A person who is a member already keeps their role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenBody" }
+      responses:
+        "200":
+          description: The caller is a member of the household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcceptedInvitation" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   responses:
     BadRequest:
@@ -243,14 +287,17 @@ components:
     Unauthorized:
       description: No valid token, or no session in the BFF. The answer has no body
     Forbidden:
-      description: "The caller's role does not allow this. Code: not-allowed"
+      description: >-
+        The caller's role does not allow this: not-allowed. The invitation is for another email
+        address, or the caller has not verified theirs: wrong-account
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     NotFound:
       description: >-
         No such household, or the caller is not a member: household-not-found. No such member
-        in it: member-not-found. No such pending invitation in it: invitation-not-found
+        in it: member-not-found. No such pending invitation in it: invitation-not-found.
+        The link of an invitation is expired, revoked, used or unknown: invitation-not-valid
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -319,6 +366,33 @@ components:
             One address of 3 to 254 characters, without quoted parts. Spaces at both ends are
             removed, and upper and lower case mean the same
         role: { $ref: "#/components/schemas/Role" }
+
+    TokenBody:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The text after "#token=" in the link
+
+    InvitationPreview:
+      type: object
+      required: [householdName, role, invitedBy, email]
+      properties:
+        householdName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        invitedBy:
+          type: string
+          description: The display name of the person who sent it
+        email:
+          type: string
+          description: The invited address. Only an account with this address can accept
+
+    AcceptedInvitation:
+      type: object
+      required: [householdId]
+      properties:
+        householdId: { type: string, format: uuid }
 
     HouseholdSummary:
       type: object

@@ -28,10 +28,21 @@ record TestApi(int port) {
     return TestTokens.token(c -> c.subject(subject).claim("name", name));
   }
 
-  /** A token for a new person whose account has this email address. */
+  /** A token for a new person whose account has this email address, and has verified it. */
   static String newPerson(String name, String email) {
+    return newPerson(name, email, true);
+  }
+
+  /**
+   * @param verified null leaves the claim out
+   */
+  static String newPerson(String name, String email, @Nullable Boolean verified) {
     var subject = UUID.randomUUID().toString();
-    return TestTokens.token(c -> c.subject(subject).claim("name", name).claim("email", email));
+    return TestTokens.token(c ->
+        c.subject(subject)
+            .claim("name", name)
+            .claim("email", email)
+            .claim("email_verified", verified));
   }
 
   static ObjectNode newHousehold(String name) {

@@ -70,6 +70,23 @@ class InvitationPersistenceAdapter implements InvitationStore {
   }
 
   @Override
+  public void accept(UUID invitationId) {
+    invitations
+        .findById(invitationId)
+        .ifPresent(invitation -> invitation.changeStatus(InvitationStatus.ACCEPTED));
+  }
+
+  @Override
+  public Optional<InvitationDetails> details(byte[] tokenHash) {
+    return invitations.detailsByTokenHash(tokenHash).map(InvitationRow::toDomain);
+  }
+
+  @Override
+  public Optional<UUID> householdOf(byte[] tokenHash) {
+    return invitations.householdOf(tokenHash);
+  }
+
+  @Override
   public Optional<InvitationDetails> details(UUID invitationId) {
     return invitations.details(invitationId).map(InvitationRow::toDomain);
   }

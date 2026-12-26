@@ -25,7 +25,8 @@ class CurrentUserServiceTest {
 
   @Test
   void aNameIsKept() {
-    assertThat(signedIn("Anna")).isEqualTo(new SignedInUser(ID, "Anna", EMAIL, "homestock-bff"));
+    assertThat(signedIn("Anna"))
+        .isEqualTo(new SignedInUser(ID, "Anna", EMAIL, true, "homestock-bff"));
   }
 
   /** Other members see the name. */
@@ -37,7 +38,7 @@ class CurrentUserServiceTest {
 
   /** The user the service returns when the token has this name and the store saves as asked. */
   private static SignedInUser signedIn(@Nullable String name) {
-    var claims = new CallerClaims("issuer", "subject", name, EMAIL, "homestock-bff");
+    var claims = new CallerClaims("issuer", "subject", name, EMAIL, true, "homestock-bff");
     var service =
         new CurrentUserService(
             () -> claims,

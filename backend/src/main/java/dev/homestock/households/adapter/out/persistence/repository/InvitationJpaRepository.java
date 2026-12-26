@@ -42,6 +42,20 @@ public interface InvitationJpaRepository extends JpaRepository<InvitationEntity,
       """)
   Optional<InvitationRow> details(UUID id);
 
+  @Query(
+      """
+      select new dev.homestock.households.adapter.out.persistence.entity.InvitationRow(
+        i, h.name, u.displayName)
+      from InvitationEntity i
+        join HouseholdEntity h on h.id = i.householdId
+        join MemberUserEntity u on u.id = i.invitedBy
+      where i.tokenHash = :hash
+      """)
+  Optional<InvitationRow> detailsByTokenHash(byte[] hash);
+
+  @Query("select i.householdId from InvitationEntity i where i.tokenHash = :hash")
+  Optional<UUID> householdOf(byte[] hash);
+
   @Modifying
   @Query("update InvitationEntity set tokenHash = :hash where id = :id and status = PENDING")
   int storeTokenHash(UUID id, byte[] hash);

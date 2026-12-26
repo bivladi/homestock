@@ -12,11 +12,13 @@ import dev.homestock.households.domain.exception.AlreadyMemberException;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.InvitationNotEmailedException;
 import dev.homestock.households.domain.exception.InvitationNotFoundException;
+import dev.homestock.households.domain.exception.InvitationNotValidException;
 import dev.homestock.households.domain.exception.NotAllowedException;
 import dev.homestock.households.domain.exception.TooManyInvitationsException;
 import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Invitation;
 import dev.homestock.households.domain.model.InvitationCreated;
+import dev.homestock.households.domain.model.InvitationDetails;
 import dev.homestock.households.domain.model.InvitationToken;
 import dev.homestock.households.domain.model.PendingInvitation;
 import dev.homestock.households.domain.policy.Permissions;
@@ -24,6 +26,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -106,6 +109,34 @@ class InvitationService implements ManageInvitations {
     }
     invitations.revoke(invitationId);
     log.info("Invitation {} revoked by user {}", invitationId, userId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public InvitationDetails preview(InvitationToken token) {
+    return invitations
+        .details(token.hash())
+        .filter(details -> details.invitation().usable(Instant.now()))
+        .orElseThrow(InvitationNotValidException::new);
+  }
+
+  @Override
+  @Transactional
+  public UUID accept(
+      UUID userId, @Nullable String email, boolean emailVerified, InvitationToken token) {
+    var hash = token.hash();
+    var householdId = invitations.householdOf(hash).orElseThrow(InvitationNotValidException::new);
+    households.lock(householdId);
+    var invitation =
+        invitations.details(hash).orElseThrow(InvitationNotValidException::new).invitation();
+    invitation.checkAcceptableBy(email, emailVerified, Instant.now());
+    // The invitation counts even if the inviter has lost the right to invite (spec 2.4).
+    if (memberships.roleOf(householdId, userId).isEmpty()) {
+      memberships.add(householdId, userId, invitation.role());
+    }
+    invitations.accept(invitation.id());
+    log.info("Invitation {} accepted by user {}", invitation.id(), userId);
+    return householdId;
   }
 
   @Override
