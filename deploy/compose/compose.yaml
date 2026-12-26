@@ -110,6 +110,8 @@ services:
       HOMESTOCK_DB_URL: jdbc:postgresql://postgres:5432/homestock
       HOMESTOCK_ISSUER: &issuer http://localhost:${KEYCLOAK_PORT:-8081}/realms/homestock
       HOMESTOCK_KEYCLOAK_URL: &keycloak http://keycloak:8080/realms/homestock
+      HOMESTOCK_SMTP_HOST: mailpit
+      HOMESTOCK_PUBLIC_URL: http://localhost:${HOMESTOCK_PORT:-8080}
     depends_on:
       postgres:
         condition: service_healthy

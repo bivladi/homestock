@@ -15,8 +15,11 @@ public record EmailAddress(String value) {
   /** Text without spaces, control characters, dots or what would need quotes in an address. */
   private static final String PART = "[^\\s\\p{Z}\\p{C}.@<>()\\[\\],;:\\\\\"]+";
 
+  /** Letters of any language. The mail library refuses anything else in a domain. */
+  private static final String LABEL = "[\\p{L}\\p{N}-]+";
+
   private static final Pattern SHAPE =
-      Pattern.compile(PART + "(\\." + PART + ")*@" + PART + "(\\." + PART + ")+");
+      Pattern.compile(PART + "(\\." + PART + ")*@" + LABEL + "(\\." + LABEL + ")+");
 
   private static final Pattern SPACES_AROUND = Pattern.compile("^ +| +$");
 

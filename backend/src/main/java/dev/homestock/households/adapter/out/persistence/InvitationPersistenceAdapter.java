@@ -1,12 +1,14 @@
 package dev.homestock.households.adapter.out.persistence;
 
 import dev.homestock.households.adapter.out.persistence.entity.InvitationEntity;
+import dev.homestock.households.adapter.out.persistence.entity.InvitationRow;
 import dev.homestock.households.adapter.out.persistence.repository.InvitationJpaRepository;
 import dev.homestock.households.application.port.out.InvitationStore;
 import dev.homestock.households.domain.enums.InvitationStatus;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Invitation;
+import dev.homestock.households.domain.model.InvitationDetails;
 import dev.homestock.households.domain.model.PendingInvitation;
 import java.time.Instant;
 import java.util.List;
@@ -65,5 +67,15 @@ class InvitationPersistenceAdapter implements InvitationStore {
         .ifPresent(invitation -> invitation.changeStatus(InvitationStatus.REVOKED));
     // Written now: a new invitation to the same address would break the unique index otherwise.
     invitations.flush();
+  }
+
+  @Override
+  public Optional<InvitationDetails> details(UUID invitationId) {
+    return invitations.details(invitationId).map(InvitationRow::toDomain);
+  }
+
+  @Override
+  public boolean storeTokenHash(UUID invitationId, byte[] hash) {
+    return invitations.storeTokenHash(invitationId, hash) == 1;
   }
 }

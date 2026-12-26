@@ -29,6 +29,9 @@ public class InvitationEntity {
   @Enumerated(EnumType.STRING)
   private Role role;
 
+  /** SHA-256 of the token in the link. Null until the first email is sent. */
+  private byte @Nullable [] tokenHash;
+
   @Enumerated(EnumType.STRING)
   private InvitationStatus status;
 

@@ -42,6 +42,8 @@ class EmailAddressTest {
         // A mail server would refuse these every time.
         "kim@example.",
         "kim@.com",
+        "kim@exam_ple.com",
+        "kim@example.com!",
         "kim..lee@example.com",
         "kim,ben@example.com",
         "<kim@example.com>",

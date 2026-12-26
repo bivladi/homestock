@@ -2,6 +2,7 @@ package dev.homestock.households.application.service;
 
 import dev.homestock.households.application.port.in.ManageInvitations;
 import dev.homestock.households.application.port.out.HouseholdStore;
+import dev.homestock.households.application.port.out.InvitationMailer;
 import dev.homestock.households.application.port.out.InvitationStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Action;
@@ -9,12 +10,14 @@ import dev.homestock.households.domain.enums.InvitationStatus;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.exception.AlreadyMemberException;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
+import dev.homestock.households.domain.exception.InvitationNotEmailedException;
 import dev.homestock.households.domain.exception.InvitationNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
 import dev.homestock.households.domain.exception.TooManyInvitationsException;
 import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Invitation;
 import dev.homestock.households.domain.model.InvitationCreated;
+import dev.homestock.households.domain.model.InvitationToken;
 import dev.homestock.households.domain.model.PendingInvitation;
 import dev.homestock.households.domain.policy.Permissions;
 import java.time.Instant;
@@ -38,16 +41,19 @@ class InvitationService implements ManageInvitations {
   private final HouseholdStore households;
   private final MembershipStore memberships;
   private final InvitationStore invitations;
+  private final InvitationMailer mailer;
   private final ApplicationEventPublisher events;
 
   InvitationService(
       HouseholdStore households,
       MembershipStore memberships,
       InvitationStore invitations,
+      InvitationMailer mailer,
       ApplicationEventPublisher events) {
     this.households = households;
     this.memberships = memberships;
     this.invitations = invitations;
+    this.mailer = mailer;
     this.events = events;
   }
 
@@ -100,6 +106,29 @@ class InvitationService implements ManageInvitations {
     }
     invitations.revoke(invitationId);
     log.info("Invitation {} revoked by user {}", invitationId, userId);
+  }
+
+  @Override
+  @Transactional
+  public void deliver(UUID invitationId) {
+    var details = invitations.details(invitationId).orElse(null);
+    if (details == null || !details.invitation().usable(Instant.now())) {
+      log.info("Invitation {} is no longer valid, so it is not emailed", invitationId);
+      return;
+    }
+    var token = InvitationToken.create();
+    if (!invitations.storeTokenHash(invitationId, token.hash())) {
+      log.info("Invitation {} is no longer valid, so it is not emailed", invitationId);
+      return;
+    }
+    try {
+      mailer.send(details, token);
+    } catch (InvitationNotEmailedException e) {
+      // The exception undoes the new hash and keeps the event, so the email is tried again.
+      log.warn("Invitation {} not emailed, will retry: {}", invitationId, e.getMessage());
+      throw e;
+    }
+    log.info("Invitation {} emailed", invitationId);
   }
 
   /** Replacing revokes, so it needs the same right, unless the old one has expired anyway. */

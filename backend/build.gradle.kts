@@ -10,15 +10,17 @@ dependencies {
   implementation(libs.spring.boot.starter.actuator)
   implementation(libs.spring.boot.starter.data.jpa)
   implementation(libs.spring.boot.starter.flyway)
+  implementation(libs.spring.boot.starter.mail)
   implementation(libs.spring.boot.starter.security.oauth2.resource.server)
   implementation(libs.spring.boot.starter.validation)
   implementation(libs.spring.boot.starter.webmvc)
   runtimeOnly(libs.flyway.postgresql)
   runtimeOnly(libs.postgresql)
 
-  // Only for @NamedInterface, which ArchitectureTest reads. The app does not need it to run.
-  compileOnly(platform(libs.spring.modulith.bom))
-  compileOnly(libs.spring.modulith.api)
+  // Keeps events in the database until a listener has handled them (ADR 3). Also brings
+  // @NamedInterface.
+  implementation(platform(libs.spring.modulith.bom))
+  implementation(libs.spring.modulith.starter.jdbc)
 
   // Signed tokens and a key server for tests, shared by both test suites.
   testFixturesImplementation(platform(libs.spring.boot.bom))

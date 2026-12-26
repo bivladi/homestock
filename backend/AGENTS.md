@@ -13,10 +13,11 @@ Each folder under `dev.homestock` is a module: `identity`, `households`, `securi
 ```text
 adapter
 ├── in.web                 controllers for the generated interfaces, *Problems
+├── in.event               listeners and jobs, such as InvitationMailing
 ├── out.persistence        *PersistenceAdapter: implements a store with Spring Data
 │   ├── entity             JPA entities and their ids
 │   └── repository         Spring Data interfaces
-└── out.<technology>       other output adapters, such as security.TokenCaller
+└── out.<technology>       other output adapters, such as security.TokenCaller, mail
 application
 ├── port.in                input ports: what the module offers
 ├── port.out               output ports: what the module needs
@@ -34,6 +35,7 @@ domain
 | `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
 | `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, `ApplicationEventPublisher`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
 | `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |
+| `adapter.in.event` | `application.port.in`, `domain`, Spring events, scheduling and Modulith | `controllersCallInputPorts` |
 | `adapter.out.*` | `application.port.out`, `domain`, its own technology | `outputAdaptersCallNothingInward` |
 
 - **Transactions** start in `application.service`, one per use case. Every persistence adapter carries `@Transactional(propagation = Propagation.MANDATORY)`, so a call without a transaction fails (`persistenceAdaptersNeedATransaction`). An annotation that contains `@Transactional`, such as `@ApplicationModuleListener`, is allowed only in services.
@@ -54,6 +56,9 @@ No test checks the names (except `PersistenceAdapter`), the visibility, that a s
 - Hibernate only checks the schema (`ddl-auto: validate`). A new column needs a migration and a field.
 - Schema changes are new Flyway migrations in `src/main/resources/db/migration`. A migration on `main` is never edited.
 - Logs carry ids and field names, never names, emails or tokens.
+
+- Work that may fail outside the database, such as an email, follows an event ([ADR 3](../docs/adr/0003-outbox-without-a-broker.md)): the service publishes it in its transaction, and an `@Async @TransactionalEventListener` in `adapter.in.event` calls an input port. Spring Modulith keeps the event until that call succeeds. The event holds ids only, because it is stored as text. Its class name and the listener's are stored too: renaming one loses the events that still wait.
+- An error of a mail server can repeat the address and the text of the email. Never log it or keep it as a cause.
 
 ## Tests
 

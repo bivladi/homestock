@@ -13,6 +13,7 @@ import org.springframework.web.client.RestClient;
 class HomestockApplicationTest extends DatabaseTest {
   @LocalServerPort int port;
 
+  /** Also without a mail server, which no test has: emails are retried (spec 2.4). */
   @Test
   void healthEndpointReportsUp() {
     var response =

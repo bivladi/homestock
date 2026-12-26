@@ -3,6 +3,7 @@ package dev.homestock.households.application.port.out;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Invitation;
+import dev.homestock.households.domain.model.InvitationDetails;
 import dev.homestock.households.domain.model.PendingInvitation;
 import java.time.Instant;
 import java.util.List;
@@ -30,4 +31,14 @@ public interface InvitationStore {
   Optional<Invitation> findPending(UUID householdId, EmailAddress email);
 
   void revoke(UUID invitationId);
+
+  Optional<InvitationDetails> details(UUID invitationId);
+
+  /**
+   * Replaces the hash of the token in the link, so an earlier link stops working. Needs no lock on
+   * the household.
+   *
+   * @return false when the invitation is no longer pending
+   */
+  boolean storeTokenHash(UUID invitationId, byte[] hash);
 }

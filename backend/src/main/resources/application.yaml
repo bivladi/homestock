@@ -18,6 +18,37 @@ spring:
     # core_app owns this schema. init.sh in deploy/compose/postgres creates it.
     schemas: core
     create-schemas: false
+  mail:
+    host: ${HOMESTOCK_SMTP_HOST:localhost}
+    port: 1025
+    # A mail server that hangs must fail well before a delivery counts as interrupted, below.
+    properties:
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+  modulith:
+    events:
+      jdbc:
+        # Flyway creates the table.
+        schema-initialization:
+          enabled: false
+      # A delivery that has not ended by then was cut off, for example by a restart. It counts as
+      # failed, so it is retried. Without these settings it would stay unfinished forever.
+      staleness:
+        published: PT5M
+        processing: PT5M
+        resubmitted: PT5M
+
+management:
+  health:
+    # Without a mail server the app still works, and emails are retried.
+    mail:
+      enabled: false
+
+logging:
+  level:
+    # Says three times a minute that it found no interrupted deliveries.
+    org.springframework.modulith.events.core.DefaultEventPublicationRegistry: warn
 
 server:
   port: 8082
@@ -29,3 +60,9 @@ homestock:
   issuer: ${HOMESTOCK_ISSUER:http://localhost:8081/realms/homestock}
   # Where Java fetches Keycloak's keys.
   keycloak-url: ${HOMESTOCK_KEYCLOAK_URL:http://localhost:8081/realms/homestock}
+  # Where people open the app. Links in emails start with it.
+  public-url: ${HOMESTOCK_PUBLIC_URL:http://localhost:8080}
+  mail-from: ${HOMESTOCK_MAIL_FROM:homestock@localhost}
+  invitations:
+    # How often, and how long after a failure, emails are tried again.
+    retry-every: PT1M
