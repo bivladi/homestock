@@ -31,7 +31,7 @@ It fails because the table or column does not exist yet.
 - `references` for every id of another table in the `core` schema. An index for each way the table is searched, unless a primary key or unique index already starts with those columns.
 - A comment on the table that names the spec section, and on every column whose meaning is not obvious, such as what null means.
 - No personal data or test data.
-- A table that a library owns is copied from the library as it is, with its name and version in a comment, and the library's own schema creation is turned off.
+- A table that a library owns is copied from the library as it is, with its name and version in a comment, and the library's own schema creation is turned off. A test that changes its rows by hand first looks at one the library wrote: it may fill columns you would leave empty.
 
 ### Existing rows
 
