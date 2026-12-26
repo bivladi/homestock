@@ -191,7 +191,7 @@ Keycloak clients in the `homestock` realm:
 
 Creating an invitation publishes an internal event in the same transaction. A listener then creates a random 256-bit token, stores only its SHA-256 hash, and sends the email. Failed deliveries are retried on a schedule, each time with a new token, so the token itself is never stored.
 
-The link has the form `/invitation#token=…`. The part after `#` is not sent to servers, which keeps it out of access logs. The web app keeps it in session storage while the person signs in.
+The link has the form `/invitation#token=…`. The part after `#` is not sent to servers, which keeps it out of access logs. The web app takes it out of the address and keeps it in the browser's local storage for up to a day, because confirming a new account often continues in another tab. Signing out removes it.
 
 ### 3.7 Streaming check
 

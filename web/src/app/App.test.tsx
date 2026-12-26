@@ -3,12 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { browser } from "../shared/api";
+import { forgetToken, storedToken } from "../features/invitations/invitationToken";
 import { App } from "./App";
 import { anna, apartment, fakeBff, offline } from "../testing/testing";
 
 beforeEach(() => {
   vi.spyOn(browser, "go").mockImplementation(() => undefined);
   window.history.pushState({}, "", "/");
+  localStorage.clear();
+  forgetToken();
 });
 
 afterEach(() => {
@@ -46,12 +49,11 @@ it("takes the token out of the address even when the server cannot be reached", 
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(window.location.hash).toBe("");
-  expect(sessionStorage.getItem("homestock.invitation")).toBe("abc");
+  expect(storedToken()).toBe("abc");
 });
 
 it("shows the invitation page to someone signed in", async () => {
   window.history.pushState({}, "", "/invitation");
-  sessionStorage.clear();
   fakeBff({ "GET /api/me": Response.json(anna) });
 
   render(<App />);
@@ -102,6 +104,21 @@ it("signs out", async () => {
     expect.objectContaining({ method: "POST" }),
   );
   expect(browser.go).toHaveBeenCalledWith("/");
+});
+
+it("signing out forgets the invitation, so the next person does not see it", async () => {
+  window.history.pushState({}, "", "/invitation#token=abc");
+  fakeBff({
+    "GET /api/me": Response.json(anna),
+    "POST /api/invitations/preview": new Response(null, { status: 500 }),
+    "POST /logout": new Response(null, { status: 202, headers: { Location: "/" } }),
+  });
+  render(<App />);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+
+  expect(browser.go).toHaveBeenCalledWith("/");
+  expect(storedToken()).toBeNull();
 });
 
 it("says so when the BFF fails", async () => {

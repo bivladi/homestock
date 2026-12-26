@@ -5,9 +5,17 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Me } from "../../shared/api";
-import { anna, apartment, fakeBff, offline, problem, sentBodies } from "../../testing/testing";
+import {
+  anna,
+  apartment,
+  fakeBff,
+  later,
+  offline,
+  problem,
+  sentBodies,
+} from "../../testing/testing";
 import { InvitationPage } from "./InvitationPage";
-import { storedToken } from "./invitationToken";
+import { forgetToken, storedToken, takeTokenFromAddress } from "./invitationToken";
 
 const TOKEN = "t".repeat(43);
 const PREVIEW = "POST /api/invitations/preview";
@@ -22,7 +30,8 @@ const preview = {
 const notValid = () => problem(404, "invitation-not-valid", "This invitation is no longer valid");
 
 beforeEach(() => {
-  sessionStorage.clear();
+  localStorage.clear();
+  forgetToken();
   window.history.pushState(null, "", `/invitation#token=${TOKEN}`);
 });
 
@@ -143,6 +152,34 @@ it("keeps the invitation when the server cannot be reached", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
   expect(screen.getByRole("button", { name: "Accept" })).toBeEnabled();
   expect(storedToken()).toBe(TOKEN);
+});
+
+it("finds the invitation that another tab opened", async () => {
+  takeTokenFromAddress();
+  // The only storage that tabs do not share.
+  sessionStorage.clear();
+  fakeBff({ [PREVIEW]: Response.json(preview) });
+
+  renderPage(kim);
+
+  expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+});
+
+it("accepting keeps the token of another invitation, opened meanwhile", async () => {
+  const answer = later(Response.json({ householdId: apartment.id }));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+  // As another tab does: the storage changes, and this page is not told.
+  localStorage.setItem(
+    "homestock.invitation",
+    JSON.stringify({ token: "other", until: Date.now() + 1000 }),
+  );
+  answer.release();
+
+  expect(await screen.findByText("Household page")).toBeInTheDocument();
+  expect(storedToken()).toBe("other");
 });
 
 it("asks for the link when there is no token", () => {

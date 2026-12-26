@@ -208,6 +208,7 @@
     {
       "clientId": "homestock-bff",
       "name": "Homestock web app",
+      "baseUrl": "${HOMESTOCK_URL}/",
       "protocol": "openid-connect",
       "publicClient": false,
       "secret": "homestock-bff-local-only",

@@ -45,6 +45,10 @@ export function InvitationPage({ me }: { me: Me | null }) {
   );
 }
 
+function forgetIfNotValid(token: string, problem: Problem) {
+  if (problem.code === "invitation-not-valid") forgetToken(token);
+}
+
 function Offer({ token, me }: { token: string; me: Me }) {
   const navigate = useNavigate();
   const [preview, setPreview] = useState<InvitationPreview>();
@@ -59,7 +63,8 @@ function Offer({ token, me }: { token: string; me: Me }) {
       if (answer.ok) {
         setPreview(answer.data);
       } else {
-        fail(answer.problem);
+        forgetIfNotValid(token, answer.problem);
+        setProblem(answer.problem);
       }
     });
     return () => {
@@ -67,21 +72,17 @@ function Offer({ token, me }: { token: string; me: Me }) {
     };
   }, [token]);
 
-  function fail(refusal: Problem) {
-    if (refusal.code === "invitation-not-valid") forgetToken();
-    setProblem(refusal);
-  }
-
   async function accept() {
     setProblem(undefined);
     setAccepting(true);
     const answer = await acceptInvitation(token);
     setAccepting(false);
     if (!answer.ok) {
-      fail(answer.problem);
+      forgetIfNotValid(token, answer.problem);
+      setProblem(answer.problem);
       return;
     }
-    forgetToken();
+    forgetToken(token);
     void navigate(`/households/${answer.data.householdId}`);
   }
 
