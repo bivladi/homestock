@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { CreateHousehold } from "./CreateHousehold";
-import { type HouseholdSummary, listHouseholds } from "./households";
+import { type HouseholdSummary, listHouseholds } from "./householdCalls";
 
 type State =
   { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; households: HouseholdSummary[] };

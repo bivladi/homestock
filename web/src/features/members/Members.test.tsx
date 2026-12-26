@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
-import type { Role } from "./households";
+import type { Role } from "../../shared/permissions";
 import { Members } from "./Members";
 import {
   anna,
@@ -14,7 +14,7 @@ import {
   offline,
   problem,
   sentBodies,
-} from "./testing";
+} from "../../testing/testing";
 
 afterEach(() => {
   vi.unstubAllGlobals();

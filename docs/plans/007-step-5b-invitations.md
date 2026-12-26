@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Branch `phase-0/step-5b-invitations`, from `main` after 5a and the backend structure ([008-backend-structure.md](008-backend-structure.md)) were merged. Packages and names follow `backend/AGENTS.md`.
+- Branch `phase-0/step-5b-invitations`, from `main` after 5a, the backend structure ([008-backend-structure.md](008-backend-structure.md)) and the web structure ([009-web-structure.md](009-web-structure.md)) were merged. Packages, folders and names follow `backend/AGENTS.md` and `web/AGENTS.md`.
 - Only OWNER and ADMIN see, send and revoke invitations. ADMIN invites as MEMBER or VIEWER only; OWNER as any role. Revoking needs the same right as sending for that role (`Permissions.mayAssign` from 5a).
 - Link valid for 7 days from sending, works once. The invited email address must match the account that accepts; email addresses are compared without regard to upper and lower case.
 - Cases, exactly as spec 2.4: different address → refused with a message to sign in with the invited one; expired, revoked, used or unknown → one common message "This invitation is no longer valid"; address of a member → refused when sending; address with a pending invitation → the new one replaces the old; inviter lost the right → invitation stays valid; more than 20 pending in a household → refused when sending; email server down → invitation saved, email retried.
@@ -104,14 +104,14 @@ The first operations that do not start from a household the caller belongs to: t
 ## Task 6: Invitations in the browser
 
 **Files:**
-- Create: `web/src/Invitations.tsx`, `web/src/InvitationPage.tsx`, `web/src/invitationToken.ts`, tests next to each
-- Modify: `web/src/households.ts`, `web/src/HouseholdPage.tsx`, `web/src/App.tsx`, `web/src/styles.css`, `web/index.html` (`<meta name="referrer" content="no-referrer">`)
+- Create in `web/src/features/invitations/`: `Invitations.tsx`, `InvitationPage.tsx`, `invitationToken.ts`, tests next to each, and `invitationCalls.ts` with the API calls
+- Modify: `web/src/features/households/HouseholdPage.tsx`, `web/src/shared/problems.ts`, `web/src/shared/permissions.ts` (`mayManageInvitations`), `web/src/app/App.tsx` and `App.test.tsx`, `web/src/app/styles.css`, `web/AGENTS.md` (the folder tree), `web/index.html` (`<meta name="referrer" content="no-referrer">`)
 
 **Interfaces:**
 - Consumes: the operations from Tasks 2 and 5; `problemMessage` from 5a, extended with `invalid-invitation`, `already-member` ("This person is already a member."), `too-many-invitations` ("This household has 20 pending invitations. Revoke one first."), `invitation-not-valid`, `wrong-account`.
 - Produces: route `/invitation`, reachable signed out. `invitationToken.ts`: `takeTokenFromAddress()` (moves `#token=…` into `sessionStorage` under `homestock.invitation` and removes it from the address with `history.replaceState`), `storedToken()`, `forgetToken()`.
 
-- [ ] **Step 1: Tests first.** `Invitations.test.tsx`: `hiddenForViewerAndMember`; `adminCanInviteOnlyMembersAndViewers`; `sendingAddsItToTheList`; `showsDaysLeft` ("5 days"); `revokeRemovesIt`; `showsTheServersMessage` (`already-member`). `InvitationPage.test.tsx`: `movesTheTokenOutOfTheAddress`; `signedOutShowsSignInThatReturnsHere` (link to `signInUrl("/invitation")`); `showsWhoInvitedToWhatAsWhat` ("Anna invited you to "Apartment" as MEMBER"); `acceptOpensTheHouseholdAndForgetsTheToken`; `notValidShowsTheCommonMessageAndForgetsTheToken`; `anotherAddressSaysWhichToUse` ("This invitation is for kim@example.com. Sign out and sign in with that address."). Run `just test-web`. Expected: FAIL.
+- [ ] **Step 1: Tests first.** `Invitations.test.tsx`: `hiddenForViewerAndMember`; `adminCanInviteOnlyMembersAndViewers`; `sendingAddsItToTheList`; `showsDaysLeft` ("5 days"); `revokeRemovesIt`; `showsTheServersMessage` (`already-member`). `InvitationPage.test.tsx`: `movesTheTokenOutOfTheAddress`; `signedOutShowsSignInThatReturnsHere` (link to `signInUrl("/invitation")`); `showsWhoInvitedToWhatAsWhat` ("Anna invited you to "Apartment" as MEMBER"); `acceptOpensTheHouseholdAndForgetsTheToken`; `notValidShowsTheCommonMessageAndForgetsTheToken`; `anotherAddressSaysWhichToUse` ("This invitation is for kim@example.com. Sign out and sign in with that address."). `App.test.tsx`: `showsTheInvitationPageSignedOut` (only `app` may import `App`, and it shows no routes to someone signed out today). Run `just test-web`. Expected: FAIL.
 - [ ] **Step 2: Implement** after spec 2.5: on the household page, for ADMIN and OWNER, an "Invite" form (email, role limited to `assignableRoles`) and "Pending invitations" with address, role, days left and "Revoke". The invitation page after the sketch "Invitation".
 - [ ] **Step 3:** `just lint-web test-web`. Expected: PASS. Commit `feat(web): invite people and accept an invitation`.
 

@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useId, useState } from "react";
 
-import type { Problem } from "./client";
-import { problemMessage } from "./problems";
+import type { Problem } from "../../shared/client";
+import { problemMessage } from "../../shared/problems";
 
 export type Details = { name: string; timezone: string; currency: string };
 type Field = keyof Details;

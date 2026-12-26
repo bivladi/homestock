@@ -1,0 +1,22 @@
+// Who may do what in a household, as in Permissions in the backend.
+
+import type { components } from "../generated/api";
+
+export type Role = components["schemas"]["Role"];
+
+/** Spec 2.3. Only hides controls: the server checks every change. */
+export function mayChangeDetails(role: Role): boolean {
+  return role === "ADMIN" || role === "OWNER";
+}
+
+const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
+
+/** Spec 2.3: who may change the role of, or remove, whom. Only hides controls. */
+export function mayManage(actor: Role, target: Role): boolean {
+  return actor === "OWNER" || (actor === "ADMIN" && (target === "MEMBER" || target === "VIEWER"));
+}
+
+/** The roles the actor may give, most rights first. */
+export function assignableRoles(actor: Role): Role[] {
+  return ROLES.filter((role) => mayManage(actor, role));
+}

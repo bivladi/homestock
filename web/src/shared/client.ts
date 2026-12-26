@@ -3,7 +3,7 @@
 
 import createClient, { type Middleware } from "openapi-fetch";
 
-import type { components, paths } from "./generated/api";
+import type { components, paths } from "../generated/api";
 
 export type Problem = components["schemas"]["Problem"];
 

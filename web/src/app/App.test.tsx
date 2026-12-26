@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { browser } from "./api";
+import { browser } from "../shared/api";
 import { App } from "./App";
-import { anna, apartment, fakeBff } from "./testing";
+import { anna, apartment, fakeBff } from "../testing/testing";
 
 beforeEach(() => {
   vi.spyOn(browser, "go").mockImplementation(() => undefined);

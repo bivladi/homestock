@@ -40,17 +40,17 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 ## 4. Web client
 
-- One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes next to it, such as `mayChangeDetails`.
+- One function per operation in the feature's `*Calls.ts`, such as `web/src/features/members/memberCalls.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes to `web/src/shared/permissions.ts`, such as `mayChangeDetails`.
 - A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
-- Use `client` from `client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
+- Use `client` from `web/src/shared/client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
 
 ## 5. UI
 
-- Write the component tests first, with `fakeBff` from `web/src/testing.ts`:
+- Write the component tests first, with `fakeBff` from `web/src/testing/testing.ts`:
   - controls are hidden for every role that may not use them, and shown for the others: a test that something is hidden passes before the component exists, so it proves nothing alone;
   - the success path;
-  - each problem the user can cause is shown in words, next to its field when the problem names one. A new problem code gets its words in `problemMessage` (`web/src/problems.ts`); without them the person sees "Something went wrong".
+  - each problem the user can cause is shown in words, next to its field when the problem names one. A new problem code gets its words in `problemMessage` (`web/src/shared/problems.ts`); without them the person sees "Something went wrong".
 - Then the component. Reuse `HouseholdForm` for household details. Keep it usable from 360 px wide.
 
 ## Finish
