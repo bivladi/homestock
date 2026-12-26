@@ -5,6 +5,7 @@ import { getMe, type Me, signInUrl } from "../shared/api";
 import { Home } from "../features/households/Home";
 import { HouseholdPage } from "../features/households/HouseholdPage";
 import { InvitationPage } from "../features/invitations/InvitationPage";
+import { takeTokenFromAddress } from "../features/invitations/invitationToken";
 import { Layout } from "./Layout";
 
 type State =
@@ -14,6 +15,8 @@ export function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
+    // Before anything can fail: the token of an invitation must not stay in the address.
+    takeTokenFromAddress();
     getMe().then(
       (me) => {
         setState(me === null ? { kind: "signedOut" } : { kind: "signedIn", me });

@@ -1,11 +1,14 @@
 package dev.homestock.households;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.MailSender;
@@ -18,10 +21,13 @@ class FakeMailServer implements MailSender {
   private final Queue<SimpleMailMessage> delivered = new ConcurrentLinkedQueue<>();
   private final Queue<SimpleMailMessage> refused = new ConcurrentLinkedQueue<>();
   private final Set<String> refusing = ConcurrentHashMap.newKeySet();
+  private final Map<String, CountDownLatch> hanging = new ConcurrentHashMap<>();
+  private final AtomicInteger waiting = new AtomicInteger();
 
   @Override
   public void send(SimpleMailMessage... messages) {
     for (var message : messages) {
+      waitWhileHanging(recipient(message));
       if (refusing.contains(recipient(message))) {
         refused.add(message);
         // Real mail servers repeat the address, and some the text.
@@ -29,6 +35,33 @@ class FakeMailServer implements MailSender {
       }
       delivered.add(message);
     }
+  }
+
+  private void waitWhileHanging(String address) {
+    var latch = hanging.get(address);
+    if (latch == null) return;
+    waiting.incrementAndGet();
+    try {
+      latch.await();
+    } catch (InterruptedException e) {
+      throw new MailSendException("interrupted", e);
+    } finally {
+      waiting.decrementAndGet();
+    }
+  }
+
+  /** Emails to this address wait, as with a mail server that accepts connections and hangs. */
+  void hang(String address) {
+    hanging.put(address, new CountDownLatch(1));
+  }
+
+  void answerAgain(String address) {
+    Objects.requireNonNull(hanging.remove(address)).countDown();
+  }
+
+  /** How many emails wait for an answer now. */
+  int waiting() {
+    return waiting.get();
   }
 
   void refuse(String address) {

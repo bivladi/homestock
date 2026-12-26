@@ -148,18 +148,19 @@ class InvitationService implements ManageInvitations {
       return;
     }
     var token = InvitationToken.create();
-    if (!invitations.storeTokenHash(invitationId, token.hash())) {
-      log.info("Invitation {} is no longer valid, so it is not emailed", invitationId);
-      return;
-    }
     try {
       mailer.send(details, token);
     } catch (InvitationNotEmailedException e) {
-      // The exception undoes the new hash and keeps the event, so the email is tried again.
+      // The exception keeps the event, so the email is tried again, with another token.
       log.warn("Invitation {} not emailed, will retry: {}", invitationId, e.getMessage());
       throw e;
     }
-    log.info("Invitation {} emailed", invitationId);
+    // Only now: storing it locks the invitation, and revoking must not wait for the mail server.
+    if (invitations.storeTokenHash(invitationId, token.hash())) {
+      log.info("Invitation {} emailed", invitationId);
+    } else {
+      log.info("Invitation {} ended while it was emailed, so its link does not work", invitationId);
+    }
   }
 
   /** Replacing revokes, so it needs the same right, unless the old one has expired anyway. */

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { browser } from "../shared/api";
 import { App } from "./App";
-import { anna, apartment, fakeBff } from "../testing/testing";
+import { anna, apartment, fakeBff, offline } from "../testing/testing";
 
 beforeEach(() => {
   vi.spyOn(browser, "go").mockImplementation(() => undefined);
@@ -36,6 +36,17 @@ it("shows the invitation page to someone signed out, without the token in the ad
   expect(link).toHaveAttribute("href", "/oauth2/authorization/homestock?returnTo=%2Finvitation");
   expect(screen.getByText(/You have an invitation/)).toBeInTheDocument();
   expect(window.location.hash).toBe("");
+});
+
+it("takes the token out of the address even when the server cannot be reached", async () => {
+  window.history.pushState({}, "", "/invitation#token=abc");
+  fakeBff({ "GET /api/me": offline });
+
+  render(<App />);
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+  expect(sessionStorage.getItem("homestock.invitation")).toBe("abc");
 });
 
 it("shows the invitation page to someone signed in", async () => {

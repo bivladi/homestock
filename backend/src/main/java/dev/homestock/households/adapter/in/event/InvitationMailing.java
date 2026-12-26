@@ -18,10 +18,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 class InvitationMailing {
   /**
-   * Each delivery keeps a database connection while it waits for the mail server. With a server
-   * that hangs, more at once would leave none for people's requests.
+   * How many retries may wait or run. Modulith always takes the oldest failed ones, so addresses
+   * that are refused every time hold up all others once there are this many. It must also stay low
+   * enough for {@link MailConfiguration} to work through them, with a server that hangs, before
+   * they count as interrupted (application.yaml).
    */
-  private static final int MAX_AT_ONCE = 5;
+  private static final int MAX_RETRIES = 50;
 
   private final ManageInvitations invitations;
   private final FailedEventPublications failed;
@@ -37,7 +39,7 @@ class InvitationMailing {
   }
 
   // Not @ApplicationModuleListener: transactions start in the service.
-  @Async
+  @Async(MailConfiguration.MAIL_THREADS)
   @TransactionalEventListener
   void email(InvitationCreated event) {
     invitations.deliver(event.invitationId());
@@ -47,6 +49,6 @@ class InvitationMailing {
   @Scheduled(fixedDelayString = "${homestock.invitations.retry-every}")
   void retry() {
     failed.resubmit(
-        ResubmissionOptions.defaults().withMinAge(retryEvery).withMaxInFlight(MAX_AT_ONCE));
+        ResubmissionOptions.defaults().withMinAge(retryEvery).withMaxInFlight(MAX_RETRIES));
   }
 }

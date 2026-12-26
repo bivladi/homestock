@@ -2,6 +2,7 @@ package dev.homestock.households;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
@@ -10,6 +11,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -158,7 +160,75 @@ class InvitationEmailIntegrationTest extends DatabaseTest {
     }
   }
 
+  /**
+   * Mistyped addresses are refused until their invitations expire. Others must not wait for them.
+   */
+  @Test
+  void refusedAddressesDoNotHoldUpTheRetriesOfOthers() {
+    var mistyped = addresses(8);
+    mistyped.forEach(mail::refuse);
+    try {
+      mistyped.forEach(this::invite);
+      mail.refuse(email);
+      var invitation = invite();
+      await().until(() -> !mail.refusedTo(email).isEmpty());
+
+      mail.acceptAgain(email);
+
+      awaitCompleted(invitation);
+      assertThat(mail.deliveredTo(email)).hasSize(1);
+    } finally {
+      mistyped.forEach(mail::acceptAgain);
+    }
+  }
+
+  /** Each email being sent keeps a database connection, and there are ten for the whole app. */
+  @Test
+  void aMailServerThatHangsLeavesTheAppUsable() {
+    var addresses = addresses(15);
+    addresses.forEach(mail::hang);
+    try {
+      assertTimeoutPreemptively(Duration.ofSeconds(10), () -> addresses.forEach(this::invite));
+
+      await().until(() -> mail.waiting() > 0);
+      await().during(Duration.ofSeconds(2)).until(() -> mail.waiting() <= 3);
+    } finally {
+      addresses.forEach(mail::answerAgain);
+    }
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> addresses.stream().allMatch(a -> mail.deliveredTo(a).size() == 1));
+  }
+
+  @Test
+  void revokingDoesNotWaitForTheMailServer() {
+    mail.hang(email);
+    try {
+      var invitation = invite();
+      await().until(() -> mail.waiting() == 1);
+
+      var answer =
+          assertTimeoutPreemptively(
+              Duration.ofSeconds(5),
+              () ->
+                  new TestApi(port)
+                      .call(HttpMethod.DELETE, invitations() + "/" + invitation, owner, null));
+
+      assertThat(answer.status()).isEqualTo(HttpStatus.NO_CONTENT);
+    } finally {
+      mail.answerAgain(email);
+    }
+  }
+
+  private static List<String> addresses(int count) {
+    return Stream.generate(() -> "p-" + UUID.randomUUID() + "@example.com").limit(count).toList();
+  }
+
   private UUID invite() {
+    return invite(email);
+  }
+
+  private UUID invite(String email) {
     var body = TestApi.JSON.createObjectNode().put("email", email).put("role", "MEMBER");
     var answer = new TestApi(port).call(HttpMethod.POST, invitations(), owner, body.toString());
     assertThat(answer.status()).isEqualTo(HttpStatus.CREATED);
