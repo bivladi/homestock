@@ -8,7 +8,7 @@ Each folder under `dev.homestock` is a module: `identity`, `households`, `securi
 
 ## Ports and adapters
 
-`households` and `identity` have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). No other packages are allowed in them (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.
+`households`, `identity` and every new module have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). Other packages fail the build (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.
 
 ```text
 adapter
@@ -34,15 +34,15 @@ domain
 | `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
 | `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
 | `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |
-| `adapter.out.*` | `application.port.out`, `domain`, its own technology | not tested |
+| `adapter.out.*` | `application.port.out`, `domain`, its own technology | `outputAdaptersCallNothingInward` |
 
-- **Transactions** start in `application.service`, one per use case. Every persistence adapter carries `@Transactional(propagation = Propagation.MANDATORY)`, so a call without a transaction fails (`persistenceAdaptersNeedATransaction`).
+- **Transactions** start in `application.service`, one per use case. Every persistence adapter carries `@Transactional(propagation = Propagation.MANDATORY)`, so a call without a transaction fails (`persistenceAdaptersNeedATransaction`). An annotation that contains `@Transactional`, such as `@ApplicationModuleListener`, is allowed only in services.
 - **Entities and Spring Data interfaces** are `public` only for their adapter. Nothing outside `adapter.out.persistence` uses them (`entitiesAndSpringDataStayInPersistence`).
 - **Visibility:** ports and domain types are `public`. Controllers, services and adapters are not.
 - **Names:** an input port says what a person can do with a feature (`ManageMembers`), one port per feature. An output port that keeps data ends in `Store`, its adapter in `PersistenceAdapter`, and a Spring Data interface in `JpaRepository`.
 - **Class names in JPQL** (`select new …`) are text. The compiler does not check them, but the app does not start when one is wrong.
 
-No test checks the names (except `PersistenceAdapter`), the visibility, that a service starts one transaction per use case, or what output adapters use.
+No test checks the names (except `PersistenceAdapter`), the visibility, that a service starts one transaction per use case, or whether services and adapters use a library outside the table: their tests only refuse what would break the structure.
 
 ## Rules
 

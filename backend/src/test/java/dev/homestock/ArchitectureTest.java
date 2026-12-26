@@ -45,12 +45,16 @@ class ArchitectureTest {
     ApplicationModules.of(HomestockApplication.class).verify();
   }
 
-  /** A class in any other package would escape the rules below. */
+  /**
+   * A class in any other package would escape the rules below. New modules are covered without a
+   * change here. Only configuration, generated code and the application class have no such parts.
+   */
   @Test
   void everyClassHasAPlace() {
     classes()
         .that()
-        .resideInAnyPackage("dev.homestock.households..", "dev.homestock.identity..")
+        .resideOutsideOfPackages(
+            "dev.homestock", "dev.homestock.security..", "dev.homestock.contract..")
         .should()
         .resideInAnyPackage(
             "dev.homestock.*.adapter.in.*",
@@ -60,7 +64,10 @@ class ArchitectureTest {
             "dev.homestock.*.application.port.in",
             "dev.homestock.*.application.port.out",
             "dev.homestock.*.application.service",
-            "dev.homestock.*.domain.*")
+            "dev.homestock.*.domain.model",
+            "dev.homestock.*.domain.enums",
+            "dev.homestock.*.domain.exception",
+            "dev.homestock.*.domain.policy")
         .check(app);
   }
 
@@ -184,6 +191,7 @@ class ArchitectureTest {
 
   /**
    * Transactions start in application.service. A persistence adapter refuses to run without one.
+   * Annotations that contain @Transactional count too, such as @ApplicationModuleListener.
    */
   @Test
   void persistenceAdaptersNeedATransaction() {
@@ -200,13 +208,30 @@ class ArchitectureTest {
         .resideOutsideOfPackages(
             "dev.homestock.*.application.service", "dev.homestock.*.adapter.out.persistence")
         .should()
-        .beAnnotatedWith(Transactional.class)
+        .beMetaAnnotatedWith(Transactional.class)
         .check(app);
     noMethods()
         .that()
         .areDeclaredInClassesThat(not(resideInAPackage("dev.homestock.*.application.service")))
         .should()
-        .beAnnotatedWith(Transactional.class)
+        .beMetaAnnotatedWith(Transactional.class)
+        .check(app);
+    noClasses().should().dependOnClassesThat().resideInAPackage("jakarta.transaction..").check(app);
+  }
+
+  /** The application calls output adapters. They never call back in. */
+  @Test
+  void outputAdaptersCallNothingInward() {
+    noClasses()
+        .that()
+        .resideInAPackage("dev.homestock.*.adapter.out..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            "dev.homestock.*.adapter.in..",
+            "dev.homestock.*.application.port.in..",
+            "dev.homestock.*.application.service..",
+            "dev.homestock.contract..")
         .check(app);
   }
 
