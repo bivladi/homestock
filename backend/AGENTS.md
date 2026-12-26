@@ -2,25 +2,54 @@
 
 The Java app that owns all business data and rules. To add or change an API operation, use the `add-endpoint` skill.
 
-## Modules and layers
+## Modules
 
-Each folder under `dev.homestock` is a module: `identity`, `households`, `security`, and `contract`, which is generated. Spring Modulith checks that a module uses only the public types of another, which are those in its base package, such as `identity.CurrentUserService`.
+Each folder under `dev.homestock` is a module: `identity`, `households`, `security`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only and has no ports.
 
-Inside a module, layers depend inward only (`ArchitectureTest`):
+## Ports and adapters
 
-| Layer | Contains | May use |
+`households` and `identity` have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). No other packages are allowed in them (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.
+
+```text
+adapter
+├── in.web                 controllers for the generated interfaces, *Problems
+├── out.persistence        *PersistenceAdapter: implements a store with Spring Data
+│   ├── entity             JPA entities and their ids
+│   └── repository         Spring Data interfaces
+└── out.<technology>       other output adapters, such as security.TokenCaller
+application
+├── port.in                input ports: what the module offers
+├── port.out               output ports: what the module needs
+└── service                one per feature: checks permissions, logs, starts the transaction
+domain
+├── model                  records
+├── enums
+├── exception
+└── policy                 rules, such as Permissions
+```
+
+| Package | May use, besides itself and the JDK | Test |
 |---|---|---|
-| `api` | Controllers implementing the generated interfaces, `*Problems` | application, domain, contract |
-| `application` | One service per feature, `@Transactional`, logging | domain |
-| `domain` | Records, rules, exceptions, repository interfaces | nothing from Spring, JPA or the contract |
-| `infrastructure` | Entities, Spring Data interfaces, and the classes that implement the domain's repositories with them | domain |
+| `domain` | `@Nullable` | `domainUsesOnlyTheDomain`, `domainIsSplitByKind` |
+| `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
+| `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
+| `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |
+| `adapter.out.*` | `application.port.out`, `domain`, its own technology | not tested |
+
+- **Transactions** start in `application.service`, one per use case. Every persistence adapter carries `@Transactional(propagation = Propagation.MANDATORY)`, so a call without a transaction fails (`persistenceAdaptersNeedATransaction`).
+- **Entities and Spring Data interfaces** are `public` only for their adapter. Nothing outside `adapter.out.persistence` uses them (`entitiesAndSpringDataStayInPersistence`).
+- **Visibility:** ports and domain types are `public`. Controllers, services and adapters are not.
+- **Names:** an input port says what a person can do with a feature (`ManageMembers`), one port per feature. An output port that keeps data ends in `Store`, its adapter in `PersistenceAdapter`, and a Spring Data interface in `JpaRepository`.
+- **Class names in JPQL** (`select new …`) are text. The compiler does not check them, but the app does not start when one is wrong.
+
+No test checks the names (except `PersistenceAdapter`), the visibility, that a service starts one transaction per use case, or what output adapters use.
 
 ## Rules
 
-- Permission rules live only in `households.domain.Permissions`. Services check them before anything else; a non-member gets `HouseholdNotFoundException`, never 403, so nobody learns which households exist.
+- Permission rules live only in `households.domain.policy.Permissions`. Services check them before anything else; a non-member gets `HouseholdNotFoundException`, never 403, so nobody learns which households exist.
 - Errors are Problem Details with a stable `code`: `household-not-found` 404, `not-allowed` 403, `version-conflict` 409, `invalid-household` 400 with `field`, `invalid-request` 400. New codes go into `contracts/openapi.yaml`.
 - The API is generated from `contracts/openapi.yaml` into `build/generated/openapi`, package `dev.homestock.contract`. Change the contract, never the generated code.
-- Repositories use Spring Data JPA ([ADR 5](../docs/adr/0005-spring-data-jpa-for-business-data.md)): method names or JPQL, never SQL. Tests may use `JdbcClient` to prepare data.
+- Persistence adapters use Spring Data JPA ([ADR 5](../docs/adr/0005-spring-data-jpa-for-business-data.md)): method names or JPQL, never SQL or JDBC (`noClassTalksToTheDatabaseThroughJdbc`). Tests may use `JdbcClient` to prepare data.
 - Ids and creation times come from the database: `uuidv7()` and `now()` as column defaults, `@Generated` on the field.
 - Hibernate only checks the schema (`ddl-auto: validate`). A new column needs a migration and a field.
 - Schema changes are new Flyway migrations in `src/main/resources/db/migration`. A migration on `main` is never edited.
