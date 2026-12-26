@@ -1,7 +1,11 @@
 package dev.homestock.households;
 
 import dev.homestock.security.TestTokens;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -24,6 +28,12 @@ record TestApi(int port) {
     return TestTokens.token(c -> c.subject(subject).claim("name", name));
   }
 
+  /** A token for a new person whose account has this email address. */
+  static String newPerson(String name, String email) {
+    var subject = UUID.randomUUID().toString();
+    return TestTokens.token(c -> c.subject(subject).claim("name", name).claim("email", email));
+  }
+
   static ObjectNode newHousehold(String name) {
     return JSON.createObjectNode()
         .put("name", name)
@@ -40,6 +50,24 @@ record TestApi(int port) {
     jdbc.sql("insert into membership (household_id, user_id, role) values (?, ?, ?)")
         .params(householdId, userId, role)
         .update();
+  }
+
+  /** Runs both calls, released at the same moment, and returns their results. */
+  static <T> List<T> atOnce(Supplier<T> a, Supplier<T> b) throws Exception {
+    var barrier = new CyclicBarrier(2);
+    try (var threads = Executors.newFixedThreadPool(2)) {
+      var first =
+          threads.submit(() -> {
+            barrier.await();
+            return a.get();
+          });
+      var second =
+          threads.submit(() -> {
+            barrier.await();
+            return b.get();
+          });
+      return List.of(first.get(), second.get());
+    }
   }
 
   Answer create(String token, String name) {

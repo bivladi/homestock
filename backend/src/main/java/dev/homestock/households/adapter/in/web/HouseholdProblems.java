@@ -1,10 +1,14 @@
 package dev.homestock.households.adapter.in.web;
 
+import dev.homestock.households.domain.exception.AlreadyMemberException;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.InvalidHouseholdException;
+import dev.homestock.households.domain.exception.InvalidInvitationException;
+import dev.homestock.households.domain.exception.InvitationNotFoundException;
 import dev.homestock.households.domain.exception.LastOwnerException;
 import dev.homestock.households.domain.exception.MemberNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
+import dev.homestock.households.domain.exception.TooManyInvitationsException;
 import dev.homestock.households.domain.exception.VersionConflictException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -57,6 +61,28 @@ class HouseholdProblems {
     var problem = problem(HttpStatus.BAD_REQUEST, "invalid-household", e.getMessage());
     problem.setProperty("field", e.field());
     return problem;
+  }
+
+  @ExceptionHandler
+  ProblemDetail invalid(InvalidInvitationException e) {
+    var problem = problem(HttpStatus.BAD_REQUEST, "invalid-invitation", e.getMessage());
+    problem.setProperty("field", e.field());
+    return problem;
+  }
+
+  @ExceptionHandler
+  ProblemDetail alreadyMember(AlreadyMemberException e) {
+    return problem(HttpStatus.CONFLICT, "already-member", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail tooManyInvitations(TooManyInvitationsException e) {
+    return problem(HttpStatus.CONFLICT, "too-many-invitations", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invitationNotFound(InvitationNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "invitation-not-found", e.getMessage());
   }
 
   @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class})

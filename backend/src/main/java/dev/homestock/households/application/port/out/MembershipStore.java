@@ -1,6 +1,7 @@
 package dev.homestock.households.application.port.out;
 
 import dev.homestock.households.domain.enums.Role;
+import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Member;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,8 @@ public interface MembershipStore {
   List<Member> members(UUID householdId);
 
   Optional<Role> roleOf(UUID householdId, UUID userId);
+
+  boolean hasMemberWithEmail(UUID householdId, EmailAddress email);
 
   long owners(UUID householdId);
 

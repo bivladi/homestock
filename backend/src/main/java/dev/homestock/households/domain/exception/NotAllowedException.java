@@ -26,6 +26,11 @@ public final class NotAllowedException extends RuntimeException {
     return new NotAllowedException("making someone " + article(role) + " " + name(role));
   }
 
+  /** Revoking or replacing an invitation with this role: Permissions.mayAssign. */
+  public static NotAllowedException toRevokeInvitationAs(Role role) {
+    return new NotAllowedException("revoking an invitation as " + name(role));
+  }
+
   private static String name(Role role) {
     return role.name().toLowerCase(Locale.ROOT);
   }

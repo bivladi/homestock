@@ -4,11 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
-import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,7 +26,7 @@ class MembershipLockIntegrationTest extends DatabaseTest {
       var household = twoOwners();
 
       var statuses =
-          atOnce(
+          TestApi.atOnce(
               () -> leave(household.first(), household.id(), household.firstId()),
               () -> leave(household.second(), household.id(), household.secondId()));
 
@@ -45,7 +41,7 @@ class MembershipLockIntegrationTest extends DatabaseTest {
       var household = twoOwners();
 
       var statuses =
-          atOnce(
+          TestApi.atOnce(
               () -> leave(household.first(), household.id(), household.secondId()),
               () -> leave(household.second(), household.id(), household.firstId()));
 
@@ -80,23 +76,5 @@ class MembershipLockIntegrationTest extends DatabaseTest {
         .param(householdId)
         .query(Long.class)
         .single();
-  }
-
-  /** Runs both calls, released at the same moment, and returns their statuses. */
-  private static List<Integer> atOnce(Supplier<Integer> a, Supplier<Integer> b) throws Exception {
-    var barrier = new CyclicBarrier(2);
-    try (var threads = Executors.newFixedThreadPool(2)) {
-      var first =
-          threads.submit(() -> {
-            barrier.await();
-            return a.get();
-          });
-      var second =
-          threads.submit(() -> {
-            barrier.await();
-            return b.get();
-          });
-      return List.of(first.get(), second.get());
-    }
   }
 }

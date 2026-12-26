@@ -32,7 +32,7 @@ domain
 |---|---|---|
 | `domain` | `@Nullable` | `domainUsesOnlyTheDomain`, `domainIsSplitByKind` |
 | `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
-| `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
+| `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, `ApplicationEventPublisher`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
 | `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |
 | `adapter.out.*` | `application.port.out`, `domain`, its own technology | `outputAdaptersCallNothingInward` |
 
@@ -47,7 +47,7 @@ No test checks the names (except `PersistenceAdapter`), the visibility, that a s
 ## Rules
 
 - Permission rules live only in `households.domain.policy.Permissions`. Services check them before anything else; a non-member gets `HouseholdNotFoundException`, never 403, so nobody learns which households exist.
-- Errors are Problem Details with a stable `code`: `household-not-found` 404, `not-allowed` 403, `version-conflict` 409, `invalid-household` 400 with `field`, `invalid-request` 400. New codes go into `contracts/openapi.yaml`.
+- Errors are Problem Details with a stable `code`: `household-not-found` 404, `not-allowed` 403, `version-conflict` 409, `invalid-household` 400 with `field`, `invalid-request` 400. The full list is in the contract. New codes go into `contracts/openapi.yaml`.
 - The API is generated from `contracts/openapi.yaml` into `build/generated/openapi`, package `dev.homestock.contract`. Change the contract, never the generated code.
 - Persistence adapters use Spring Data JPA ([ADR 5](../docs/adr/0005-spring-data-jpa-for-business-data.md)): method names or JPQL, never SQL or JDBC (`noClassTalksToTheDatabaseThroughJdbc`). Tests may use `JdbcClient` to prepare data.
 - Ids and creation times come from the database: `uuidv7()` and `now()` as column defaults, `@Generated` on the field.

@@ -5,6 +5,7 @@ import dev.homestock.households.adapter.out.persistence.entity.MembershipId;
 import dev.homestock.households.adapter.out.persistence.repository.MembershipJpaRepository;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Role;
+import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Member;
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +36,11 @@ class MembershipPersistenceAdapter implements MembershipStore {
   @Override
   public Optional<Role> roleOf(UUID householdId, UUID userId) {
     return memberships.findById(new MembershipId(householdId, userId)).map(MembershipEntity::role);
+  }
+
+  @Override
+  public boolean hasMemberWithEmail(UUID householdId, EmailAddress email) {
+    return memberships.hasMemberWithEmail(householdId, email.value());
   }
 
   @Override
