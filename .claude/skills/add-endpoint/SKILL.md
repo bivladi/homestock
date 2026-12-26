@@ -12,7 +12,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - Add the operation under its path, with `operationId` (a verb and a noun, such as `updateHousehold`) and the feature's tag. The tag names the generated Java interface (`households` → `HouseholdsApi`).
 - Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
 - Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
-- Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types. A new tag makes a new interface that nothing implements yet, so nothing stops compiling: create its controller in the feature's `api` package.
+- Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types. A new tag makes a new interface that nothing implements yet, so nothing stops compiling: create its controller in the feature's `adapter.in.web` package.
 - Add each new method to the controller with only `throw new UnsupportedOperationException("Not built yet")`, so the tests of the next step compile and fail for the right reason.
 
 ## 2. Permission tests
@@ -28,13 +28,13 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 ## 3. Java
 
 - **Domain:** rules and their exceptions, no Spring, JPA or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
-- **Application:** one public method on the feature's service, `@Transactional`. It takes domain types, not contract records.
+- **Application:** a method on the feature's input port, such as `ManageMembers`, and `@Transactional` on its implementation in the service. It takes domain types, not contract records.
   - **On a household the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
-  - **A change to members** (or invitations) calls `HouseholdRepository.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
+  - **A change to members** (or invitations) calls `HouseholdStore.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
   - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household as below before reading the invitation again and inserting the membership.
 - **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
-- **Infrastructure:** an entity and a Spring Data interface per table, and a class that implements the domain's repository with them; method names or JPQL, never SQL (ADR 5). A change to the household's own details relies on `@Version`, with a flush so that a conflict becomes `version-conflict`; a change to members relies on the lock instead.
-- **API:** the controller implements the generated method and only translates between contract and domain. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
+- **Persistence:** what the service needs goes into an output port, such as `MembershipStore`. Its `*PersistenceAdapter` implements it with an entity and a Spring Data interface per table; method names or JPQL, never SQL (ADR 5). The adapter carries `@Transactional(propagation = Propagation.MANDATORY)`: it never starts a transaction itself. A change to the household's own details relies on `@Version`, with a flush so that a conflict becomes `version-conflict`; a change to members relies on the lock instead.
+- **Web adapter:** the controller implements the generated method, calls the input port and only translates between contract and domain. The caller's id comes from `CurrentUser`. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
 - A schema change is a new Flyway migration. Never edit one that is on `main`; a hook refuses it.
 - Run `just lint-java test-java`.
 

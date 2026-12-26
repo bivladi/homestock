@@ -30,3 +30,4 @@ Repositories in the Java app use Spring Data JPA with Hibernate.
 - There is one more class per table, and code that copies between entity and domain record.
 - Hibernate decides when statements run. Code that must learn of a conflict has to flush, as `JpaHouseholdRepository.update` does.
 - To show members' names, `households` maps identity's `app_user` table a second time, read only. Look at this again when a second module needs names.
+- 2026-12-26: [ADR 6](0006-ports-and-adapters-in-the-java-app.md) replaced the packages and class names used above. The decision for JPA stands.
