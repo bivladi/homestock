@@ -48,6 +48,11 @@ def test_client_can_do_only_what_it_needs(
         assert settings[unused] is False, unused
 
 
+def test_keycloak_pages_link_back_to_homestock() -> None:
+    """Whoever confirms a new account on another device ends on a page of Keycloak."""
+    assert CLIENTS["homestock-bff"]["baseUrl"] == "${HOMESTOCK_URL}/"
+
+
 def test_login_returns_only_to_the_bff() -> None:
     bff = CLIENTS["homestock-bff"]
 

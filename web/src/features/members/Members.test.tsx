@@ -291,7 +291,9 @@ it("allows no second change to a member while one is being saved", async () => {
   change.release();
   expect(await within(row("Ben Brown")).findByText("Saved.")).toBeInTheDocument();
   expect(select).toBeEnabled();
-  expect(select).toHaveFocus();
+  await vi.waitFor(() => {
+    expect(select).toHaveFocus();
+  });
 });
 
 it("leaves focus where the person moved it while a change was being saved", async () => {

@@ -1,13 +1,21 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Me } from "../../shared/api";
-import { anna, apartment, fakeBff, offline, problem, sentBodies } from "../../testing/testing";
+import {
+  anna,
+  apartment,
+  fakeBff,
+  later,
+  offline,
+  problem,
+  sentBodies,
+} from "../../testing/testing";
 import { InvitationPage } from "./InvitationPage";
-import { storedToken } from "./invitationToken";
+import { forgetToken, storedToken, takeTokenFromAddress } from "./invitationToken";
 
 const TOKEN = "t".repeat(43);
 const PREVIEW = "POST /api/invitations/preview";
@@ -22,7 +30,8 @@ const preview = {
 const notValid = () => problem(404, "invitation-not-valid", "This invitation is no longer valid");
 
 beforeEach(() => {
-  sessionStorage.clear();
+  localStorage.clear();
+  forgetToken();
   window.history.pushState(null, "", `/invitation#token=${TOKEN}`);
 });
 
@@ -36,9 +45,11 @@ function renderPage(me: Me | null) {
   render(
     <StrictMode>
       <BrowserRouter>
+        <Link to="/">Homestock</Link>
         <Routes>
           <Route path="/invitation" element={<InvitationPage me={me} />} />
           <Route path="/households/:id" element={<p>Household page</p>} />
+          <Route path="/" element={<p>Home page</p>} />
         </Routes>
       </BrowserRouter>
     </StrictMode>,
@@ -143,6 +154,84 @@ it("keeps the invitation when the server cannot be reached", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
   expect(screen.getByRole("button", { name: "Accept" })).toBeEnabled();
   expect(storedToken()).toBe(TOKEN);
+});
+
+it("finds the invitation that another tab opened", async () => {
+  takeTokenFromAddress();
+  // The only storage that tabs do not share.
+  sessionStorage.clear();
+  fakeBff({ [PREVIEW]: Response.json(preview) });
+
+  renderPage(kim);
+
+  expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+});
+
+it("accepting keeps the token of another invitation, opened meanwhile", async () => {
+  const answer = later(Response.json({ householdId: apartment.id }));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+  // As another tab does: the storage changes, and this page is not told.
+  localStorage.setItem(
+    "homestock.invitation",
+    JSON.stringify({ token: "other", until: Date.now() + 1000 }),
+  );
+  answer.release();
+
+  expect(await screen.findByText("Household page")).toBeInTheDocument();
+  expect(storedToken()).toBe("other");
+});
+
+it("a late answer does not take the person away from another page", async () => {
+  const answer = later(Response.json({ householdId: apartment.id }));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+  await userEvent.click(screen.getByRole("link", { name: "Homestock" }));
+  answer.release();
+
+  // The answer has arrived once the used token is gone.
+  await vi.waitFor(() => {
+    expect(storedToken()).toBeNull();
+  });
+  expect(screen.getByText("Home page")).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/");
+});
+
+it("gives the focus back to Accept after a failure", async () => {
+  const answer = later(problem(500, "unexpected", "x"));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  const accept = await screen.findByRole("button", { name: "Accept" });
+  await userEvent.click(accept);
+
+  // A browser takes focus away from a disabled control; jsdom does not.
+  accept.blur();
+  answer.release();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  await vi.waitFor(() => {
+    expect(accept).toHaveFocus();
+  });
+});
+
+it("moves the focus to the heading when accepting shows that it is not valid", async () => {
+  const answer = later(notValid());
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  const accept = await screen.findByRole("button", { name: "Accept" });
+  await userEvent.click(accept);
+
+  accept.blur();
+  answer.release();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  await vi.waitFor(() => {
+    expect(screen.getByRole("heading", { name: "Invitation" })).toHaveFocus();
+  });
 });
 
 it("asks for the link when there is no token", () => {

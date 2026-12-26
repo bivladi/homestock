@@ -40,6 +40,16 @@ def test_end_to_end_tests_run_on_every_pull_request() -> None:
     assert "just lint-e2e test-e2e" in commands
 
 
+def test_failed_browser_tests_leave_a_trace() -> None:
+    jobs = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+
+    [upload] = [s for s in jobs["e2e"]["steps"] if "upload-artifact" in s.get("uses", "")]
+    assert upload["if"] == "failure()"
+    assert upload["with"]["path"] == "e2e/.output/"
+    assert upload["with"]["include-hidden-files"] is True
+    assert "e2e/.output/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
 def test_every_job_always_runs() -> None:
     """Choosing jobs by changed files could hide a project that breaks another one."""
     workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))

@@ -2,7 +2,7 @@
 
 Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low or about to expire, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
 
-**Status:** early development, phase 0 of 4. You can sign in with a demo user, create households, change their details and manage their members. Invitations, places and items come next. See the [roadmap](docs/high-level-design.md#13-roadmap).
+**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. Places, items and shopping lists come next, and the AI agent after them. See the [roadmap](docs/high-level-design.md#13-roadmap).
 
 ## How it is built
 
@@ -45,6 +45,18 @@ Either way you get:
 
 There are two demo users, `anna@example.com` and `ben@example.com`, both with the password `homestock-local-only`. Postgres listens on port 5432.
 
+### Try it
+
+1. Open http://localhost:8080 and sign in as Anna.
+2. Create a household. On its page, invite `ben@example.com`.
+3. Open the email in Mailpit at http://localhost:8025, and copy its link.
+4. Open the link in a private window, so that Anna stays signed in, and sign in as Ben.
+5. Accept. Ben is now a member, and Anna sees him after reloading her page.
+
+To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 5 minutes.
+
+### Stop it
+
 `just down` stops the stack and keeps the users and the database. It empties the inbox. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start.
 
 If a port is already in use, choose another one, for example `POSTGRES_PORT=5433 just infra`. The variables are in [`compose.yaml`](deploy/compose/compose.yaml). Set them the same way every time. After changing `HOMESTOCK_PORT`, also run `just infra-reset`, because Keycloak stores that address on its first start and refuses to sign in from another one.
@@ -58,6 +70,7 @@ If a port is already in use, choose another one, for example `POSTGRES_PORT=5433
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |
 | `just test` | All tests. Docker must be running |
+| `just e2e` | Only the end-to-end tests, in a separate copy of the application. The first run downloads a browser of about 100 MB |
 | `just format` | Format everything |
 
 Run `just` to see all commands, including those for a single project.

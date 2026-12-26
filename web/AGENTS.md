@@ -43,8 +43,7 @@ Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a
 - Controls a user's role does not allow are hidden. The server still checks every action, so hiding is a convenience, not security.
 - A problem the user can fix is shown in words next to its field (`Problem.field`); anything else shows "Something went wrong. Try again later."
 - Plain CSS in `src/app/styles.css`, one column, usable from 360 px wide.
-
-- The token of an invitation link is a secret: only `invitationToken.ts` reads it from the address and stores it, and it goes to the server in a request body, never in an address.
+- The token of an invitation link is a secret: only `invitationToken.ts` takes it out of the address and keeps it, for at most a day and until sign-out, and it goes to the server in a request body, never in an address.
 
 ## Tests
 

@@ -1,4 +1,6 @@
 pytest := "uv run --no-project --python 3.13 --with pytest==9.2.0 --with pyyaml==6.0.5 pytest"
+playwright := "playwright==1.66.1"
+pytest_e2e := replace(pytest, "--with pytest", "--with " + playwright + " --with pytest")
 ruff := "uv run --project agent ruff"
 actionlint := "uvx --from actionlint-py==1.7.12.25 actionlint"
 tooling := "scripts tests .claude/hooks"
@@ -136,10 +138,15 @@ lint-e2e:
     {{ ruff }} format --check e2e
 
 test-fast-e2e:
-    {{ pytest }} e2e -m "not docker"
+    {{ pytest_e2e }} e2e -m "not docker"
 
-test-e2e: build-app
-    {{ pytest }} e2e
+test-e2e: build-app browser
+    {{ pytest_e2e }} e2e
+
+# Download the browser of the end-to-end tests, unless it is already there
+[private]
+browser:
+    uvx --from {{ playwright }} playwright install chromium --only-shell
 
 format-e2e:
     {{ ruff }} check --fix e2e

@@ -55,7 +55,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 ## Finish
 
-- `just lint test`, and `just test-e2e` when the change crosses the BFF.
+- `just lint test`, which includes the end-to-end tests.
 - One commit per endpoint, or one for several that share a service and tests: `feat: <what a person can do now>`.
 
 | Part | Command |

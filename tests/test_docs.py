@@ -51,6 +51,51 @@ def test_instruction_files_are_short() -> None:
     assert too_long == []
 
 
+def test_folder_table_is_complete() -> None:
+    folders = {
+        name.split("/")[0] for name in git(ROOT, "ls-files").stdout.splitlines() if "/" in name
+    }
+    table = sections((ROOT / "AGENTS.md").read_text(encoding="utf-8"))["Folders"]
+
+    assert sorted(folder for folder in folders if f"`{folder}/" not in table) == []
+
+
+def test_instructions_name_what_exists() -> None:
+    """A renamed folder or command must not leave wrong instructions behind."""
+    recipes = set(
+        re.findall(
+            r"^([a-z][\w-]*)[^:=\n]*:(?!=)",
+            (ROOT / "justfile").read_text(encoding="utf-8"),
+            flags=re.MULTILINE,
+        )
+    )
+    folders = {
+        name.split("/")[0] for name in git(ROOT, "ls-files").stdout.splitlines() if "/" in name
+    }
+    checked, wrong = 0, []
+    for file in [*project_files("*AGENTS.md"), *project_files(".claude/skills/*/SKILL.md")]:
+        for code in re.findall(r"`([^`\n]+)`", file.read_text(encoding="utf-8")):
+            if command := re.fullmatch(r"just ([a-z][a-z0-9 -]*)", code):
+                missing = [name for name in command[1].split() if name not in recipes]
+            elif re.fullmatch(r"[\w./-]+/[\w./-]*", code) and not re.search(r"\.\.\.|NNNN", code):
+                first = code.split("/")[0]
+                base = ROOT if first in folders else file.parent if first == "src" else None
+                if base is None:
+                    continue
+                # Generated folders appear with the first build. Until then, git knows them as
+                # folders only by the slash at the end, which a Path would drop.
+                ignored = (
+                    git(ROOT, "check-ignore", "-q", f"{base}/{code}", check=False).returncode == 0
+                )
+                missing = [] if (base / code).exists() or ignored else [code]
+            else:
+                continue
+            checked += 1
+            wrong += [f"{file.relative_to(ROOT)}: {name}" for name in missing]
+    assert checked > 30
+    assert wrong == []
+
+
 def test_claude_md_has_the_required_rules() -> None:
     text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 

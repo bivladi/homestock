@@ -140,7 +140,9 @@ it("revoking removes it", async () => {
   });
   expect(row("ben@example.com")).toBeInTheDocument();
   // The button is gone, so the focus goes where the list starts.
-  expect(screen.getByRole("heading", { name: "Pending invitations" })).toHaveFocus();
+  await vi.waitFor(() => {
+    expect(screen.getByRole("heading", { name: "Pending invitations" })).toHaveFocus();
+  });
 });
 
 it("shows an admin no Revoke for an invitation as admin or owner", async () => {
@@ -220,6 +222,60 @@ it("says so when the list cannot be loaded, and still lets the person invite", a
 
   expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
   expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
+});
+
+it.each([
+  [
+    "the email field after sending",
+    Response.json(invitation("kim@example.com", "MEMBER"), { status: 201 }),
+    "status",
+    "textbox",
+    "Email",
+  ],
+  [
+    "the email field after a refused address",
+    problem(400, "invalid-invitation", "This is not a valid email.", "email"),
+    undefined,
+    "textbox",
+    "Email",
+  ],
+  [
+    "Invite after another failure",
+    problem(409, "already-member", "x"),
+    "alert",
+    "button",
+    "Invite",
+  ],
+])("moves the focus to %s", async (_, response, message, role, name) => {
+  const answer = later(response);
+  fakeBff({ [`GET ${path}`]: Response.json([]), [`POST ${path}`]: answer.answer });
+  renderInvitations("OWNER");
+  await invite("kim@example.com");
+
+  // A browser takes focus away from a disabled control; jsdom does not.
+  screen.getByRole("button", { name: "Invite" }).blur();
+  answer.release();
+
+  await (message === undefined
+    ? screen.findByText("This is not a valid email.")
+    : screen.findByRole(message));
+  // The focus moves just after the message appears.
+  await vi.waitFor(() => {
+    expect(screen.getByRole(role, { name })).toHaveFocus();
+  });
+});
+
+it("leaves the focus where the person moved it while sending", async () => {
+  const answer = later(Response.json(invitation("kim@example.com", "MEMBER"), { status: 201 }));
+  fakeBff({ [`GET ${path}`]: Response.json([]), [`POST ${path}`]: answer.answer });
+  renderInvitations("OWNER");
+  await invite("kim@example.com");
+
+  screen.getByRole("combobox", { name: "Role" }).focus();
+  answer.release();
+
+  expect(await screen.findByRole("status")).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Role" })).toHaveFocus();
 });
 
 it("sends once while the server has not answered", async () => {
