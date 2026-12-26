@@ -6,6 +6,7 @@ import subprocess
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -132,6 +133,44 @@ def short_tokens(keycloak: Keycloak) -> Iterator[int]:
         yield 10
     finally:
         keycloak.set_token_lifetime(300)
+
+
+class Mailbox:
+    """The emails that Mailpit, the stack's mail server, has received."""
+
+    URL = f"http://localhost:{SETTINGS['MAILPIT_PORT']}/api/v1"
+
+    def _get(self, path: str) -> dict[str, Any]:
+        with urlopen(f"{self.URL}{path}", timeout=30) as response:
+            answer: dict[str, Any] = json.load(response)
+            return answer
+
+    def empty(self) -> None:
+        with urlopen(Request(f"{self.URL}/messages", method="DELETE"), timeout=30):
+            pass
+
+    def wait_for(self, address: str, seconds: float = 30) -> str:
+        """The text of the one email to this address."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            messages = [
+                message
+                for message in self._get("/messages")["messages"]
+                if address in [to["Address"] for to in message["To"]]
+            ]
+            if messages:
+                assert len(messages) == 1
+                text: str = self._get(f"/message/{messages[0]['ID']}")["Text"]
+                return text
+            time.sleep(0.2)
+        pytest.fail(f"No email to {address} within {seconds} seconds")
+
+
+@pytest.fixture
+def mailbox(stack: Stack) -> Mailbox:
+    mailbox = Mailbox()
+    mailbox.empty()
+    return mailbox
 
 
 def wait_until_expired(lifetime: int) -> None:
