@@ -1,17 +1,21 @@
 package dev.homestock.households.application.port.out;
 
-import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.model.Household;
 import dev.homestock.households.domain.model.HouseholdDetails;
 import dev.homestock.households.domain.model.HouseholdSummary;
-import dev.homestock.households.domain.model.Member;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface HouseholdRepository {
-  /** Saves a new household with the given user as its owner. */
-  Household create(HouseholdDetails details, UUID ownerId);
+/** Keeps households. Every call needs a running transaction. */
+public interface HouseholdStore {
+  /**
+   * Saves a new household with version 0. It has no members yet: the caller adds the owner in the
+   * same transaction.
+   *
+   * @return its id
+   */
+  UUID create(HouseholdDetails details);
 
   /** The user's households, sorted by name. */
   List<HouseholdSummary> listFor(UUID userId);
@@ -33,15 +37,4 @@ public interface HouseholdRepository {
    * @return false when there is no such household
    */
   boolean lock(UUID householdId);
-
-  /** The members, OWNERs first, then ADMINs, MEMBERs and VIEWERs, each sorted by name. */
-  List<Member> members(UUID householdId);
-
-  Optional<Role> roleOf(UUID householdId, UUID userId);
-
-  long owners(UUID householdId);
-
-  void changeRole(UUID householdId, UUID userId, Role role);
-
-  void remove(UUID householdId, UUID userId);
 }

@@ -3,7 +3,7 @@ package dev.homestock.households.adapter.in.web;
 import dev.homestock.contract.Member;
 import dev.homestock.contract.MemberChange;
 import dev.homestock.contract.MembersApi;
-import dev.homestock.households.application.service.MemberService;
+import dev.homestock.households.application.port.in.ManageMembers;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.identity.CurrentUserService;
 import java.time.ZoneOffset;
@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Translates between the contract and the member use cases. No rules live here. */
 @RestController
 class MembersController implements MembersApi {
-  private final MemberService members;
+  private final ManageMembers members;
   private final CurrentUserService currentUser;
 
-  MembersController(MemberService members, CurrentUserService currentUser) {
+  MembersController(ManageMembers members, CurrentUserService currentUser) {
     this.members = members;
     this.currentUser = currentUser;
   }

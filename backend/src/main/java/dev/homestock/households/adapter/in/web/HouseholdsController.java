@@ -6,7 +6,7 @@ import dev.homestock.contract.HouseholdSummary;
 import dev.homestock.contract.HouseholdsApi;
 import dev.homestock.contract.NewHousehold;
 import dev.homestock.contract.Role;
-import dev.homestock.households.application.service.HouseholdService;
+import dev.homestock.households.application.port.in.ManageHouseholds;
 import dev.homestock.households.domain.model.HouseholdChange;
 import dev.homestock.households.domain.model.HouseholdDetails;
 import dev.homestock.identity.CurrentUserService;
@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Translates between the contract and the household use cases. No rules live here. */
 @RestController
 class HouseholdsController implements HouseholdsApi {
-  private final HouseholdService households;
+  private final ManageHouseholds households;
   private final CurrentUserService currentUser;
 
-  HouseholdsController(HouseholdService households, CurrentUserService currentUser) {
+  HouseholdsController(ManageHouseholds households, CurrentUserService currentUser) {
     this.households = households;
     this.currentUser = currentUser;
   }

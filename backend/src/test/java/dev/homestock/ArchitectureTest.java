@@ -1,11 +1,15 @@
 package dev.homestock;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -14,9 +18,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
 import org.springframework.modulith.core.ApplicationModules;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The module boundaries and the ports and adapters in backend/AGENTS.md. */
 class ArchitectureTest {
+  static final DescribedPredicate<JavaAnnotation<?>> MANDATORY_TRANSACTION =
+      describe(
+          "@Transactional(propagation = MANDATORY)",
+          annotation ->
+              annotation.getRawType().isEquivalentTo(Transactional.class)
+                  && annotation.as(Transactional.class).propagation() == Propagation.MANDATORY);
+
   static JavaClasses app;
 
   @BeforeAll
@@ -141,6 +154,47 @@ class ArchitectureTest {
         .dependOnClassesThat()
         .resideInAnyPackage(
             "dev.homestock.*.adapter.out..", "dev.homestock.*.application.port.out..")
+        .check(app);
+  }
+
+  @Test
+  void controllersCallInputPorts() {
+    noClasses()
+        .that()
+        .resideInAPackage("dev.homestock.*.adapter.in..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("dev.homestock.*.application.service..")
+        .check(app);
+  }
+
+  /**
+   * Transactions start in application.service. A persistence adapter refuses to run without one.
+   */
+  @Test
+  void persistenceAdaptersNeedATransaction() {
+    classes()
+        .that()
+        .resideInAPackage("dev.homestock.households.adapter.out.persistence")
+        .should()
+        .haveSimpleNameEndingWith("PersistenceAdapter")
+        .andShould()
+        .beAnnotatedWith(MANDATORY_TRANSACTION)
+        .check(app);
+    noClasses()
+        .that()
+        .resideOutsideOfPackages(
+            "dev.homestock.*.application.service", "dev.homestock.*.adapter.out.persistence")
+        .should()
+        .beAnnotatedWith(Transactional.class)
+        .check(app);
+    noMethods()
+        .that()
+        .areDeclaredInClassesThat(
+            resideInAPackage("dev.homestock.households..")
+                .and(not(resideInAPackage("dev.homestock.*.application.service"))))
+        .should()
+        .beAnnotatedWith(Transactional.class)
         .check(app);
   }
 

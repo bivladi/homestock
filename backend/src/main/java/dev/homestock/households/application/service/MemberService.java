@@ -1,6 +1,8 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.out.HouseholdRepository;
+import dev.homestock.households.application.port.in.ManageMembers;
+import dev.homestock.households.application.port.out.HouseholdStore;
+import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Action;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
@@ -21,24 +23,28 @@ import org.springframework.transaction.annotation.Transactional;
  * that lock, so two changes at once cannot leave the household without an OWNER (spec 3.2).
  */
 @Service
-public class MemberService {
+class MemberService implements ManageMembers {
   private static final Logger log = LoggerFactory.getLogger(MemberService.class);
 
-  private final HouseholdRepository households;
+  private final HouseholdStore households;
+  private final MembershipStore memberships;
 
-  MemberService(HouseholdRepository households) {
+  MemberService(HouseholdStore households, MembershipStore memberships) {
     this.households = households;
+    this.memberships = memberships;
   }
 
+  @Override
   @Transactional(readOnly = true)
   public List<Member> list(UUID userId, UUID householdId) {
-    var role = households.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
+    var role = memberships.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
     if (!Permissions.allows(role, Action.VIEW)) {
       throw new NotAllowedException(Action.VIEW);
     }
-    return households.members(householdId);
+    return memberships.members(householdId);
   }
 
+  @Override
   @Transactional
   public Member changeRole(UUID userId, UUID householdId, UUID memberId, Role role) {
     var actor = lockAndGetRole(householdId, userId);
@@ -49,9 +55,9 @@ public class MemberService {
     if (!Permissions.mayAssign(actor, role)) {
       throw NotAllowedException.toAssign(role);
     }
-    Owners.requireOneLeft(households.owners(householdId), target, role);
+    Owners.requireOneLeft(memberships.owners(householdId), target, role);
     if (target != role) {
-      households.changeRole(householdId, memberId, role);
+      memberships.changeRole(householdId, memberId, role);
       log.info(
           "Member {} of household {} given role {} by user {}",
           memberId,
@@ -59,13 +65,13 @@ public class MemberService {
           role,
           userId);
     }
-    return households.members(householdId).stream()
+    return memberships.members(householdId).stream()
         .filter(member -> member.userId().equals(memberId))
         .findFirst()
         .orElseThrow(MemberNotFoundException::new);
   }
 
-  /** Removes a member. Removing yourself means leaving. */
+  @Override
   @Transactional
   public void remove(UUID userId, UUID householdId, UUID memberId) {
     var actor = lockAndGetRole(householdId, userId);
@@ -77,8 +83,8 @@ public class MemberService {
     if (!leaving && !Permissions.mayManage(actor, target)) {
       throw NotAllowedException.toManage(target);
     }
-    Owners.requireOneLeft(households.owners(householdId), target, null);
-    households.remove(householdId, memberId);
+    Owners.requireOneLeft(memberships.owners(householdId), target, null);
+    memberships.remove(householdId, memberId);
     if (leaving) {
       log.info("Member {} left household {}", memberId, householdId);
     } else {
@@ -91,10 +97,10 @@ public class MemberService {
     if (!households.lock(householdId)) {
       throw new HouseholdNotFoundException();
     }
-    return households.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
+    return memberships.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
   }
 
   private Role targetRole(UUID householdId, UUID memberId) {
-    return households.roleOf(householdId, memberId).orElseThrow(MemberNotFoundException::new);
+    return memberships.roleOf(householdId, memberId).orElseThrow(MemberNotFoundException::new);
   }
 }

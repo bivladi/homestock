@@ -1,7 +1,10 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.out.HouseholdRepository;
+import dev.homestock.households.application.port.in.ManageHouseholds;
+import dev.homestock.households.application.port.out.HouseholdStore;
+import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Action;
+import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
 import dev.homestock.households.domain.exception.VersionConflictException;
@@ -20,37 +23,40 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Household use cases. Every one checks the caller's role with Permissions. */
 @Service
-public class HouseholdService {
+class HouseholdService implements ManageHouseholds {
   private static final Logger log = LoggerFactory.getLogger(HouseholdService.class);
 
-  private final HouseholdRepository households;
+  private final HouseholdStore households;
+  private final MembershipStore memberships;
 
-  HouseholdService(HouseholdRepository households) {
+  HouseholdService(HouseholdStore households, MembershipStore memberships) {
     this.households = households;
+    this.memberships = memberships;
   }
 
+  @Override
   @Transactional
   public Household create(UUID userId, HouseholdDetails details) {
-    var household = households.create(details, userId);
+    var id = households.create(details);
+    memberships.add(id, userId, Role.OWNER);
     // Ids only: names are personal data.
-    log.info("Household {} created by user {}", household.id(), userId);
-    return household;
+    log.info("Household {} created by user {}", id, userId);
+    return new Household(id, details.name(), details.timezone(), details.currency(), 0, Role.OWNER);
   }
 
+  @Override
   @Transactional(readOnly = true)
   public List<HouseholdSummary> list(UUID userId) {
     return households.listFor(userId);
   }
 
+  @Override
   @Transactional(readOnly = true)
   public Household get(UUID userId, UUID householdId) {
     return allowed(userId, householdId, Action.VIEW);
   }
 
-  /**
-   * Changes the given details, if the user may and the household still has the given version. A
-   * change that changes nothing keeps the version.
-   */
+  @Override
   @Transactional
   public Household change(UUID userId, UUID householdId, long version, HouseholdChange change) {
     var household = allowed(userId, householdId, Action.CHANGE_DETAILS);
