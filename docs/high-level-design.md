@@ -91,7 +91,7 @@ flowchart TB
 
 **BFF** (Spring Cloud Gateway, Server Web MVC). Runs the OIDC login and keeps the session in Postgres behind an HTTP-only cookie. User tokens are also stored on the server, so a restart does not sign users out. For each call it exchanges the user's token for one aimed at the target service, then routes `/api/*` to Java and `/api/agent/*` to Python, including SSE streams. It holds no business logic.
 
-**Java app** (Spring Boot, Spring Modulith). Owns all business data and rules. It is stateless and accepts only JWTs issued for it. Each module has the layers `api`, `application`, `domain` and `infrastructure`, and tests enforce the boundaries between layers and modules.
+**Java app** (Spring Boot, Spring Modulith). Owns all business data and rules. It is stateless and accepts only JWTs issued for it. Each business module is built from ports and adapters: controllers call its input ports, and its services reach the database through output ports ([ADR 6](adr/0006-ports-and-adapters-in-the-java-app.md)). Tests enforce the boundaries inside and between modules.
 
 | Module | Responsibility |
 |---|---|

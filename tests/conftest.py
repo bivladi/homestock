@@ -42,6 +42,8 @@ def repo_copy(tmp_path: Path) -> Path:
     git(repo, "init", "--initial-branch=main")
     git(repo, "config", "user.name", "Test")
     git(repo, "config", "user.email", "test@example.com")
+    # Otherwise the first commit starts a cleanup in the background, which breaks a clone.
+    git(repo, "config", "maintenance.auto", "false")
     git(repo, "add", "--all")
     git(repo, "commit", "--no-verify", "--message=base")
     git(repo, "config", "core.hooksPath", ".githooks")

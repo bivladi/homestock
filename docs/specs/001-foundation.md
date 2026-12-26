@@ -206,8 +206,8 @@ If this fails and configuration does not fix it, we stop and review the fallback
 ### 3.8 Code structure
 
 - Java base package: `dev.homestock`. One Gradle build in the repository root covers `bff/` and `backend/`.
-- The backend has one business module, `households`, with the layers `api`, `application`, `domain` and `infrastructure`. The domain layer uses no Spring or JPA types.
-- Permission rules are plain domain code in one place, called from the application layer.
+- The backend has one business module, `households`, next to `identity`. Both consist of `adapter`, `application` with its input and output ports, and `domain` ([ADR 6](../adr/0006-ports-and-adapters-in-the-java-app.md)). The domain uses no Spring or JPA types.
+- Permission rules are plain domain code in one place, called from the application services.
 - Gradle fetches Java 25 and uv fetches Python 3.13, so versions are the same on every machine.
 
 ### 3.9 Instructions, skills and hooks
