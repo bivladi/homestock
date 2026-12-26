@@ -27,6 +27,30 @@ export default defineConfig(
     },
   },
   {
+    // Files of other kinds would escape every rule here.
+    files: ["src/**/*.{js,jsx,mjs,cjs,mts,cts}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "Program", message: "Write TypeScript, in a .ts or .tsx file." },
+      ],
+    },
+  },
+  {
+    // no-restricted-imports sees only import and export statements. Before the next block, which
+    // replaces this rule for files in a wrong place.
+    files: ["src/{shared,features}/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression, TSImportType",
+          message: "Use an import statement, so lint can check it. Load pages on demand in app.",
+        },
+      ],
+    },
+  },
+  {
     // A file anywhere else would escape the rules below.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/main.tsx", "src/app/*", "src/features/*/*", "src/shared/*", "src/testing/*"],
@@ -44,12 +68,12 @@ export default defineConfig(
   ),
   refuseImports(
     "src/features/**/*.{ts,tsx}",
-    "/(app|features)/|^\\.\\./(?!\\.\\./)",
+    "/(app|features)/|^(\\./)*\\.\\./(?!\\.\\./)",
     "A feature uses only itself and shared.",
   ),
   refuseImports(
     "src/features/households/**/*.{ts,tsx}",
-    "/(app|features)/|^\\.\\./(?!\\.\\./|members/|invitations/)",
+    "/(app|features)/|^(\\./)*\\.\\./(?!\\.\\./|members/|invitations/)",
     "households uses only itself, members, invitations and shared.",
   ),
 );

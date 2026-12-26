@@ -23,8 +23,9 @@ src
 | any other feature     | `shared`                                                            |
 | `shared`              | `generated`                                                         |
 | test files            | also `testing`                                                      |
+| `testing`             | anything                                                            |
 
-Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a file in another place, a folder inside a feature, and imports that `shared` or a feature may not use. No rule checks that production code never imports `testing`.
+Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a file in another place, a folder inside a feature, JavaScript files, and imports that `shared` or a feature may not use. There it also refuses `import()`, which it cannot check: load pages on demand in `app`. No rule checks that production code never imports `testing`.
 
 - A component, its API calls and its tests live together in their feature. Something moves to `shared` only when a second feature needs it.
 - The file with a feature's API calls ends in `Calls.ts`, such as `memberCalls.ts`. Two files in a folder never differ only in upper and lower case: next to `Members.tsx`, macOS would load `members.ts` for `./Members`.
