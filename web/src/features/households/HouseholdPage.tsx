@@ -9,6 +9,7 @@ import {
   type HouseholdChanges,
   updateHousehold,
 } from "./householdCalls";
+import { Invitations } from "../invitations/Invitations";
 import { Members } from "../members/Members";
 import { mayChangeDetails } from "../../shared/permissions";
 
@@ -96,6 +97,7 @@ export function HouseholdPage({ me }: { me: Me }) {
         />
       )}
       {state.kind === "loaded" && <Members household={state.household} me={me} />}
+      {state.kind === "loaded" && <Invitations household={state.household} />}
     </>
   );
 }

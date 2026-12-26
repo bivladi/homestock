@@ -19,6 +19,8 @@ class TokenCaller implements Caller {
         Objects.requireNonNull(token.getSubject(), "subject"),
         token.getClaimAsString("name"),
         token.getClaimAsString("email"),
+        // Missing means not verified.
+        Boolean.TRUE.equals(token.getClaimAsBoolean("email_verified")),
         Objects.requireNonNull(token.getClaimAsString("azp"), "azp"));
   }
 

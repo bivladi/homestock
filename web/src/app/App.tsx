@@ -4,6 +4,8 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { getMe, type Me, signInUrl } from "../shared/api";
 import { Home } from "../features/households/Home";
 import { HouseholdPage } from "../features/households/HouseholdPage";
+import { InvitationPage } from "../features/invitations/InvitationPage";
+import { takeTokenFromAddress } from "../features/invitations/invitationToken";
 import { Layout } from "./Layout";
 
 type State =
@@ -13,6 +15,8 @@ export function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
+    // Before anything can fail: the token of an invitation must not stay in the address.
+    takeTokenFromAddress();
     getMe().then(
       (me) => {
         setState(me === null ? { kind: "signedOut" } : { kind: "signedIn", me });
@@ -30,22 +34,44 @@ export function App() {
           <Route element={<Layout me={state.me} />}>
             <Route path="/" element={<Home />} />
             <Route path="/households/:id" element={<HouseholdPage me={state.me} />} />
+            <Route path="/invitation" element={<InvitationPage me={state.me} />} />
             <Route path="*" element={<p>This page does not exist.</p>} />
           </Route>
         </Routes>
       </BrowserRouter>
     );
   }
+  if (state.kind === "signedOut") {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/invitation"
+            element={
+              <main>
+                <InvitationPage me={null} />
+              </main>
+            }
+          />
+          <Route path="*" element={<Welcome signedOut />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+  return <Welcome failed={state.kind === "failed"} />;
+}
+
+function Welcome({ signedOut = false, failed = false }: { signedOut?: boolean; failed?: boolean }) {
   return (
     <main className="welcome">
       <h1>Homestock</h1>
-      {state.kind === "signedOut" && (
+      {signedOut && (
         <>
           <p>Keep track of what your household has at home.</p>
           <a href={signInUrl(window.location.pathname + window.location.search)}>Sign in</a>
         </>
       )}
-      {state.kind === "failed" && <p role="alert">Something went wrong. Try again later.</p>}
+      {failed && <p role="alert">Something went wrong. Try again later.</p>}
     </main>
   );
 }

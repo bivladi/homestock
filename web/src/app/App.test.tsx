@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { browser } from "../shared/api";
 import { App } from "./App";
-import { anna, apartment, fakeBff } from "../testing/testing";
+import { anna, apartment, fakeBff, offline } from "../testing/testing";
 
 beforeEach(() => {
   vi.spyOn(browser, "go").mockImplementation(() => undefined);
@@ -24,6 +24,41 @@ it("offers to sign in when nobody is signed in", async () => {
   const link = await screen.findByRole("link", { name: "Sign in" });
   expect(link).toHaveAttribute("href", "/oauth2/authorization/homestock?returnTo=%2F");
   expect(screen.getByRole("heading", { name: "Homestock" })).toBeInTheDocument();
+});
+
+it("shows the invitation page to someone signed out, without the token in the address", async () => {
+  window.history.pushState({}, "", "/invitation#token=abc");
+  fakeBff({ "GET /api/me": new Response(null, { status: 401 }) });
+
+  render(<App />);
+
+  const link = await screen.findByRole("link", { name: "Sign in" });
+  expect(link).toHaveAttribute("href", "/oauth2/authorization/homestock?returnTo=%2Finvitation");
+  expect(screen.getByText(/You have an invitation/)).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+});
+
+it("takes the token out of the address even when the server cannot be reached", async () => {
+  window.history.pushState({}, "", "/invitation#token=abc");
+  fakeBff({ "GET /api/me": offline });
+
+  render(<App />);
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+  expect(sessionStorage.getItem("homestock.invitation")).toBe("abc");
+});
+
+it("shows the invitation page to someone signed in", async () => {
+  window.history.pushState({}, "", "/invitation");
+  sessionStorage.clear();
+  fakeBff({ "GET /api/me": Response.json(anna) });
+
+  render(<App />);
+
+  expect(
+    await screen.findByText("Open the link from your invitation email again."),
+  ).toBeInTheDocument();
 });
 
 it("shows the signed-in user's own name and their households", async () => {

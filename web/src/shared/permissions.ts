@@ -9,6 +9,11 @@ export function mayChangeDetails(role: Role): boolean {
   return role === "ADMIN" || role === "OWNER";
 }
 
+/** Spec 2.3: who sees, sends and revokes invitations. Which roles: see assignableRoles. */
+export function mayManageInvitations(role: Role): boolean {
+  return role === "ADMIN" || role === "OWNER";
+}
+
 const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
 
 /** Spec 2.3: who may change the role of, or remove, whom. Only hides controls. */

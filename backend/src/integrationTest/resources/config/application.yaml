@@ -1,0 +1,10 @@
+# For all integration tests, on top of the application's own settings.
+homestock:
+  invitations:
+    # Test classes share a database but not an application. One must not retry another's emails.
+    retry-every: PT1H
+spring:
+  mail:
+    # Nothing listens here, so no test reaches a mail server that runs on this computer.
+    host: 127.0.0.1
+    port: 1

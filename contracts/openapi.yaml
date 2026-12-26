@@ -9,6 +9,8 @@ tags:
     description: The signed-in user
   - name: households
     description: Households and the caller's role in them
+  - name: invitations
+    description: Inviting people to a household
 
 paths:
   /api/me:
@@ -166,31 +168,144 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/households/{householdId}/invitations:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [invitations]
+      operationId: listInvitations
+      summary: Invitations that can still be accepted, newest first. Only admins and owners may
+      responses:
+        "200":
+          description: The pending invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PendingInvitation" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [invitations]
+      operationId: sendInvitation
+      summary: >-
+        Invite someone by email. Owners may invite with any role, admins as member or viewer. A
+        new invitation replaces a pending one to the same address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewInvitation" }
+      responses:
+        "201":
+          description: The invitation. Its email is sent shortly after
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PendingInvitation" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/households/{householdId}/invitations/{invitationId}:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: invitationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [invitations]
+      operationId: revokeInvitation
+      summary: Revoke a pending invitation. Needs the same right as sending one for that role
+      responses:
+        "204":
+          description: The link no longer works
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # The token is in the body, because addresses end up in logs.
+  /api/invitations/preview:
+    post:
+      tags: [invitations]
+      operationId: previewInvitation
+      summary: What the link of an invitation leads to. Changes nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenBody" }
+      responses:
+        "200":
+          description: The invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/invitations/accept:
+    post:
+      tags: [invitations]
+      operationId: acceptInvitation
+      summary: >-
+        Become a member of the household. Only for an account with the invited address, which it
+        has verified. A person who is a member already keeps their role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenBody" }
+      responses:
+        "200":
+          description: The caller is a member of the household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcceptedInvitation" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   responses:
     BadRequest:
-      description: "The request is not valid. Codes: invalid-request, invalid-household"
+      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation"
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Unauthorized:
       description: No valid token, or no session in the BFF. The answer has no body
     Forbidden:
-      description: "The caller's role does not allow this. Code: not-allowed"
+      description: >-
+        The caller's role does not allow this: not-allowed. The invitation is for another email
+        address, or the caller has not verified theirs: wrong-account
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     NotFound:
       description: >-
         No such household, or the caller is not a member: household-not-found. No such member
-        in it: member-not-found
+        in it: member-not-found. No such pending invitation in it: invitation-not-found.
+        The link of an invitation is expired, revoked, used or unknown: invitation-not-valid
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Conflict:
       description: >-
         Someone else changed it first: version-conflict. The household would be left without an
-        owner: last-owner
+        owner: last-owner. The invited address belongs to a member: already-member. The
+        household has 20 pending invitations: too-many-invitations
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -227,6 +342,57 @@ components:
       required: [role]
       properties:
         role: { $ref: "#/components/schemas/Role" }
+
+    PendingInvitation:
+      type: object
+      required: [id, email, role, invitedBy, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        invitedBy:
+          type: string
+          description: The display name of the person who sent it
+        expiresAt: { type: string, format: date-time }
+
+    # The address is checked by the domain, so the answer can name the field.
+    NewInvitation:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          description: >-
+            One address of 3 to 254 characters, without quoted parts. Spaces at both ends are
+            removed, and upper and lower case mean the same
+        role: { $ref: "#/components/schemas/Role" }
+
+    TokenBody:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The text after "#token=" in the link
+
+    InvitationPreview:
+      type: object
+      required: [householdName, role, invitedBy, email]
+      properties:
+        householdName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        invitedBy:
+          type: string
+          description: The display name of the person who sent it
+        email:
+          type: string
+          description: The invited address. Only an account with this address can accept
+
+    AcceptedInvitation:
+      type: object
+      required: [householdId]
+      properties:
+        householdId: { type: string, format: uuid }
 
     HouseholdSummary:
       type: object
@@ -299,4 +465,4 @@ components:
           description: Stable, for programs. The title and detail are for people
         field:
           type: string
-          description: The field that is not valid, for invalid-household
+          description: The field that is not valid, for invalid-household and invalid-invitation

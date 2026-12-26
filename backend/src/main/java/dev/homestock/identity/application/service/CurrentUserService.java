@@ -37,6 +37,7 @@ class CurrentUserService implements CurrentUser {
     var name = claims.name();
     var displayName = name == null || name.isBlank() ? UNNAMED : name;
     var user = users.save(claims.issuer(), claims.subject(), displayName, claims.email());
-    return new SignedInUser(user.id(), user.displayName(), user.email(), claims.client());
+    return new SignedInUser(
+        user.id(), user.displayName(), user.email(), claims.emailVerified(), claims.client());
   }
 }
