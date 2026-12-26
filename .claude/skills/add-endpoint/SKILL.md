@@ -12,8 +12,8 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - Add the operation under its path, with `operationId` (a verb and a noun, such as `updateHousehold`) and the feature's tag. The tag names the generated Java interface (`households` → `HouseholdsApi`).
 - Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
 - Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
-- Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types.
-- Add the new method to the controller with only `throw new UnsupportedOperationException("Not built yet")`, so the tests of the next step compile and fail for the right reason.
+- Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types. A new tag makes a new interface that nothing implements yet, so nothing stops compiling: create its controller in the feature's `api` package.
+- Add each new method to the controller with only `throw new UnsupportedOperationException("Not built yet")`, so the tests of the next step compile and fail for the right reason.
 
 ## 2. Permission tests
 
@@ -22,14 +22,18 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
   - every role the spec refuses gets 403 with code `not-allowed`;
   - a non-member gets 404 with the same body as an unknown id;
   - no token gets 401.
+- A rule that depends on two roles, such as who may change whose role, gets the whole table in the API test too: every actor role × target role (× new role), with the expected answer written out in the test, not taken from `Permissions`.
 - Then the success cases and each problem code the contract lists. Give every test its own users with `TestApi.newPerson`: all integration tests share one database. Until invitations exist, a test gives someone a role by inserting the membership with `JdbcClient`.
 
 ## 3. Java
 
-- **Domain:** rules and their exceptions, no Spring, JDBC or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
-- **Application:** one public method on the feature's service, `@Transactional`. It loads the household with the caller's role, checks `Permissions.allows`, and throws `HouseholdNotFoundException` for a non-member before anything else. It takes domain types, not contract records.
-- **Log line:** `Household {} <verb> by user {}` with ids and field names only, never names, emails or tokens.
-- **Infrastructure:** SQL with `JdbcClient` in the repository. A change uses `where id = ? and version = ?` and `version = version + 1`.
+- **Domain:** rules and their exceptions, no Spring, JPA or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
+- **Application:** one public method on the feature's service, `@Transactional`. It takes domain types, not contract records.
+  - **On a household the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
+  - **A change to members** (or invitations) calls `HouseholdRepository.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
+  - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household as below before reading the invitation again and inserting the membership.
+- **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
+- **Infrastructure:** an entity and a Spring Data interface per table, and a class that implements the domain's repository with them; method names or JPQL, never SQL (ADR 5). A change to the household's own details relies on `@Version`, with a flush so that a conflict becomes `version-conflict`; a change to members relies on the lock instead.
 - **API:** the controller implements the generated method and only translates between contract and domain. A new exception gets a handler in the feature's `*Problems` class with a stable code, and the code goes into the contract.
 - A schema change is a new Flyway migration. Never edit one that is on `main`; a hook refuses it.
 - Run `just lint-java test-java`.
@@ -37,7 +41,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 ## 4. Web client
 
 - One function per operation in the feature's module, such as `web/src/households.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes next to it, such as `mayChangeDetails`.
-- A change sends the `version` and only the fields that changed.
+- A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
 - Use `client` from `client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
 
@@ -46,13 +50,13 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - Write the component tests first, with `fakeBff` from `web/src/testing.ts`:
   - controls are hidden for every role that may not use them, and shown for the others: a test that something is hidden passes before the component exists, so it proves nothing alone;
   - the success path;
-  - each problem the user can cause is shown in words, next to its field when the problem names one.
+  - each problem the user can cause is shown in words, next to its field when the problem names one. A new problem code gets its words in `problemMessage` (`web/src/problems.ts`); without them the person sees "Something went wrong".
 - Then the component. Reuse `HouseholdForm` for household details. Keep it usable from 360 px wide.
 
 ## Finish
 
 - `just lint test`, and `just test-e2e` when the change crosses the BFF.
-- One commit per endpoint: `feat: <what a person can do now>`.
+- One commit per endpoint, or one for several that share a service and tests: `feat: <what a person can do now>`.
 
 | Part | Command |
 |---|---|

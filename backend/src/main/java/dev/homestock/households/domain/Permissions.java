@@ -6,8 +6,26 @@ public final class Permissions {
 
   public static boolean allows(Role role, Action action) {
     return switch (action) {
-      case VIEW -> true;
-      case CHANGE_DETAILS -> role == Role.ADMIN || role == Role.OWNER;
+      case VIEW, LEAVE -> true;
+      case CHANGE_DETAILS, MANAGE_INVITATIONS -> role == Role.ADMIN || role == Role.OWNER;
+    };
+  }
+
+  /** Whether the actor may give this role, by inviting someone or by changing a member's role. */
+  public static boolean mayAssign(Role actor, Role role) {
+    return switch (actor) {
+      case OWNER -> true;
+      case ADMIN -> role == Role.MEMBER || role == Role.VIEWER;
+      case MEMBER, VIEWER -> false;
+    };
+  }
+
+  /** Whether the actor may change the role of, or remove, a member who has the target role. */
+  public static boolean mayManage(Role actor, Role target) {
+    return switch (actor) {
+      case OWNER -> true;
+      case ADMIN -> target == Role.MEMBER || target == Role.VIEWER;
+      case MEMBER, VIEWER -> false;
     };
   }
 }

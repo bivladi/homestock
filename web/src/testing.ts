@@ -2,7 +2,7 @@
 
 import { vi } from "vitest";
 
-export type Answers = Record<string, Response | (() => Response)>;
+export type Answers = Record<string, Response | (() => Response | Promise<Response>)>;
 
 /** Replaces fetch. Keys are "GET /api/households"; anything else gets 404. */
 export function fakeBff(answers: Answers) {
@@ -13,13 +13,10 @@ export function fakeBff(answers: Answers) {
         : new Request(new URL(String(input), "http://localhost"), init);
     const key = `${request.method} ${new URL(request.url).pathname}`;
     const answer = answers[key];
-    const response =
-      answer === undefined
-        ? new Response(null, { status: 404 })
-        : typeof answer === "function"
-          ? answer()
-          : answer.clone();
-    return Promise.resolve(response);
+    if (answer === undefined) {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
+    return Promise.resolve(typeof answer === "function" ? answer() : answer.clone());
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -61,3 +58,38 @@ export const apartment = {
   version: 0,
   role: "OWNER",
 };
+
+/** An answer the test sends when it calls release(), to see what the page shows meanwhile. */
+export function later(response: Response) {
+  let release = () => {};
+  const answer = () =>
+    new Promise<Response>((resolve) => {
+      release = () => {
+        resolve(response);
+      };
+    });
+  return {
+    answer,
+    release: () => {
+      release();
+    },
+  };
+}
+
+/** What fetch does when the server cannot be reached. */
+export function offline(): Promise<Response> {
+  return Promise.reject(new TypeError("Failed to fetch"));
+}
+
+/** The members of apartment as the server sends them; Anna is the caller. */
+export function membersWith(annaRole: string, ...others: { name: string; role: string }[]) {
+  return [
+    { userId: anna.id, name: anna.name, role: annaRole, joinedAt: "2026-12-01T09:00:00Z" },
+    ...others.map((other, index) => ({
+      userId: `u${String(index + 2)}`,
+      name: other.name,
+      role: other.role,
+      joinedAt: "2026-12-01T10:00:00Z",
+    })),
+  ];
+}

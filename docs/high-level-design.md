@@ -41,6 +41,7 @@ Users work through a web app and through an AI agent they can chat with. The age
 | Tenancy | A user can belong to many households, with one role in each | Matches how people share homes and offices |
 | Agent changes | Every change needs the user's approval | Safety and trust |
 | Agent access | The agent uses MCP tools hosted by Java, with a token for the user | Same permissions and audit as a person |
+| Business data access | Spring Data JPA with Hibernate, schema owned by Flyway | Little mapping code, and entity history with Envers |
 | Messaging | Postgres outbox with HTTP delivery, no broker | Low volume and a single consumer |
 | Identity | Keycloak, standard OIDC only | Full control now, replaceable later |
 | BFF | Spring Cloud Gateway, Server Web MVC variant | Spring Session JDBC is documented for servlet apps only, so the reactive variant would need Redis |

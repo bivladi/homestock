@@ -29,7 +29,7 @@ export function App() {
         <Routes>
           <Route element={<Layout me={state.me} />}>
             <Route path="/" element={<Home />} />
-            <Route path="/households/:id" element={<HouseholdPage />} />
+            <Route path="/households/:id" element={<HouseholdPage me={state.me} />} />
             <Route path="*" element={<p>This page does not exist.</p>} />
           </Route>
         </Routes>

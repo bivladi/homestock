@@ -40,6 +40,8 @@ tasks.withType<JavaCompile>().configureEach {
   options.errorprone.excludedPaths = ".*/build/generated/.*"
   options.errorprone.nullaway {
     treatGeneratedAsUnannotated = true
+    // Hibernate fills the fields of an entity after calling its empty constructor.
+    externalInitAnnotations.add("jakarta.persistence.Entity")
     // Only production code. Tests often leave fields empty until a framework fills them.
     if (name != JavaPlugin.COMPILE_JAVA_TASK_NAME) disable()
   }

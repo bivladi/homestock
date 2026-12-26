@@ -99,6 +99,73 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/households/{householdId}/members:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [members]
+      operationId: listMembers
+      summary: The household's members, owners first, then by name
+      responses:
+        "200":
+          description: The members
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Member" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/households/{householdId}/members/{userId}:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [members]
+      operationId: changeMemberRole
+      summary: >-
+        Give a member another role. Owners may give any role; admins may change members and
+        viewers, to member or viewer. A household keeps at least one owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberChange" }
+      responses:
+        "200":
+          description: The member with the new role
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [members]
+      operationId: removeMember
+      summary: >-
+        Remove a member. Removing yourself means leaving, which every member may do. A household
+        keeps at least one owner
+      responses:
+        "204":
+          description: The member is gone
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
 components:
   responses:
     BadRequest:
@@ -114,12 +181,16 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     NotFound:
-      description: "No such household, or the caller is not a member. Code: household-not-found"
+      description: >-
+        No such household, or the caller is not a member: household-not-found. No such member
+        in it: member-not-found
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Conflict:
-      description: "Someone else changed it first. Code: version-conflict"
+      description: >-
+        Someone else changed it first: version-conflict. The household would be left without an
+        owner: last-owner
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -139,6 +210,23 @@ components:
     Role:
       type: string
       enum: [VIEWER, MEMBER, ADMIN, OWNER]
+
+    Member:
+      type: object
+      required: [userId, name, role, joinedAt]
+      properties:
+        userId: { type: string, format: uuid }
+        name:
+          type: string
+          description: The display name. Members do not see each other's email addresses
+        role: { $ref: "#/components/schemas/Role" }
+        joinedAt: { type: string, format: date-time }
+
+    MemberChange:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
 
     HouseholdSummary:
       type: object

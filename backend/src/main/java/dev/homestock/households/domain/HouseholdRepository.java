@@ -20,4 +20,23 @@ public interface HouseholdRepository {
    * @return false when the version has changed in the meantime
    */
   boolean update(UUID householdId, long version, HouseholdDetails details);
+
+  /**
+   * Locks the household row until the transaction ends. Every membership change calls this first,
+   * so two changes to one household's members never overlap.
+   *
+   * @return false when there is no such household
+   */
+  boolean lock(UUID householdId);
+
+  /** The members, OWNERs first, then ADMINs, MEMBERs and VIEWERs, each sorted by name. */
+  List<Member> members(UUID householdId);
+
+  Optional<Role> roleOf(UUID householdId, UUID userId);
+
+  long owners(UUID householdId);
+
+  void changeRole(UUID householdId, UUID userId, Role role);
+
+  void remove(UUID householdId, UUID userId);
 }

@@ -1,6 +1,7 @@
 import { type SyntheticEvent, useId, useState } from "react";
 
 import type { Problem } from "./client";
+import { problemMessage } from "./problems";
 
 export type Details = { name: string; timezone: string; currency: string };
 type Field = keyof Details;
@@ -20,10 +21,6 @@ const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 function visibleLength(text: string): number {
   return [...characters.segment(text)].length;
 }
-
-const messages: Record<string, string> = {
-  "version-conflict": "Someone else changed this household. Reload to see the latest version.",
-};
 
 /**
  * Name, timezone and currency, for a new household and for its settings. onSubmit answers with
@@ -69,7 +66,7 @@ export function HouseholdForm({
     if (field === "name" || field === "timezone" || field === "currency") {
       setErrors({ [field]: problem.detail ?? "Check this field." });
     } else {
-      setFailure(messages[problem.code] ?? "Something went wrong. Try again later.");
+      setFailure(problemMessage(problem));
     }
   }
 

@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { HouseholdPage } from "./HouseholdPage";
-import { apartment, fakeBff, problem, sentBodies } from "./testing";
+import { anna, apartment, fakeBff, later, offline, problem, sentBodies } from "./testing";
+
+const noMembers = { [`GET /api/households/${apartment.id}/members`]: Response.json([]) };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,7 +16,7 @@ function renderPage(id: string) {
   render(
     <MemoryRouter initialEntries={[`/households/${id}`]}>
       <Routes>
-        <Route path="/households/:id" element={<HouseholdPage />} />
+        <Route path="/households/:id" element={<HouseholdPage me={anna} />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -22,6 +24,7 @@ function renderPage(id: string) {
 
 it("shows the details and the caller's own role", async () => {
   fakeBff({
+    ...noMembers,
     [`GET /api/households/${apartment.id}`]: Response.json({ ...apartment, role: "VIEWER" }),
   });
 
@@ -36,6 +39,7 @@ it("shows the details and the caller's own role", async () => {
 
 it("shows not found for 404", async () => {
   fakeBff({
+    ...noMembers,
     "GET /api/households/x": problem(
       404,
       "household-not-found",
@@ -51,7 +55,10 @@ it("shows not found for 404", async () => {
 });
 
 it.each(["VIEWER", "MEMBER"])("hides the settings from a %s", async (role) => {
-  fakeBff({ [`GET /api/households/${apartment.id}`]: Response.json({ ...apartment, role }) });
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json({ ...apartment, role }),
+  });
 
   renderPage(apartment.id);
 
@@ -63,6 +70,7 @@ it.each(["VIEWER", "MEMBER"])("hides the settings from a %s", async (role) => {
 it.each(["ADMIN", "OWNER"])("lets an %s save changes", async (role) => {
   const changed = { ...apartment, role, name: "Flat", currency: "CHF", version: 1 };
   const fetchMock = fakeBff({
+    ...noMembers,
     [`GET /api/households/${apartment.id}`]: Response.json({ ...apartment, role }),
     [`PATCH /api/households/${apartment.id}`]: Response.json(changed),
   });
@@ -84,6 +92,7 @@ it.each(["ADMIN", "OWNER"])("lets an %s save changes", async (role) => {
 
 it("asks to reload when someone else changed the household first", async () => {
   fakeBff({
+    ...noMembers,
     [`GET /api/households/${apartment.id}`]: Response.json(apartment),
     [`PATCH /api/households/${apartment.id}`]: problem(409, "version-conflict", "Conflict"),
   });
@@ -99,6 +108,7 @@ it("asks to reload when someone else changed the household first", async () => {
 
 it("shows the server's message next to the field it names", async () => {
   fakeBff({
+    ...noMembers,
     [`GET /api/households/${apartment.id}`]: Response.json(apartment),
     [`PATCH /api/households/${apartment.id}`]: problem(
       400,
@@ -117,4 +127,122 @@ it("shows the server's message next to the field it names", async () => {
     "aria-invalid",
     "true",
   );
+});
+
+const office = { ...apartment, id: "0196f000-0000-7000-8000-000000000002", name: "Office" };
+
+function renderWithLinkToOffice() {
+  render(
+    <MemoryRouter initialEntries={[`/households/${apartment.id}`]}>
+      <Link to={`/households/${office.id}`}>Office</Link>
+      <Routes>
+        <Route path="/households/:id" element={<HouseholdPage me={anna} />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+it("shows the new household when the id changes, nothing of the old one", async () => {
+  const officeAnswer = later(Response.json(office));
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${office.id}/members`]: Response.json([]),
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`PATCH /api/households/${apartment.id}`]: Response.json({ ...apartment, version: 1 }),
+    [`GET /api/households/${office.id}`]: officeAnswer.answer,
+  });
+  renderWithLinkToOffice();
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("link", { name: "Office" }));
+
+  expect(screen.getByText("Loading…")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Apartment" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Saved.")).not.toBeInTheDocument();
+  officeAnswer.release();
+  expect(await screen.findByRole("heading", { name: "Office" })).toBeInTheDocument();
+});
+
+it("ignores a late answer for the household it left", async () => {
+  const apartmentAnswer = later(Response.json(apartment));
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${office.id}/members`]: Response.json([]),
+    [`GET /api/households/${apartment.id}`]: apartmentAnswer.answer,
+    [`GET /api/households/${office.id}`]: Response.json(office),
+  });
+  renderWithLinkToOffice();
+
+  await userEvent.click(screen.getByRole("link", { name: "Office" }));
+  expect(await screen.findByRole("heading", { name: "Office" })).toBeInTheDocument();
+  apartmentAnswer.release();
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByRole("heading", { name: "Office" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Apartment" })).not.toBeInTheDocument();
+});
+
+it("says so when the role no longer allows saving", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`PATCH /api/households/${apartment.id}`]: problem(
+      403,
+      "not-allowed",
+      "Your role does not allow changing this household's details.",
+    ),
+  });
+  renderPage(apartment.id);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Your role does not allow this.");
+});
+
+it.each([
+  ["saved", Response.json({ ...apartment, name: "Flat", version: 1 })],
+  ["refused", problem(403, "not-allowed", "No.")],
+])("keeps the new household when a late save of the old one is %s", async (_, answer) => {
+  const save = later(answer);
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${office.id}/members`]: Response.json([]),
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`GET /api/households/${office.id}`]: Response.json(office),
+    [`PATCH /api/households/${apartment.id}`]: save.answer,
+  });
+  renderWithLinkToOffice();
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await userEvent.click(screen.getByRole("link", { name: "Office" }));
+  expect(await screen.findByRole("heading", { name: "Office" })).toBeInTheDocument();
+
+  save.release();
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByRole("heading", { name: "Office" })).toBeInTheDocument();
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+});
+
+it("says so when the server cannot be reached, and lets the person save again", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`PATCH /api/households/${apartment.id}`]: offline,
+  });
+  renderPage(apartment.id);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
+  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+it("does not stay at Loading when the server cannot be reached", async () => {
+  fakeBff({ [`GET /api/households/${apartment.id}`]: offline });
+
+  renderPage(apartment.id);
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
 });

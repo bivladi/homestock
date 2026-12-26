@@ -214,10 +214,11 @@ def stream_arrivals(browser: Browser, path: str, stop_after: float | None = None
     try:
         connection.request("GET", path, headers={"Cookie": browser.cookie_header()})
         response = connection.getresponse()
-        assert response.status == 200, response.read()
+        assert response.status == 200, f"{response.status} {response.read()!r}"
         assert response.getheader("Content-Type", "").startswith("text/event-stream")
         while stop_after is None or time.monotonic() - start < stop_after:
-            line = response.fp.readline()
+            # Not response.fp: that misses the last chunk and waits for the connection to close.
+            line = response.readline()
             if not line:
                 break
             if line.startswith(b"data:"):
