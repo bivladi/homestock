@@ -222,6 +222,57 @@ it("says so when the list cannot be loaded, and still lets the person invite", a
   expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
 });
 
+it.each([
+  [
+    "the email field after sending",
+    Response.json(invitation("kim@example.com", "MEMBER"), { status: 201 }),
+    "status",
+    "textbox",
+    "Email",
+  ],
+  [
+    "the email field after a refused address",
+    problem(400, "invalid-invitation", "This is not a valid email.", "email"),
+    undefined,
+    "textbox",
+    "Email",
+  ],
+  [
+    "Invite after another failure",
+    problem(409, "already-member", "x"),
+    "alert",
+    "button",
+    "Invite",
+  ],
+])("moves the focus to %s", async (_, response, message, role, name) => {
+  const answer = later(response);
+  fakeBff({ [`GET ${path}`]: Response.json([]), [`POST ${path}`]: answer.answer });
+  renderInvitations("OWNER");
+  await invite("kim@example.com");
+
+  // A browser takes focus away from a disabled control; jsdom does not.
+  screen.getByRole("button", { name: "Invite" }).blur();
+  answer.release();
+
+  await (message === undefined
+    ? screen.findByText("This is not a valid email.")
+    : screen.findByRole(message));
+  expect(screen.getByRole(role, { name })).toHaveFocus();
+});
+
+it("leaves the focus where the person moved it while sending", async () => {
+  const answer = later(Response.json(invitation("kim@example.com", "MEMBER"), { status: 201 }));
+  fakeBff({ [`GET ${path}`]: Response.json([]), [`POST ${path}`]: answer.answer });
+  renderInvitations("OWNER");
+  await invite("kim@example.com");
+
+  screen.getByRole("combobox", { name: "Role" }).focus();
+  answer.release();
+
+  expect(await screen.findByRole("status")).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Role" })).toHaveFocus();
+});
+
 it("sends once while the server has not answered", async () => {
   const answer = later(Response.json(invitation("kim@example.com", "MEMBER"), { status: 201 }));
   const fetchMock = fakeBff({

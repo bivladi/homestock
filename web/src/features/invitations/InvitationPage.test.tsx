@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Me } from "../../shared/api";
@@ -45,9 +45,11 @@ function renderPage(me: Me | null) {
   render(
     <StrictMode>
       <BrowserRouter>
+        <Link to="/">Homestock</Link>
         <Routes>
           <Route path="/invitation" element={<InvitationPage me={me} />} />
           <Route path="/households/:id" element={<p>Household page</p>} />
+          <Route path="/" element={<p>Home page</p>} />
         </Routes>
       </BrowserRouter>
     </StrictMode>,
@@ -180,6 +182,52 @@ it("accepting keeps the token of another invitation, opened meanwhile", async ()
 
   expect(await screen.findByText("Household page")).toBeInTheDocument();
   expect(storedToken()).toBe("other");
+});
+
+it("a late answer does not take the person away from another page", async () => {
+  const answer = later(Response.json({ householdId: apartment.id }));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+  await userEvent.click(screen.getByRole("link", { name: "Homestock" }));
+  answer.release();
+
+  // The answer has arrived once the used token is gone.
+  await vi.waitFor(() => {
+    expect(storedToken()).toBeNull();
+  });
+  expect(screen.getByText("Home page")).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/");
+});
+
+it("gives the focus back to Accept after a failure", async () => {
+  const answer = later(problem(500, "unexpected", "x"));
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  const accept = await screen.findByRole("button", { name: "Accept" });
+  await userEvent.click(accept);
+
+  // A browser takes focus away from a disabled control; jsdom does not.
+  accept.blur();
+  answer.release();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(accept).toHaveFocus();
+});
+
+it("moves the focus to the heading when accepting shows that it is not valid", async () => {
+  const answer = later(notValid());
+  fakeBff({ [PREVIEW]: Response.json(preview), [ACCEPT]: answer.answer });
+  renderPage(kim);
+  const accept = await screen.findByRole("button", { name: "Accept" });
+  await userEvent.click(accept);
+
+  accept.blur();
+  answer.release();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Invitation" })).toHaveFocus();
 });
 
 it("asks for the link when there is no token", () => {

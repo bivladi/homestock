@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { type Me, signInUrl } from "../../shared/api";
@@ -15,6 +15,7 @@ function takeToken(): string | null {
 /** Where the link of an invitation leads. Without a signed-in user, it asks to sign in first. */
 export function InvitationPage({ me }: { me: Me | null }) {
   const [token, setToken] = useState(takeToken);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // Another link opened in this tab only changes the part after #, without loading the page.
   useEffect(() => {
@@ -29,7 +30,9 @@ export function InvitationPage({ me }: { me: Me | null }) {
 
   return (
     <section className="card">
-      <h1>Invitation</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        Invitation
+      </h1>
       {token === null && <p>Open the link from your invitation email again.</p>}
       {token !== null && me === null && (
         <>
@@ -40,7 +43,9 @@ export function InvitationPage({ me }: { me: Me | null }) {
           <a href={signInUrl("/invitation")}>Sign in</a>
         </>
       )}
-      {token !== null && me !== null && <Offer key={token} token={token} me={me} />}
+      {token !== null && me !== null && (
+        <Offer key={token} token={token} me={me} heading={heading} />
+      )}
     </section>
   );
 }
@@ -49,11 +54,22 @@ function forgetIfNotValid(token: string, problem: Problem) {
   if (problem.code === "invitation-not-valid") forgetToken(token);
 }
 
-function Offer({ token, me }: { token: string; me: Me }) {
+function Offer({
+  token,
+  me,
+  heading,
+}: {
+  token: string;
+  me: Me;
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const navigate = useNavigate();
   const [preview, setPreview] = useState<InvitationPreview>();
   const [problem, setProblem] = useState<Problem>();
   const [accepting, setAccepting] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const shown = useRef(false);
+  const restoreFocus = useRef(false);
   const notValid = problem?.code === "invitation-not-valid";
 
   useEffect(() => {
@@ -72,10 +88,25 @@ function Offer({ token, me }: { token: string; me: Me }) {
     };
   }, [token]);
 
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (accepting || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    // Only when the focus was lost: the person may have moved on meanwhile.
+    if (document.activeElement === document.body) (button.current ?? heading.current)?.focus();
+  }, [accepting, heading]);
+
   async function accept() {
     setProblem(undefined);
     setAccepting(true);
     const answer = await acceptInvitation(token);
+    restoreFocus.current = !answer.ok;
     setAccepting(false);
     if (!answer.ok) {
       forgetIfNotValid(token, answer.problem);
@@ -83,7 +114,8 @@ function Offer({ token, me }: { token: string; me: Me }) {
       return;
     }
     forgetToken(token);
-    void navigate(`/households/${answer.data.householdId}`);
+    // The person may have gone to another page before the answer came.
+    if (shown.current) void navigate(`/households/${answer.data.householdId}`);
   }
 
   return (
@@ -95,7 +127,7 @@ function Offer({ token, me }: { token: string; me: Me }) {
             {`${preview.invitedBy} invited you to "${preview.householdName}" as ${preview.role}`}
           </p>
           {me.email?.toLowerCase() === preview.email ? (
-            <button type="button" disabled={accepting} onClick={() => void accept()}>
+            <button ref={button} type="button" disabled={accepting} onClick={() => void accept()}>
               Accept
             </button>
           ) : (

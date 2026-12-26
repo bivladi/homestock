@@ -135,6 +135,17 @@ function InviteForm({
   const [failure, setFailure] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
   const [sending, setSending] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // What gets the focus after the next render, when the button is back.
+  const focusNext = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (sending) return;
+    const next = focusNext.current;
+    focusNext.current = null;
+    if (document.activeElement === document.body) next?.focus();
+  }, [sending]);
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
@@ -148,6 +159,8 @@ function InviteForm({
     }
     setSending(true);
     const answer = await sendInvitation(household.id, email.trim(), role);
+    const fieldNext = answer.ok || answer.problem.field === "email";
+    focusNext.current = fieldNext ? emailField.current : button.current;
     setSending(false);
     if (answer.ok) {
       setEmail("");
@@ -164,6 +177,7 @@ function InviteForm({
     <form className="form" onSubmit={(event) => void submit(event)} noValidate>
       <label htmlFor={`${id}-email`}>Email</label>
       <input
+        ref={emailField}
         id={`${id}-email`}
         type="email"
         autoComplete="off"
@@ -193,7 +207,7 @@ function InviteForm({
       </select>
       {failure !== undefined && <p role="alert">{failure}</p>}
       {sentTo !== undefined && <p role="status">Invited {sentTo}.</p>}
-      <button type="submit" disabled={sending}>
+      <button ref={button} type="submit" disabled={sending}>
         Invite
       </button>
     </form>
