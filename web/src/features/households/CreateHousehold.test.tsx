@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CreateHousehold } from "./CreateHousehold";
-import { apartment, fakeBff, problem, sentBodies } from "./testing";
+import { apartment, fakeBff, problem, sentBodies } from "../../testing/testing";
 
 afterEach(() => {
   vi.unstubAllGlobals();

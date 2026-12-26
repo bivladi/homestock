@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 
-import { getMe, type Me, signInUrl } from "./api";
-import { Home } from "./Home";
-import { HouseholdPage } from "./HouseholdPage";
+import { getMe, type Me, signInUrl } from "../shared/api";
+import { Home } from "../features/households/Home";
+import { HouseholdPage } from "../features/households/HouseholdPage";
 import { Layout } from "./Layout";
 
 type State =

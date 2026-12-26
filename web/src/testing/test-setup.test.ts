@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { getHousehold } from "./households";
+import { getHousehold } from "../features/households/householdCalls";
 import { fakeBff } from "./testing";
 
 afterEach(() => {

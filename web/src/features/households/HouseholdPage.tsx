@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import type { Me } from "./api";
+import type { Me } from "../../shared/api";
 import { HouseholdForm } from "./HouseholdForm";
 import {
   getHousehold,
   type Household,
   type HouseholdChanges,
-  mayChangeDetails,
   updateHousehold,
-} from "./households";
-import { Members } from "./Members";
+} from "./householdCalls";
+import { Members } from "../members/Members";
+import { mayChangeDetails } from "../../shared/permissions";
 
 type Loaded =
   | { kind: "notFound" }

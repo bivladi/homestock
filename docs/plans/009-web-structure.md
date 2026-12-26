@@ -17,8 +17,8 @@ web/src
 ├── main.tsx              stays: index.html names it
 ├── app                   App, Layout, styles.css
 ├── features
-│   ├── households        Home, CreateHousehold, HouseholdForm, HouseholdPage, households.ts
-│   ├── members           Members, members.ts
+│   ├── households        Home, CreateHousehold, HouseholdForm, HouseholdPage, householdCalls.ts
+│   ├── members           Members, memberCalls.ts
 │   └── invitations       added in step 5b
 ├── shared                client.ts, result.ts, api.ts, permissions.ts, problems.ts
 ├── testing               testing.ts, test-setup.ts
@@ -43,6 +43,7 @@ web/src
 - All 58 web tests still run and pass.
 - Relative imports, no path aliases and no `index.ts` files that only re-export.
 - Folders inside a feature are not nested.
+- The file with a feature's API calls ends in `Calls.ts`, such as `memberCalls.ts`. `members.ts` next to `Members.tsx` breaks on macOS, where file names ignore case.
 - Every task ends green and is one commit. No `Co-Authored-By` line. A commit that changes a skill says what prompted it.
 
 ## Review Focus
@@ -58,19 +59,19 @@ web/src
 
 **Files:**
 - Move to `web/src/app/`: `App.tsx`, `Layout.tsx`, `styles.css`
-- Move to `web/src/features/households/`: `Home.tsx`, `CreateHousehold.tsx`, `HouseholdForm.tsx`, `HouseholdPage.tsx`, `households.ts`
+- Move to `web/src/features/households/`: `Home.tsx`, `CreateHousehold.tsx`, `HouseholdForm.tsx`, `HouseholdPage.tsx`, `households.ts` (as `householdCalls.ts`)
 - Move to `web/src/features/members/`: `Members.tsx`
 - Move to `web/src/shared/`: `client.ts`, `api.ts`, `problems.ts`
 - Move to `web/src/testing/`: `testing.ts`, `test-setup.ts`
 - Move each `*.test.ts` and `*.test.tsx` with its file
-- Create, with code cut from `households.ts`: `web/src/features/members/members.ts`, `web/src/shared/result.ts`, `web/src/shared/permissions.ts`
+- Create, with code cut from `households.ts`: `web/src/features/members/memberCalls.ts`, `web/src/shared/result.ts`, `web/src/shared/permissions.ts`
 - Modify: `web/eslint.config.js`, `web/vite.config.ts` (`setupFiles: ["./src/testing/test-setup.ts"]`), `web/src/main.tsx`
 
 **Interfaces** (all signatures as today):
 - `shared/result.ts`: `type Result<T>`, `send<T>(request): Promise<Result<T>>`; the helper `result` stays private.
 - `shared/permissions.ts`: `type Role`, `mayChangeDetails(role)`, `mayManage(actor, target)`, `assignableRoles(actor)`. It is shared because households, members and, in step 5b, invitations need it. It mirrors `Permissions` in the backend.
-- `features/members/members.ts`: `type Member`, `listMembers`, `changeMemberRole`, `removeMember`.
-- `features/households/households.ts` keeps `type Household`, `HouseholdSummary`, `NewHousehold`, `HouseholdChanges`, `listHouseholds`, `createHousehold`, `getHousehold`, `updateHousehold`. It does not re-export what moved.
+- `features/members/memberCalls.ts`: `type Member`, `listMembers`, `changeMemberRole`, `removeMember`.
+- `features/households/householdCalls.ts` keeps `type Household`, `HouseholdSummary`, `NewHousehold`, `HouseholdChanges`, `listHouseholds`, `createHousehold`, `getHousehold`, `updateHousehold`. It does not re-export what moved.
 
 - [ ] **Step 1: Write the lint rules first.** Add to `web/eslint.config.js`, after the existing block:
 
@@ -122,7 +123,7 @@ refuseImports(
 - [ ] **Step 3: Note the size of the built CSS** before the move: `pnpm --dir web build`, the `.css` line.
 - [ ] **Step 4: Move the files,** split `households.ts` as above and correct the imports.
 - [ ] **Step 5:** `just lint-web test-web`. Expected: PASS, with 58 tests, `test-setup.test.ts` among them. Then `pnpm --dir web build`. Expected: the CSS has the size from step 3.
-- [ ] **Step 6: Prove Review Focus 4.** Add one wrong import at a time, run `pnpm --dir web exec eslint src`, see the matching message, and remove it: `shared/problems.ts` imports `../features/members/members`; `features/members/Members.tsx` imports `../households/households`, then `../../features/households/households`; `features/households/Home.tsx` imports `../../app/Layout`.
+- [ ] **Step 6: Prove Review Focus 4.** Add one wrong import at a time, run `pnpm --dir web exec eslint src`, see the matching message, and remove it: `shared/problems.ts` imports `../features/members/memberCalls`; `features/members/Members.tsx` imports `../households/householdCalls`, then `../../features/households/householdCalls`; `features/households/Home.tsx` imports `../../app/Layout`.
 - [ ] **Step 7:** `just test-e2e`. Expected: PASS. Commit `refactor(web): sort the app into features`.
 
 ## Task 2: Write it down
@@ -131,8 +132,8 @@ refuseImports(
 - Modify: `web/AGENTS.md`, `.claude/skills/add-endpoint/SKILL.md`, `docs/plans/007-step-5b-invitations.md`
 
 - [ ] **Step 1: `web/AGENTS.md`:** a section "Structure" with the folder tree, the import table and that lint enforces both. Also: a component, its API calls and its tests live together; something moves to `shared` only when a second feature needs it; production code never imports `testing`, which no rule checks. Correct the paths `src/client.ts`, `src/households.ts`, `src/styles.css` and `src/testing.ts`.
-- [ ] **Step 2: The skill:** calls go in the feature's module, such as `web/src/features/members/members.ts`; role checks in `web/src/shared/permissions.ts`; correct the paths of `client.ts`, `testing.ts` and `problems.ts`.
-- [ ] **Step 3: Task 6 of the 5b plan:** `Invitations.tsx`, `InvitationPage.tsx` and `invitationToken.ts` go to `web/src/features/invitations/`, and its calls to a new `invitations.ts` there instead of `households.ts`. `HouseholdPage.tsx`, `App.tsx` and `styles.css` get their new paths.
+- [ ] **Step 2: The skill:** calls go in the feature's module, such as `web/src/features/members/memberCalls.ts`; role checks in `web/src/shared/permissions.ts`; correct the paths of `client.ts`, `testing.ts` and `problems.ts`.
+- [ ] **Step 3: Task 6 of the 5b plan:** `Invitations.tsx`, `InvitationPage.tsx` and `invitationToken.ts` go to `web/src/features/invitations/`, and its calls to a new `invitationCalls.ts` there instead of `households.ts`. `HouseholdPage.tsx`, `App.tsx` and `styles.css` get their new paths.
 - [ ] **Step 4:** search for old paths: `git grep -nE "src/(client|api|households|problems|testing|test-setup)\.ts|src/(App|Home|Layout|Members|HouseholdPage|HouseholdForm|CreateHousehold)\.tsx|src/styles\.css" -- . ':!docs/plans/00[1-6]*' ':!docs/plans/009*'`. Expected: only `tests/test_changed_projects.py`, which uses a path as an example. Run `just lint` and `just test-fast-tooling`. Expected: PASS. Commit `docs: describe the web structure`, with the skill change in its own commit.
 
 Then: independent review of the whole branch, one fix pass, `prepare-pr`.

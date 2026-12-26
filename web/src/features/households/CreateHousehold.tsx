@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 
 import { browserTimezone, HouseholdForm } from "./HouseholdForm";
-import { createHousehold } from "./households";
+import { createHousehold } from "./householdCalls";
 
 export function CreateHousehold({ heading = "New household" }: { heading?: string }) {
   const navigate = useNavigate();

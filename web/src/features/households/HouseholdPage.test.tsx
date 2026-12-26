@@ -4,7 +4,15 @@ import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { HouseholdPage } from "./HouseholdPage";
-import { anna, apartment, fakeBff, later, offline, problem, sentBodies } from "./testing";
+import {
+  anna,
+  apartment,
+  fakeBff,
+  later,
+  offline,
+  problem,
+  sentBodies,
+} from "../../testing/testing";
 
 const noMembers = { [`GET /api/households/${apartment.id}/members`]: Response.json([]) };
 

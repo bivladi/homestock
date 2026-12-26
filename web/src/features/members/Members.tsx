@@ -1,18 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
-import type { Me } from "./api";
-import {
-  assignableRoles,
-  changeMemberRole,
-  type Household,
-  listMembers,
-  type Member,
-  mayManage,
-  removeMember,
-  type Role,
-} from "./households";
-import { problemMessage } from "./problems";
+import type { components } from "../../generated/api";
+import type { Me } from "../../shared/api";
+import { assignableRoles, mayManage, type Role } from "../../shared/permissions";
+import { problemMessage } from "../../shared/problems";
+import { changeMemberRole, listMembers, type Member, removeMember } from "./memberCalls";
+
+type Household = components["schemas"]["Household"];
 
 type Asking = { kind: "remove"; member: Member } | { kind: "leave" } | undefined;
 

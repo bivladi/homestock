@@ -1,7 +1,7 @@
 // Sign-in state and sign-out. Calls to the API go through the client in client.ts.
 
 import { anonymousClient, browser, csrfToken } from "./client";
-import type { components } from "./generated/api";
+import type { components } from "../generated/api";
 
 export { browser, signInUrl } from "./client";
 

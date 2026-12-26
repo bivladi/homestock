@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { Home } from "./Home";
-import { fakeBff } from "./testing";
+import { fakeBff } from "../../testing/testing";
 
 afterEach(() => {
   vi.unstubAllGlobals();

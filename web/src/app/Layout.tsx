@@ -1,6 +1,6 @@
 import { Link, Outlet } from "react-router";
 
-import { type Me, signOut } from "./api";
+import { type Me, signOut } from "../shared/api";
 
 /** The header on every page for a signed-in user. */
 export function Layout({ me }: { me: Me }) {
