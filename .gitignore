@@ -10,6 +10,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Traces of failed end-to-end tests
+e2e/.output/
+
 # Web
 node_modules/
 dist/

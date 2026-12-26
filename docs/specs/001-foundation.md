@@ -277,7 +277,8 @@ GitHub does not apply the CodeQL rule to the pull requests Dependabot opens.
 | Tokens, real Keycloak | Accepted on the right service; refused for wrong audience, wrong calling client, expired, or the raw login token |
 | Hooks | A planted fake secret and a badly formatted file cannot be committed; a failing unit test stops a push; a migration on `main` cannot be edited, while a new one can |
 | Web unit | Forms, controls hidden by role, expired session |
-| End to end (Playwright) | The gate scenario, reading the email from Mailpit; a VIEWER and a non-member are refused; sign-out; streaming check |
+| End to end, HTTP (pytest) | API through the BFF, sign-in, tokens, streaming check, invitation email read from Mailpit |
+| End to end, browser (Playwright) | The gate scenario; a VIEWER and a non-member are refused; sign-out; closing the tab ends a stream |
 
 Permission, token and domain tests are written before the code they cover.
 
