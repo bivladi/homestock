@@ -14,7 +14,10 @@ import {
   sentBodies,
 } from "../../testing/testing";
 
-const noMembers = { [`GET /api/households/${apartment.id}/members`]: Response.json([]) };
+const noMembers = {
+  [`GET /api/households/${apartment.id}/members`]: Response.json([]),
+  [`GET /api/households/${apartment.id}/invitations`]: Response.json([]),
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -73,6 +76,17 @@ it.each(["VIEWER", "MEMBER"])("hides the settings from a %s", async (role) => {
   expect(await screen.findByRole("heading", { name: "Apartment" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Settings" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+});
+
+it("shows an owner the invitations", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+  });
+
+  renderPage(apartment.id);
+
+  expect(await screen.findByRole("heading", { name: "Pending invitations" })).toBeInTheDocument();
 });
 
 it.each(["ADMIN", "OWNER"])("lets an %s save changes", async (role) => {

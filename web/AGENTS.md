@@ -10,20 +10,21 @@ src
 ├── app                   App with the routes, Layout, styles.css
 ├── features
 │   ├── households        the list, the form and the page of a household
-│   └── members           the members section of that page
+│   ├── members           the members section of that page
+│   └── invitations       the invitations section of that page, and the page of a link
 ├── shared                what several features need: the client, results, permissions, problems
 ├── testing               the fake BFF and the test setup
 └── generated             from the contract, not committed
 ```
 
-| Folder                | May import, besides itself and libraries                            |
-| --------------------- | ------------------------------------------------------------------- |
-| `app`                 | `features`, `shared`                                                |
-| `features/households` | `features/members`, `features/invitations` (from step 5b), `shared` |
-| any other feature     | `shared`                                                            |
-| `shared`              | `generated`                                                         |
-| test files            | also `testing`                                                      |
-| `testing`             | anything                                                            |
+| Folder                | May import, besides itself and libraries             |
+| --------------------- | ---------------------------------------------------- |
+| `app`                 | `features`, `shared`                                 |
+| `features/households` | `features/members`, `features/invitations`, `shared` |
+| any other feature     | `shared`                                             |
+| `shared`              | `generated`                                          |
+| test files            | also `testing`                                       |
+| `testing`             | anything                                             |
 
 Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a file in another place, a folder inside a feature, JavaScript files, and imports that `shared` or a feature may not use. There it also refuses `import()`, which it cannot check: load pages on demand in `app`. No rule checks that production code never imports `testing`.
 
@@ -42,6 +43,8 @@ Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a
 - Controls a user's role does not allow are hidden. The server still checks every action, so hiding is a convenience, not security.
 - A problem the user can fix is shown in words next to its field (`Problem.field`); anything else shows "Something went wrong. Try again later."
 - Plain CSS in `src/app/styles.css`, one column, usable from 360 px wide.
+
+- The token of an invitation link is a secret: only `invitationToken.ts` reads it from the address and stores it, and it goes to the server in a request body, never in an address.
 
 ## Tests
 
