@@ -82,10 +82,12 @@ def test_instructions_name_what_exists() -> None:
                 base = ROOT if first in folders else file.parent if first == "src" else None
                 if base is None:
                     continue
-                path = base / code
-                # Generated folders appear with the first build.
-                ignored = git(ROOT, "check-ignore", "-q", str(path), check=False).returncode == 0
-                missing = [] if path.exists() or ignored else [code]
+                # Generated folders appear with the first build. Until then, git knows them as
+                # folders only by the slash at the end, which a Path would drop.
+                ignored = (
+                    git(ROOT, "check-ignore", "-q", f"{base}/{code}", check=False).returncode == 0
+                )
+                missing = [] if (base / code).exists() or ignored else [code]
             else:
                 continue
             checked += 1
