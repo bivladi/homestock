@@ -2,19 +2,47 @@
 
 The React app. It talks only to the BFF, which holds the tokens. To add or change an API operation, use the `add-endpoint` skill.
 
+## Structure
+
+```text
+src
+├── main.tsx              starts the app
+├── app                   App with the routes, Layout, styles.css
+├── features
+│   ├── households        the list, the form and the page of a household
+│   └── members           the members section of that page
+├── shared                what several features need: the client, results, permissions, problems
+├── testing               the fake BFF and the test setup
+└── generated             from the contract, not committed
+```
+
+| Folder                | May import, besides itself and libraries                            |
+| --------------------- | ------------------------------------------------------------------- |
+| `app`                 | `features`, `shared`                                                |
+| `features/households` | `features/members`, `features/invitations` (from step 5b), `shared` |
+| any other feature     | `shared`                                                            |
+| `shared`              | `generated`                                                         |
+| test files            | also `testing`                                                      |
+
+Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a file in another place, a folder inside a feature, and imports that `shared` or a feature may not use. No rule checks that production code never imports `testing`.
+
+- A component, its API calls and its tests live together in their feature. Something moves to `shared` only when a second feature needs it.
+- The file with a feature's API calls ends in `Calls.ts`, such as `memberCalls.ts`. Two files in a folder never differ only in upper and lower case: next to `Members.tsx`, macOS would load `members.ts` for `./Members`.
+- Imports are relative. No `index.ts` files that only re-export.
+
 ## API calls
 
 - Types come from `contracts/openapi.yaml`: `pnpm generate` writes `src/generated/api.ts`, and build, lint, typecheck and test run it first. Never edit or commit `src/generated/`.
-- Every call goes through `client` in `src/client.ts`, which adds the CSRF header to changes and sends the user to sign in on 401. Only `getMe` uses `anonymousClient`, because there a 401 means "signed out".
-- Calls live in the feature's module, such as `src/households.ts`, one function per operation, returning `Result<T>`: the data, or the server's `Problem`. Components never call `client` themselves.
+- Every call goes through `client` in `src/shared/client.ts`, which adds the CSRF header to changes and sends the user to sign in on 401. Only `getMe` uses `anonymousClient`, because there a 401 means "signed out".
+- Calls live in the feature's `*Calls.ts`, such as `src/features/households/householdCalls.ts`, one function per operation, returning `Result<T>`: the data, or the server's `Problem`. Components never call `client` themselves.
 
 ## UI
 
 - Controls a user's role does not allow are hidden. The server still checks every action, so hiding is a convenience, not security.
 - A problem the user can fix is shown in words next to its field (`Problem.field`); anything else shows "Something went wrong. Try again later."
-- Plain CSS in `src/styles.css`, one column, usable from 360 px wide.
+- Plain CSS in `src/app/styles.css`, one column, usable from 360 px wide.
 
 ## Tests
 
-- Component tests first, with `fakeBff` from `src/testing.ts`, which answers by method and path.
+- Component tests first, with `fakeBff` from `src/testing/testing.ts`, which answers by method and path.
 - Find elements by role and visible name, as a person or a screen reader would.

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Branch `phase-0/step-5b-invitations`, from `main` after 5a and the backend structure ([008-backend-structure.md](008-backend-structure.md)) were merged. Packages and names follow `backend/AGENTS.md`.
+- Branch `phase-0/step-5b-invitations`, from `main` after 5a, the backend structure ([008-backend-structure.md](008-backend-structure.md)) and the web structure ([009-web-structure.md](009-web-structure.md)) were merged. Packages, folders and names follow `backend/AGENTS.md` and `web/AGENTS.md`.
 - Only OWNER and ADMIN see, send and revoke invitations. ADMIN invites as MEMBER or VIEWER only; OWNER as any role. Revoking needs the same right as sending for that role (`Permissions.mayAssign` from 5a).
 - Link valid for 7 days from sending, works once. The invited email address must match the account that accepts; email addresses are compared without regard to upper and lower case.
 - Cases, exactly as spec 2.4: different address → refused with a message to sign in with the invited one; expired, revoked, used or unknown → one common message "This invitation is no longer valid"; address of a member → refused when sending; address with a pending invitation → the new one replaces the old; inviter lost the right → invitation stays valid; more than 20 pending in a household → refused when sending; email server down → invitation saved, email retried.
@@ -104,8 +104,8 @@ The first operations that do not start from a household the caller belongs to: t
 ## Task 6: Invitations in the browser
 
 **Files:**
-- Create: `web/src/Invitations.tsx`, `web/src/InvitationPage.tsx`, `web/src/invitationToken.ts`, tests next to each
-- Modify: `web/src/households.ts`, `web/src/HouseholdPage.tsx`, `web/src/App.tsx`, `web/src/styles.css`, `web/index.html` (`<meta name="referrer" content="no-referrer">`)
+- Create in `web/src/features/invitations/`: `Invitations.tsx`, `InvitationPage.tsx`, `invitationToken.ts`, tests next to each, and `invitationCalls.ts` with the API calls
+- Modify: `web/src/features/households/HouseholdPage.tsx`, `web/src/shared/problems.ts`, `web/src/app/App.tsx`, `web/src/app/styles.css`, `web/AGENTS.md` (the folder tree), `web/index.html` (`<meta name="referrer" content="no-referrer">`)
 
 **Interfaces:**
 - Consumes: the operations from Tasks 2 and 5; `problemMessage` from 5a, extended with `invalid-invitation`, `already-member` ("This person is already a member."), `too-many-invitations` ("This household has 20 pending invitations. Revoke one first."), `invitation-not-valid`, `wrong-account`.
