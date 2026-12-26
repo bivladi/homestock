@@ -9,7 +9,7 @@ import dev.homestock.contract.Role;
 import dev.homestock.households.application.port.in.ManageHouseholds;
 import dev.homestock.households.domain.model.HouseholdChange;
 import dev.homestock.households.domain.model.HouseholdDetails;
-import dev.homestock.identity.CurrentUserService;
+import dev.homestock.identity.application.port.in.CurrentUser;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -20,9 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class HouseholdsController implements HouseholdsApi {
   private final ManageHouseholds households;
-  private final CurrentUserService currentUser;
+  private final CurrentUser currentUser;
 
-  HouseholdsController(ManageHouseholds households, CurrentUserService currentUser) {
+  HouseholdsController(ManageHouseholds households, CurrentUser currentUser) {
     this.households = households;
     this.currentUser = currentUser;
   }
@@ -58,7 +58,7 @@ class HouseholdsController implements HouseholdsApi {
   }
 
   private UUID userId() {
-    return currentUser.currentUserId();
+    return currentUser.id();
   }
 
   static Household household(dev.homestock.households.domain.model.Household h) {

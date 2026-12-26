@@ -16,6 +16,10 @@ dependencies {
   runtimeOnly(libs.flyway.postgresql)
   runtimeOnly(libs.postgresql)
 
+  // Only for @NamedInterface, which ArchitectureTest reads. The app does not need it to run.
+  compileOnly(platform(libs.spring.modulith.bom))
+  compileOnly(libs.spring.modulith.api)
+
   // Signed tokens and a key server for tests, shared by both test suites.
   testFixturesImplementation(platform(libs.spring.boot.bom))
   testFixturesImplementation(libs.spring.boot.starter.security.oauth2.resource.server)

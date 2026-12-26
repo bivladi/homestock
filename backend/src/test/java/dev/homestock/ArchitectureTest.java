@@ -50,7 +50,7 @@ class ArchitectureTest {
   void everyClassHasAPlace() {
     classes()
         .that()
-        .resideInAPackage("dev.homestock.households..")
+        .resideInAnyPackage("dev.homestock.households..", "dev.homestock.identity..")
         .should()
         .resideInAnyPackage(
             "dev.homestock.*.adapter.in.*",
@@ -124,7 +124,9 @@ class ArchitectureTest {
             "dev.homestock.*.application.port..",
             "dev.homestock.*.domain..",
             "java..",
-            "org.jspecify..")
+            "org.jspecify..",
+            // @NamedInterface, on the port packages that other modules may use.
+            "org.springframework.modulith")
         .check(app);
   }
 
@@ -142,6 +144,18 @@ class ArchitectureTest {
             "org.hibernate..",
             "org.springframework.data..",
             "org.springframework.web..")
+        .check(app);
+  }
+
+  /** Who is calling comes through an output port, so services can be tested without Spring. */
+  @Test
+  void applicationReadsNoSecurityContext() {
+    noClasses()
+        .that()
+        .resideInAPackage("dev.homestock.*.application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("org.springframework.security..")
         .check(app);
   }
 
@@ -175,7 +189,7 @@ class ArchitectureTest {
   void persistenceAdaptersNeedATransaction() {
     classes()
         .that()
-        .resideInAPackage("dev.homestock.households.adapter.out.persistence")
+        .resideInAPackage("dev.homestock.*.adapter.out.persistence")
         .should()
         .haveSimpleNameEndingWith("PersistenceAdapter")
         .andShould()
@@ -190,9 +204,7 @@ class ArchitectureTest {
         .check(app);
     noMethods()
         .that()
-        .areDeclaredInClassesThat(
-            resideInAPackage("dev.homestock.households..")
-                .and(not(resideInAPackage("dev.homestock.*.application.service"))))
+        .areDeclaredInClassesThat(not(resideInAPackage("dev.homestock.*.application.service")))
         .should()
         .beAnnotatedWith(Transactional.class)
         .check(app);
