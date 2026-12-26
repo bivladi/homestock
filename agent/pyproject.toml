@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Homestock AI service"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "fastapi==0.168.1",
+    "fastapi==0.168.3",
     "httpx2==2.18.1",
     "pyjwt[crypto]==2.15.1",
     "uvicorn==0.58.0",
@@ -12,9 +12,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pytest==9.2.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
 ]
 
 [build-system]
