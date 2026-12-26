@@ -1,7 +1,7 @@
 package dev.homestock.identity;
 
-import dev.homestock.identity.domain.AppUser;
-import dev.homestock.identity.domain.AppUserRepository;
+import dev.homestock.identity.application.port.out.AppUserRepository;
+import dev.homestock.identity.domain.model.AppUser;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.security.core.context.SecurityContextHolder;
