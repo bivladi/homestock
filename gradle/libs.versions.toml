@@ -1,7 +1,7 @@
 [versions]
 java = "25"
-spring-boot = "4.2.0"
-spring-cloud = "2026.0.0"
+spring-boot = "4.2.1"
+spring-cloud = "2026.0.1"
 errorprone = "2.54.0"
 errorprone-plugin = "5.2.0"
 nullaway = "0.14.4"
