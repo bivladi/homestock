@@ -45,7 +45,7 @@ def test_viewer_sees_no_controls(
     for button in ["Save", "Invite", re.compile("^Remove")]:
         expect(ben.get_by_role("button", name=button)).to_have_count(0)
     # Hiding is a convenience. The server refuses the change anyway.
-    status = ben.evaluate(
+    refused = ben.evaluate(
         """async ([path, version]) => {
           const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1];
           const answer = await fetch(path, {
@@ -53,11 +53,11 @@ def test_viewer_sees_no_controls(
             headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
             body: JSON.stringify({ version, name: "Changed" }),
           });
-          return answer.status;
+          return [answer.status, (await answer.json()).code];
         }""",
         [f"/api/households/{household['id']}", household["version"]],
     )
-    assert status == 403
+    assert refused == [403, "not-allowed"]
 
 
 def test_non_member_sees_not_found(new_person: NewPerson, household: dict[str, Any]) -> None:
@@ -97,13 +97,19 @@ def test_closing_the_tab_ends_the_stream(new_person: NewPerson, stack: Stack) ->
     anna.evaluate(
         """async () => {
           const answer = await fetch("/api/agent/stream-check?count=60");
+          if (!answer.ok) throw new Error(`The stream answered ${answer.status}`);
           const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
           let text = "";
-          while (!text.includes("id: 2")) text += (await reader.read()).value;
+          while (!text.includes("id: 2")) {
+            const { done, value } = await reader.read();
+            if (done) throw new Error("The stream ended early");
+            text += value;
+          }
           // Something still reads when the tab closes, as a page that shows an answer does.
           window.reading = (async () => { while (!(await reader.read()).done); })();
         }"""
     )
+    assert "stream-check cancelled" not in stack.logs("agent", since=started - 1)
     anna.close()
     closed = time.time()
 

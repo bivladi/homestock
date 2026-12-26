@@ -213,7 +213,9 @@ it("gives the focus back to Accept after a failure", async () => {
   answer.release();
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
-  expect(accept).toHaveFocus();
+  await vi.waitFor(() => {
+    expect(accept).toHaveFocus();
+  });
 });
 
 it("moves the focus to the heading when accepting shows that it is not valid", async () => {
@@ -227,7 +229,9 @@ it("moves the focus to the heading when accepting shows that it is not valid", a
   answer.release();
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Invitation" })).toHaveFocus();
+  await vi.waitFor(() => {
+    expect(screen.getByRole("heading", { name: "Invitation" })).toHaveFocus();
+  });
 });
 
 it("asks for the link when there is no token", () => {

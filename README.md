@@ -53,7 +53,7 @@ There are two demo users, `anna@example.com` and `ben@example.com`, both with th
 4. Open the link in a private window, so that Anna stays signed in, and sign in as Ben.
 5. Accept. Ben is now a member, and Anna sees him after reloading her page.
 
-To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too.
+To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 5 minutes.
 
 ### Stop it
 

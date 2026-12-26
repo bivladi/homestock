@@ -140,7 +140,9 @@ it("revoking removes it", async () => {
   });
   expect(row("ben@example.com")).toBeInTheDocument();
   // The button is gone, so the focus goes where the list starts.
-  expect(screen.getByRole("heading", { name: "Pending invitations" })).toHaveFocus();
+  await vi.waitFor(() => {
+    expect(screen.getByRole("heading", { name: "Pending invitations" })).toHaveFocus();
+  });
 });
 
 it("shows an admin no Revoke for an invitation as admin or owner", async () => {
@@ -257,7 +259,10 @@ it.each([
   await (message === undefined
     ? screen.findByText("This is not a valid email.")
     : screen.findByRole(message));
-  expect(screen.getByRole(role, { name })).toHaveFocus();
+  // The focus moves just after the message appears.
+  await vi.waitFor(() => {
+    expect(screen.getByRole(role, { name })).toHaveFocus();
+  });
 });
 
 it("leaves the focus where the person moved it while sending", async () => {
