@@ -56,7 +56,6 @@ No test checks the names (except `PersistenceAdapter`), the visibility, that a s
 - Hibernate only checks the schema (`ddl-auto: validate`). A new column needs a migration and a field.
 - Schema changes are new Flyway migrations in `src/main/resources/db/migration`. A migration on `main` is never edited.
 - Logs carry ids and field names, never names, emails or tokens.
-
 - Work that may fail outside the database, such as an email, follows an event ([ADR 3](../docs/adr/0003-outbox-without-a-broker.md)): the service publishes it in its transaction, and an `@Async @TransactionalEventListener` in `adapter.in.event` calls an input port. Spring Modulith keeps the event until that call succeeds. The event holds ids only, because it is stored as text. Its class name and the listener's are stored too: renaming one loses the events that still wait.
 - An error of a mail server can repeat the address and the text of the email. Never log it or keep it as a cause.
 

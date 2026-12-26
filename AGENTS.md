@@ -10,9 +10,11 @@ Homestock tracks household consumables across several places and has an AI agent
 | `backend/` | Java app that owns all business data and rules |
 | `agent/` | Python service that owns everything AI |
 | `web/` | React app |
+| `contracts/` | The API between `web/` and `backend/`. Both generate their types from it |
 | `deploy/` | Local stack: Postgres, Keycloak, Mailpit, Traefik, and its tests |
-| `build-logic/` | Build rules shared by the Java projects |
-| `scripts/`, `.githooks/`, `.claude/`, `tests/` | Repository tooling and its tests |
+| `e2e/` | Tests of the whole application, over HTTP and in a real browser |
+| `build-logic/`, `gradle/` | Build rules and library versions shared by the Java projects |
+| `scripts/`, `.githooks/`, `.claude/`, `.github/`, `tests/` | Repository tooling and its tests |
 | `docs/specs/`, `docs/plans/`, `docs/adr/` | What we build, how, and why |
 
 `bff/` and `backend/` form one Gradle build in the root folder.
@@ -30,7 +32,7 @@ Homestock tracks household consumables across several places and has an AI agent
 | `just test` | All tests. Docker must be running |
 | `just format` | Format everything |
 
-Add `-java`, `-agent`, `-web`, `-tooling` or `-stack` to `lint`, `test-fast`, `test` or `format` to run one part, for example `just lint-web`.
+Add `-java`, `-agent`, `-web`, `-tooling`, `-stack` or `-e2e` to `lint`, `test-fast`, `test` or `format` to run one part, for example `just lint-web`.
 
 The local stack reads the realm file and `init.sh` in `deploy/compose/` only on its first start. After changing one, `just infra-reset` is needed. It deletes all local data, so ask the user first.
 
