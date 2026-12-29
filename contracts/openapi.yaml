@@ -303,7 +303,9 @@ paths:
     patch:
       tags: [items]
       operationId: changeItem
-      summary: Change any of name, unit, minimum and places. Everyone except a VIEWER
+      summary: >-
+        Change any of name, unit, minimum, places, amount and the mark "running low". To use
+        something, add a change instead. Everyone except a VIEWER
       requestBody:
         required: true
         content:
@@ -544,7 +546,7 @@ components:
     Item:
       type: object
       description: Something the household keeps, such as "Toilet paper"
-      required: [id, name, minimum, low, placeIds, version]
+      required: [id, name, minimum, low, runningLow, placeIds, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -558,14 +560,19 @@ components:
         minimum: { type: integer, format: int32 }
         low:
           type: boolean
-          description: Whether the amount is below the minimum
+          description: Whether the amount is below the minimum, or the item is marked as running low
+        runningLow:
+          type: boolean
+          description: Whether somebody marked it as low, whatever its amount
         placeIds:
           type: array
           items: { type: string, format: uuid }
         version:
           type: integer
           format: int64
-          description: Send it back with a change. It goes up by one with every change
+          description: >-
+            Send it back with a change. It goes up by one with every change, except one of only
+            the amount
 
     NewItem:
       type: object
@@ -615,6 +622,19 @@ components:
           type: array
           description: All places of the item from now on
           items: { type: string, format: uuid }
+        amount:
+          type: integer
+          format: int32
+          description: >-
+            How many there really are, 0 to 9999. Starts counting an item that is not counted
+        counted:
+          type: boolean
+          description: >-
+            false stops counting, and is not sent together with an amount. true needs an amount
+            unless the item is counted already
+        runningLow:
+          type: boolean
+          description: Marks the item as low, or takes the mark away
 
     Place:
       type: object

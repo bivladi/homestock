@@ -1,6 +1,7 @@
 package dev.homestock.inventory.adapter.out.persistence.entity;
 
 import dev.homestock.inventory.domain.enums.ChangeKind;
+import dev.homestock.inventory.domain.model.Effect;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -27,6 +28,8 @@ public class ItemChangeEntity {
   private UUID userId;
   private @Nullable Integer amountDifference;
   private @Nullable Integer amountAfter;
+  private @Nullable Boolean counting;
+  private @Nullable Boolean runningLow;
   private @Nullable UUID idempotencyKey;
 
   protected ItemChangeEntity() {}
@@ -42,6 +45,12 @@ public class ItemChangeEntity {
     amountDifference = difference;
     amountAfter = after;
     return this;
+  }
+
+  public ItemChangeEntity withEffect(Effect effect, @Nullable Integer after) {
+    counting = effect.counting();
+    runningLow = effect.runningLow();
+    return withAmount(effect.difference(), after);
   }
 
   public ItemChangeEntity withKey(UUID key) {

@@ -1,10 +1,12 @@
 package dev.homestock.inventory.adapter.out.persistence.repository;
 
 import dev.homestock.inventory.adapter.out.persistence.entity.ItemEntity;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
@@ -18,6 +20,9 @@ public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
   List<ItemEntity> listOf(UUID householdId);
 
   Optional<ItemEntity> findByHouseholdIdAndIdAndRemovedAtIsNull(UUID householdId, UUID id);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  Optional<ItemEntity> findLockedByHouseholdIdAndIdAndRemovedAtIsNull(UUID householdId, UUID id);
 
   /** The database changes the case on both sides, so it agrees with the unique index. */
   @Query(

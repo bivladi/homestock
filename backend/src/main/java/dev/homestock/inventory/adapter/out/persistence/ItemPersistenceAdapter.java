@@ -4,12 +4,10 @@ import dev.homestock.inventory.adapter.out.persistence.entity.ItemEntity;
 import dev.homestock.inventory.adapter.out.persistence.repository.ItemJpaRepository;
 import dev.homestock.inventory.application.port.out.ItemStore;
 import dev.homestock.inventory.domain.model.Item;
-import dev.homestock.inventory.domain.model.ItemDetails;
 import dev.homestock.inventory.domain.model.NewItem;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +35,13 @@ class ItemPersistenceAdapter implements ItemStore {
   }
 
   @Override
+  public Optional<Item> lock(UUID householdId, UUID itemId) {
+    return items
+        .findLockedByHouseholdIdAndIdAndRemovedAtIsNull(householdId, itemId)
+        .map(ItemEntity::item);
+  }
+
+  @Override
   public Optional<UUID> findByName(UUID householdId, String name) {
     return items.findIdByName(householdId, name);
   }
@@ -52,12 +57,12 @@ class ItemPersistenceAdapter implements ItemStore {
   }
 
   @Override
-  public Item change(UUID itemId, ItemDetails details, Set<UUID> placeIds) {
-    var item = items.findById(itemId).orElseThrow();
-    item.change(details, placeIds);
+  public Item save(Item item) {
+    var entity = items.findById(item.id()).orElseThrow();
+    entity.change(item);
     // Written now, so that the answer has the new version.
     items.flush();
-    return item.item();
+    return entity.item();
   }
 
   @Override
