@@ -101,6 +101,8 @@ class PlacesApiIntegrationTest extends InventoryTest {
 
     assertProblem(add(member, " BATHROOM "), HttpStatus.CONFLICT, "name-taken");
     assertProblem(rename(member, kitchen, 0, "bathroom"), HttpStatus.CONFLICT, "name-taken");
+    add(member, "Top shelf");
+    assertProblem(add(member, "Top \u00a0 shelf"), HttpStatus.CONFLICT, "name-taken");
     // Another household has its own names.
     var other = newHousehold(member);
     assertThat(api.add(path(other, "/places"), member, json("{'name': 'Bathroom'}")).status())

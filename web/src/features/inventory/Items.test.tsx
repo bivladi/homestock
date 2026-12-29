@@ -73,6 +73,12 @@ it("finds items by a part of the name, by place and by being low", async () => {
   await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), " milk");
   expect(await names()).toEqual(["Oat Milk"]);
 
+  // Found however the spaces were typed.
+  await userEvent.type(screen.getByRole("searchbox"), "  ");
+  await userEvent.clear(screen.getByRole("searchbox"));
+  await userEvent.type(screen.getByRole("searchbox"), "oat  milk");
+  expect(await names()).toEqual(["Oat Milk"]);
+
   await userEvent.clear(screen.getByRole("searchbox"));
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Place" }), "Kitchen");
   expect(await names()).toEqual(["Dish soap", "Oat Milk"]);

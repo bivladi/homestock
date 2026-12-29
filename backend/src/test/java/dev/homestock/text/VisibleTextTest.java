@@ -12,6 +12,18 @@ class VisibleTextTest {
   }
 
   @Test
+  void writesWhatLooksTheSameInOneWay() {
+    assertThat(VisibleText.tidy(" Cafe\u0301 \u00a0 au\u200b lait "))
+        .isEqualTo("Caf\u00e9 au lait");
+    // These are made of parts that nobody sees, and need them.
+    for (var name : new String[] {"👨‍👩‍👧 pack", "❤️ tea", "می‌خواهم"}) {
+      assertThat(VisibleText.tidy(name)).isEqualTo(name);
+    }
+    // Not a space: the caller refuses it.
+    assertThat(VisibleText.tidy("a\nb")).isEqualTo("a\nb");
+  }
+
+  @Test
   void countsCharactersAsPeopleDo() {
     assertThat(VisibleText.length("")).isZero();
     assertThat(VisibleText.length("👨‍👩‍👧❤️")).isEqualTo(2);

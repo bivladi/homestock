@@ -1,4 +1,4 @@
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -18,6 +18,8 @@ import {
   problem,
   sentBodies,
 } from "../../testing/testing";
+import { newQueryClient } from "../../shared/queries";
+import { loaded } from "./inventoryCalls";
 import { ItemPage } from "./ItemPage";
 
 const path = `/api/households/${apartment.id}`;
@@ -150,4 +152,39 @@ it("shows a viewer the item without any control", async () => {
   expect(await screen.findByText("Bathroom")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("keeps a place that only an old list of places does not know", async () => {
+  const attic = "p3";
+  const fetchMock = fakeBff({
+    [`GET ${path}/places`]: offline,
+    [`GET ${item}`]: Response.json({ ...paper, placeIds: [bathroom.id, attic] }),
+    [`PATCH ${item}`]: offline,
+  });
+  const client = newQueryClient();
+  client.setQueryData(loaded.places(apartment.id), [bathroom, kitchen]);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/items/${paper.id}`]}>
+        <Routes>
+          <Route
+            path="/items/:itemId"
+            element={<ItemPage household={{ ...apartment, role: "MEMBER" }} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), " soft");
+  await save();
+  await screen.findByText(/The server could not be reached.*what was saved/);
+  await userEvent.click(screen.getByRole("checkbox", { name: "Kitchen" }));
+  await save();
+
+  await waitFor(async () => {
+    expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
+      { version: 0, name: "Toilet paper soft" },
+      { version: 0, name: "Toilet paper soft", placeIds: [bathroom.id, attic, kitchen.id] },
+    ]);
+  });
 });

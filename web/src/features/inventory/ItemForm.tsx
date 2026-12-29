@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type SyntheticEvent, useId, useState } from "react";
+import { type SyntheticEvent, useId, useRef, useState } from "react";
 
 import type { Problem } from "../../shared/client";
 import { problemMessage } from "../../shared/problems";
@@ -56,14 +56,28 @@ export function ItemForm({
   });
   const [counted, setCounted] = useState(true);
   const [chosen, setChosen] = useState(initial.placeIds);
+  // The same as chosen, but up to date while the form waits for an answer.
+  const chosenNow = useRef(initial.placeIds);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string>();
   const [sending, setSending] = useState(false);
 
-  // A place that somebody removed meanwhile has no checkbox anymore, so it must not be sent.
-  const placeIds = chosen.filter(
-    (placeId) => places.data === undefined || places.data.some((place) => place.id === placeId),
-  );
+  function choose(placeId: string, wanted: boolean) {
+    const others = chosenNow.current.filter((one) => one !== placeId);
+    chosenNow.current = wanted ? [...others, placeId] : others;
+    setChosen(chosenNow.current);
+  }
+
+  /**
+   * A place that somebody removed meanwhile has no checkbox anymore, so it must not be sent. A list
+   * from before this form opened proves nothing: it may not know a place that is new.
+   */
+  function withoutRemoved(placeIds: string[]): string[] {
+    const { data, error, isFetchedAfterMount } = places;
+    // A failed request counts as fetched too, and leaves the old list.
+    if (data === undefined || error !== null || !isFetchedAfterMount) return placeIds;
+    return placeIds.filter((placeId) => data.some((place) => place.id === placeId));
+  }
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
@@ -80,7 +94,7 @@ export function ItemForm({
     if (minimum === undefined || Object.keys(wrong).length > 0) return;
 
     setSending(true);
-    let allPlaceIds = placeIds;
+    let added: string[] = [];
     if (newPlace.name.trim() !== "") {
       // Typed but not added yet: the person expects it to be saved with the item.
       const place = await newPlace.add();
@@ -88,15 +102,17 @@ export function ItemForm({
         setSending(false);
         return;
       }
-      allPlaceIds = [...placeIds, place.id];
-      setChosen(allPlaceIds);
+      choose(place.id, true);
+      added = [place.id];
     }
+    // The list may not have the added place yet.
+    const known = withoutRemoved(chosenNow.current).filter((one) => !added.includes(one));
     const problem = await onSubmit({
       name: texts.name.trim(),
       ...(askAmount && amount !== undefined ? { amount } : {}),
       unit: texts.unit.trim(),
       minimum,
-      placeIds: allPlaceIds,
+      placeIds: [...known, ...added],
     });
     setSending(false);
     if (problem === undefined) return;
@@ -112,7 +128,7 @@ export function ItemForm({
 
   async function addNewPlace() {
     const place = await newPlace.add();
-    if (place !== undefined) setChosen((all) => [...all, place.id]);
+    if (place !== undefined) choose(place.id, true);
   }
 
   function textField(field: TextField, label: string, numeric = false) {
@@ -164,13 +180,9 @@ export function ItemForm({
           <label className="choice" key={place.id}>
             <input
               type="checkbox"
-              checked={placeIds.includes(place.id)}
+              checked={chosen.includes(place.id)}
               onChange={(event) => {
-                setChosen(
-                  event.target.checked
-                    ? [...placeIds, place.id]
-                    : placeIds.filter((placeId) => placeId !== place.id),
-                );
+                choose(place.id, event.target.checked);
               }}
             />
             {place.name}

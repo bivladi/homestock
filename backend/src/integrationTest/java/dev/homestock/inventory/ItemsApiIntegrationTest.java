@@ -131,6 +131,20 @@ class ItemsApiIntegrationTest extends InventoryTest {
         "name-taken");
   }
 
+  /** They look the same on the screen, and pasted text often has them. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Caf\u00e9  au lait",
+        "Caf\u00e9\u00a0au lait",
+        "Caf\u00e9 au\u200b lait",
+        "Cafe\u0301 au lait"
+      })
+  void aNameThatLooksTheSameIsTaken(String name) {
+    add(member, "{'name': 'Caf\u00e9 au lait'}");
+    assertProblem(add(member, "{'name': '" + name + "'}"), HttpStatus.CONFLICT, "name-taken");
+  }
+
   @Test
   void changesTheCaseOfItsOwnName() {
     var item = idOf(add(member, "{'name': 'milk'}"));

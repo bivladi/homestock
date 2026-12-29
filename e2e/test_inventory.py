@@ -97,7 +97,12 @@ def fill_with_items(stack: Stack, household: dict[str, Any]) -> None:
     insert = f"""
       insert into core.item (household_id, name, unit, amount, minimum)
       select '{household["id"]}', rpad(n || '-', 80, 'x'), rpad('', 20, 'y'), 9999, 2
-      from generate_series(1, 1000) n"""
+      from generate_series(1, 1000) n;
+      insert into core.place (household_id, name, idempotency_key)
+      values ('{household["id"]}', rpad('', 80, 'z'), uuidv7());
+      insert into core.item_place (item_id, place_id)
+      select i.id, p.id from core.item i join core.place p using (household_id)
+      where household_id = '{household["id"]}' and i.name like '777-%'"""
     stack.compose(
         *["exec", "--no-TTY", "postgres", "psql", "--username=postgres", "--dbname=homestock"],
         *["--set=ON_ERROR_STOP=1", f"--command={insert}"],
@@ -110,8 +115,9 @@ def assert_fits(page: Page) -> None:
 
 
 def test_a_full_household_on_a_phone(
-    new_person: NewPerson, household: dict[str, Any], stack: Stack
+    new_person: NewPerson, household: dict[str, Any], stack: Stack, mailbox: Mailbox
 ) -> None:
+    join_as_ben(household, mailbox, "VIEWER")
     fill_with_items(stack, household)
     anna = opened(new_person, "anna@example.com", household)
     items = anna.get_by_role("main").get_by_role("listitem")
@@ -124,3 +130,11 @@ def test_a_full_household_on_a_phone(
     items.get_by_role("link").click()
     expect(anna.get_by_role("textbox", name="Name", exact=True)).to_be_visible()
     assert_fits(anna)
+    anna.get_by_role("button", name="Remove item").click()
+    expect(anna.get_by_role("group", name="Remove 777-")).to_be_visible()
+    assert_fits(anna)
+
+    ben = opened(new_person, "ben@example.com", household)
+    ben.goto(anna.url)
+    expect(ben.get_by_role("definition").filter(has_text="zzz")).to_be_visible()
+    assert_fits(ben)

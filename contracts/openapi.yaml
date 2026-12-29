@@ -237,7 +237,6 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  # The token is in the body, because addresses end up in logs.
   /api/households/{householdId}/items:
     parameters:
       - { $ref: "#/components/parameters/HouseholdId" }
@@ -414,6 +413,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # The token is in the body, because addresses end up in logs.
   /api/invitations/preview:
     post:
       tags: [invitations]
@@ -575,7 +575,7 @@ components:
           type: string
           description: >-
             1 to 80 characters as people see them, on one line, after spaces at both ends are
-            removed. Unique in the household; upper and lower case mean the same
+            removed and spaces in a row became one. Unique in the household; upper and lower case mean the same
         unit:
           type: string
           description: Up to 20 characters on one line
@@ -640,7 +640,7 @@ components:
           type: string
           description: >-
             1 to 80 characters as people see them, on one line, after spaces at both ends are
-            removed. Unique in the household; upper and lower case mean the same
+            removed and spaces in a row became one. Unique in the household; upper and lower case mean the same
 
     PlaceChanges:
       type: object

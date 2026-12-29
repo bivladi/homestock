@@ -121,7 +121,9 @@ h2 {
 }
 
 .details dd {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .back {
@@ -212,7 +214,9 @@ button {
 }
 
 .confirm p {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .choice {

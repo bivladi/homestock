@@ -27,16 +27,29 @@ export function useNewPlace(householdId: string) {
   const keys = useAddKey();
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
-  const adding = useRef(false);
+  const running = useRef<{ wanted: string; result: Promise<Place | undefined> }>(undefined);
 
-  /** Answers with the place, or nothing when it was refused or there is nothing to add. */
-  async function add(): Promise<Place | undefined> {
+  /**
+   * Answers with the place, or nothing when it was refused or there is nothing to add. While the
+   * same name is being added, waits for that answer.
+   */
+  function add(): Promise<Place | undefined> {
     const wanted = name.trim();
-    if (wanted === "" || adding.current) return undefined;
-    adding.current = true;
+    if (wanted === "") return Promise.resolve(undefined);
+    if (running.current?.wanted === wanted) return running.current.result;
+    const mine = {
+      wanted,
+      result: send(wanted).finally(() => {
+        if (running.current === mine) running.current = undefined;
+      }),
+    };
+    running.current = mine;
+    return mine.result;
+  }
+
+  async function send(wanted: string): Promise<Place | undefined> {
     setError(undefined);
     const answer = await addPlace(householdId, keys.keyFor(wanted), wanted);
-    adding.current = false;
     if (!answer.ok) {
       setError(
         placeProblem(
@@ -48,7 +61,8 @@ export function useNewPlace(householdId: string) {
       return undefined;
     }
     keys.forget();
-    setName("");
+    // What the person typed meanwhile stays.
+    setName((now) => (now.trim() === wanted ? "" : now));
     // Shown at once. A list that was asked for before the place existed must not replace it.
     const queryKey = loaded.places(householdId);
     await queryClient.cancelQueries({ queryKey });

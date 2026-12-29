@@ -8,6 +8,11 @@ import { amountText } from "./amountText";
 import { type Household, listItems, loaded } from "./inventoryCalls";
 import { usePlaces } from "./usePlaces";
 
+/** As the server compares names: case, spaces in a row and the way "é" is stored do not matter. */
+function comparable(text: string): string {
+  return text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 /** The tab "Items": all of them, with search and filters. */
 export function Items({ household }: { household: Household }) {
   const id = useId();
@@ -23,10 +28,10 @@ export function Items({ household }: { household: Household }) {
   const placeNames = new Map(places.data?.map((place) => [place.id, place.name]));
   // A place that somebody removed no longer filters.
   const place = placeNames.has(placeId) ? placeId : "";
-  const wanted = search.trim().toLowerCase();
+  const wanted = comparable(search);
   const found = items.data?.filter(
     (item) =>
-      item.name.toLowerCase().includes(wanted) &&
+      comparable(item.name).includes(wanted) &&
       (place === "" || item.placeIds.includes(place)) &&
       (!lowOnly || item.low),
   );

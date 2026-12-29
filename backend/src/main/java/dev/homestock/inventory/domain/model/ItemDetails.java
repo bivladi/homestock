@@ -6,8 +6,8 @@ import dev.homestock.text.VisibleText;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What people decide about an item, checked against spec 2.1. Name and unit have no spaces at
- * either end.
+ * What people decide about an item, checked against spec 2.1. The name is tidy ({@link
+ * VisibleText#tidy}), and the unit has no spaces at either end.
  *
  * @param unit the word after the amount, such as "rolls". Null without one
  * @param minimum the item is low when there is less of it
@@ -18,7 +18,7 @@ public record ItemDetails(String name, @Nullable String unit, int minimum) {
   private static final int MAX_NUMBER = 9999;
 
   public ItemDetails {
-    name = VisibleText.strip(name);
+    name = VisibleText.tidy(name);
     var problem = Names.problem(name);
     if (problem != null) {
       throw new InvalidItemException("name", problem);

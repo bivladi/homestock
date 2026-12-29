@@ -96,7 +96,7 @@ function EditItem({ household, item }: { household: Household; item: Item }) {
     const answer = await removeItem(household.id, item.id);
     setRemoving(false);
     if (answer.ok) {
-      backToItems();
+      void backToItems();
     } else {
       setFailure(problemMessage(answer.problem));
     }
@@ -117,7 +117,7 @@ function EditItem({ household, item }: { household: Household; item: Item }) {
           if (!sameIds(values.placeIds, seen.placeIds)) changes.placeIds = values.placeIds;
           const answer = await changeItem(household.id, seen.id, changes);
           if (!answer.ok) return answer.problem;
-          backToItems();
+          void backToItems();
           return undefined;
         }}
       />

@@ -12,12 +12,14 @@ import {
   fakeBff,
   inTurn,
   kitchen,
+  later,
   offline,
   paper,
   problem,
   sentBodies,
   sentHeaders,
 } from "../../testing/testing";
+import { Items } from "./Items";
 import { NewItemPage } from "./NewItemPage";
 
 const path = `/api/households/${apartment.id}`;
@@ -26,6 +28,10 @@ const post = `POST ${path}/items`;
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+function apartmentOf(role: Role) {
+  return { ...apartment, role };
+}
 
 function renderPage(answers: Answers, role: Role = "MEMBER") {
   const fetchMock = fakeBff({
@@ -36,7 +42,7 @@ function renderPage(answers: Answers, role: Role = "MEMBER") {
     <Queries>
       <MemoryRouter initialEntries={["/new"]}>
         <Routes>
-          <Route path="/new" element={<NewItemPage household={{ ...apartment, role }} />} />
+          <Route path="/new" element={<NewItemPage household={apartmentOf(role)} />} />
           <Route path={`/households/${apartment.id}/items`} element={<p>The list</p>} />
         </Routes>
       </MemoryRouter>
@@ -221,4 +227,51 @@ it("shows a viewer no form", () => {
   renderPage({}, "VIEWER");
   expect(screen.getByText("Your role does not allow this.")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+});
+
+it("shows the new item in the list when the person went there before the answer came", async () => {
+  const adding = later(created());
+  fakeBff({
+    [`GET ${path}/places`]: Response.json([]),
+    [`GET ${path}/items`]: inTurn(Response.json([]), Response.json([paper])),
+    [post]: adding.answer,
+  });
+  render(
+    <Queries>
+      <MemoryRouter initialEntries={["/new"]}>
+        <Routes>
+          <Route path="/new" element={<NewItemPage household={apartmentOf("MEMBER")} />} />
+          <Route
+            path={`/households/${apartment.id}/items`}
+            element={<Items household={apartmentOf("MEMBER")} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </Queries>,
+  );
+  await userEvent.type(field("Name"), "Toilet paper");
+  await userEvent.type(field("Amount"), "8");
+  await save();
+  await userEvent.click(screen.getByRole("link", { name: "Items" }));
+  expect(await screen.findByText("No items yet.")).toBeInTheDocument();
+
+  adding.release();
+
+  expect(await screen.findByRole("link", { name: "Toilet paper" })).toBeInTheDocument();
+});
+
+it("waits for a place that is still being added, then saves the item with it", async () => {
+  const attic = { id: "p3", name: "Attic", itemCount: 0, version: 0 };
+  const adding = later(Response.json(attic, { status: 201 }));
+  const fetchMock = renderPage({ [`POST ${path}/places`]: adding.answer, [post]: created() });
+  await screen.findByRole("checkbox", { name: "Bathroom" });
+  await userEvent.type(field("Name"), "Lamp");
+  await userEvent.type(field("Amount"), "1");
+  await userEvent.type(field("New place"), "Attic{Enter}");
+  await save();
+  adding.release();
+
+  expect(await screen.findByText("The list")).toBeInTheDocument();
+  expect(await sentBodies(fetchMock, `POST ${path}/places`)).toHaveLength(1);
+  expect(await sentBodies(fetchMock, post)).toMatchObject([{ placeIds: [attic.id] }]);
 });

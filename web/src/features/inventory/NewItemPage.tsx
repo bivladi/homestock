@@ -31,7 +31,7 @@ export function NewItemPage({ household }: { household: Household }) {
             const item: NewItem = { ...values, ...(unit === "" ? {} : { unit }) };
             const answer = await addItem(household.id, keys.keyFor(item), item);
             if (answer.ok) {
-              backToItems();
+              void backToItems();
               return undefined;
             }
             const problem = answer.problem;
