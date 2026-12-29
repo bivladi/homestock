@@ -5,19 +5,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.homestock.TestApi;
 import dev.homestock.TestApi.Answer;
+import dev.homestock.households.application.port.in.HouseholdAccess;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Spec 2.3, 2.5 and 3.4: using items, undoing changes, and the activity of a household. */
 class ChangesApiIntegrationTest extends InventoryTest {
+  @Autowired TransactionTemplate transaction;
+  @Autowired HouseholdAccess access;
+
   @Test
   void aViewerSeesTheActivityAndChangesNothing() {
     var item = newItem("{'name': 'Milk', 'amount': 8}");
@@ -136,6 +144,23 @@ class ChangesApiIntegrationTest extends InventoryTest {
     var both = TestApi.atOnce(() -> use(member, item), () -> use(admin, item));
     assertThat(both).extracting(Answer::status).containsOnly(HttpStatus.CREATED);
     assertThat(amountOf(item)).isEqualTo(6);
+  }
+
+  /**
+   * A change refers to its household, so storing it needs a lock that goes together with the one
+   * that a rename holds. Otherwise both would wait for each other.
+   */
+  @Test
+  void aTapDoesNotWaitForSomebodyWhoChangesTheHousehold() {
+    var item = newItem("{'name': 'Milk', 'amount': 8}");
+    var user = api.userId(admin);
+    transaction.executeWithoutResult(t -> {
+      access.requireMayChangeItems(user, household);
+      assertThat(CompletableFuture.supplyAsync(() -> use(member, item)))
+          .succeedsWithin(Duration.ofSeconds(10))
+          .extracting(Answer::status)
+          .isEqualTo(HttpStatus.CREATED);
+    });
   }
 
   @Test

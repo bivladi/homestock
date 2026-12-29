@@ -245,3 +245,80 @@ it.each([
   expect(sentHeaders(fetchMock, post, "Idempotency-Key")).toHaveLength(1);
   expect(within(screen.getByRole("status")).queryByText(/Used/)).not.toBeInTheDocument();
 });
+
+it("counts a lost second tap once when it is repeated", async () => {
+  const slow = later(used(7));
+  const fetchMock = renderItems({
+    [`GET ${path}/items`]: inTurn(list(8), offline),
+    [post]: inTurn(() => slow.answer(), offline, used(6)),
+  });
+  const minus = await button();
+  await userEvent.click(minus);
+  await userEvent.click(minus);
+  slow.release();
+  await screen.findByText(/Check your connection and try again/);
+  expect(row()).toHaveTextContent("7 rolls");
+  await userEvent.click(minus);
+  await waitFor(() => {
+    expect(sentHeaders(fetchMock, post, "Idempotency-Key")).toHaveLength(3);
+  });
+  const [first, lost, repeated] = sentHeaders(fetchMock, post, "Idempotency-Key");
+  expect(lost).not.toBe(first);
+  expect(repeated).toBe(lost);
+});
+
+it("counts a new tap when the amount is back where it was", async () => {
+  const fetchMock = renderItems({
+    // The lost tap arrived. Then somebody took it back.
+    [`GET ${path}/items`]: inTurn(list(8), list(7), list(8)),
+    [post]: inTurn(offline, used(7)),
+  });
+  await userEvent.click(await button());
+  await waitFor(() => {
+    expect(row()).toHaveTextContent("7 rolls");
+  });
+  comeBackToTheTab();
+  await waitFor(() => {
+    expect(row()).toHaveTextContent("8 rolls");
+  });
+  await userEvent.click(await button());
+  await waitFor(() => {
+    expect(sentHeaders(fetchMock, post, "Idempotency-Key")).toHaveLength(2);
+  });
+  const [lost, next] = sentHeaders(fetchMock, post, "Idempotency-Key");
+  expect(next).not.toBe(lost);
+});
+
+it("counts a tap on another item behind one that is refused, and says which was refused", async () => {
+  const refusal = later(problem(409, "none-left", "Refused"));
+  const fetchMock = renderItems({ [post]: inTurn(() => refusal.answer(), used(7)) });
+  await userEvent.click(await screen.findByRole("button", { name: "Use one Dish soap" }));
+  await userEvent.click(await button());
+  refusal.release();
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveTextContent("Used 1 Toilet paper, 7 left.");
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Dish soap: Nothing is left to use.");
+  expect(await sentBodies(fetchMock, post)).toHaveLength(2);
+
+  // The next tap starts afresh.
+  await userEvent.click(await button());
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+it("undoes once for two quick taps", async () => {
+  const undoing = later(Response.json(undonePaper, { status: 201 }));
+  const fetchMock = renderItems({
+    [post]: inTurn(used(7), () => undoing.answer(), problem(409, "already-undone", "Undone")),
+  });
+  await userEvent.click(await button());
+  await userEvent.dblClick(await screen.findByRole("button", { name: "Undo" }));
+  undoing.release();
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveTextContent("Undone.");
+  });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(await sentBodies(fetchMock, post)).toHaveLength(2);
+});

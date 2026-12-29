@@ -283,3 +283,28 @@ it("leads to the form", async () => {
     `/households/${apartment.id}/items/${paper.id}/edit`,
   );
 });
+
+it("counts a new tap on this page after the amount was corrected back", async () => {
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(
+      Response.json(paper),
+      Response.json({ ...paper, amount: 7 }),
+      Response.json(paper),
+    ),
+    [`PATCH ${item}`]: Response.json(paper),
+    [`POST ${path}/changes`]: inTurn(offline, Response.json(usedPaper, { status: 201 })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Use one Toilet paper" }));
+  await screen.findByText("7 rolls");
+  await userEvent.click(screen.getByRole("button", { name: "Correct" }));
+  await userEvent.clear(screen.getByRole("textbox", { name: "Amount" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "Amount" }), "8");
+  await save();
+  await screen.findByText("8 rolls");
+  await userEvent.click(screen.getByRole("button", { name: "Use one Toilet paper" }));
+  await waitFor(() => {
+    expect(sentHeaders(fetchMock, `POST ${path}/changes`, "Idempotency-Key")).toHaveLength(2);
+  });
+  const [lost, next] = sentHeaders(fetchMock, `POST ${path}/changes`, "Idempotency-Key");
+  expect(next).not.toBe(lost);
+});

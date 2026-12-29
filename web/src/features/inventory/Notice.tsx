@@ -27,8 +27,8 @@ export function Notice({
   const undo = notice?.undo;
   return (
     <div ref={box} tabIndex={-1} className={notice === undefined ? undefined : "notice"}>
-      <span role="status">{notice?.failed === false && notice.text}</span>
-      {notice?.failed === true && <span role="alert">{notice.text}</span>}
+      <span role="status">{notice?.done}</span>
+      {notice?.failure !== undefined && <span role="alert">{notice.failure}</span>}
       {undo !== undefined && onUndo !== undefined && (
         <button
           type="button"
