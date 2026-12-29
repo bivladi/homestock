@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useParams } from "react-router";
 
 import type { Me } from "../../shared/api";
+import { ItemPage } from "../inventory/ItemPage";
 import { Items } from "../inventory/Items";
+import { NewItemPage } from "../inventory/NewItemPage";
+import { Places } from "../inventory/Places";
 import { getHousehold, type Household } from "./householdCalls";
 import { HouseholdSettings } from "./HouseholdSettings";
 
@@ -57,7 +60,13 @@ export function HouseholdPage({ me }: { me: Me }) {
           <Routes>
             {/* "To buy" comes first once it exists. Links lead here, so they will not change. */}
             <Route index element={<Navigate to={`/households/${id}/items`} replace />} />
-            <Route path="items" element={<Items />} />
+            <Route path="items" element={<Items key={id} household={state.household} />} />
+            <Route
+              path="items/new"
+              element={<NewItemPage key={id} household={state.household} />}
+            />
+            <Route path="items/:itemId" element={<ItemPage household={state.household} />} />
+            <Route path="places" element={<Places key={id} household={state.household} />} />
             <Route
               path="settings"
               element={

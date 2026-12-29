@@ -10,6 +10,13 @@ const messages: Record<string, string> = {
   // The request may have arrived even though the answer did not.
   unreachable:
     "The server could not be reached. Check your connection, then reload the page to see what was saved.",
+  // For requests with a key: sending them again is safe.
+  "unreachable-try-again": "The server could not be reached. Check your connection and try again.",
+  "name-taken": "This name is already in use.",
+  "item-not-found": "This item no longer exists.",
+  "place-not-found": "This place no longer exists.",
+  "too-many-items": "A household can have 1000 items. Remove one first.",
+  "too-many-places": "A household can have 50 places. Remove one first.",
   "invalid-invitation": "Check the email address.",
   "already-member": "This person is already a member.",
   "too-many-invitations": "This household has 20 pending invitations. Revoke one first.",
