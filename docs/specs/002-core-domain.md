@@ -38,7 +38,7 @@ It would be a failure if keeping the app right became a chore. When in doubt, a 
 - It has a minimum from 0 to 9999, preset to 2: with one left, there is still time to buy.
 - An item can be **not counted**, such as olive oil. It then has no amount, and its minimum is kept but not used.
 - An item is **low** when its amount is below its minimum, or when somebody marked it "running low". A minimum of 0 means "never remind me".
-- Removing an item takes it off every list, after a confirmation. Its line under "To buy" or "On its way" goes too, which the confirmation says. Its past activity stays, and its name can be used again.
+- Removing an item takes it off every list, after a confirmation. Its entry under "To buy" or "On its way" goes too, which the confirmation says. Its past activity stays, and its name can be used again.
 - A household can have 1000 items.
 
 ### 2.2 Places
@@ -75,22 +75,22 @@ On its way                                    [Everything arrived]
 ```
 
 - Low items appear by themselves, and disappear when they are no longer low.
-- People can add an item that is not low, or a line of free text (1 to 80 characters) for something the household does not track. A line can be removed with `[x]`, unless its item is low.
-- **Ordered** moves a line to "On its way", for everyone. It stays there even if the item is no longer low.
-- **Arrived** and **Bought** raise the amount and finish the line.
+- People can add an item that is not low, or an entry of free text (1 to 80 characters) for something the household does not track. An entry can be removed with `[x]`, unless its item is low.
+- **Ordered** moves an entry to "On its way", for everyone. It stays there even if the item is no longer low.
+- **Arrived** and **Bought** raise the amount and finish the entry.
 - For counted items the app asks how many when ordering or buying, and suggests what is missing up to the minimum, but at least 1. "Arrived" suggests the number that was ordered. Both can be changed. When fewer arrive, the order is finished anyway, and the item appears again if it is still low.
 - **Everything arrived** takes every order as it was ordered. If one fails, it stays on its way and the others still count.
-- **Put back** is for an order that will not come. The line returns to "To buy", and can be removed there if the item is not low.
-- A list can have 200 lines added by people.
+- **Put back** is for an order that will not come. The entry returns to "To buy", and can be removed there if the item is not low.
+- A list can have 200 entries added by people.
 - An item is on the list once: either "To buy" or "On its way".
-- If two people tap "Ordered" for the same line, the second is told who ordered it already.
+- If two people tap "Ordered" for the same entry, the second is told who ordered it already.
 - An item that arrives and is still low appears under "To buy" again.
-- Undoing "Arrived" puts the order back on its way. Undoing "Bought" brings back a line that a person had added. If the item has a new line by then, only the amount changes.
-- Lines of free text do not become items and do not appear in the activity.
+- Undoing "Arrived" puts the order back on its way. Undoing "Bought" brings back an entry that a person had added. If the item has a new entry by then, only the amount changes.
+- Entries of free text do not become items and do not appear in the activity.
 
 ### 2.5 Activity
 
-What happened to the items of a household, newest first: added, used, corrected, bought, arrived, marked as running low, undone and removed. Each entry shows who, when, which item, and the change, such as "Anna used 1 Toilet paper, 7 left". Someone who has left the household is still named.
+What happened to the items of a household, newest first: added, used, corrected, bought, arrived, marked as running low, undone and removed. Each change shows who, when, which item, and the change, such as "Anna used 1 Toilet paper, 7 left". Someone who has left the household is still named.
 
 Changes to members and settings are logged, as in Phase 0, and do not appear here.
 
@@ -153,18 +153,18 @@ New tables in `core`:
 | `item` | id, household id, name, unit word, amount (null: not counted), minimum, marked low, version, created at, removed at |
 | `place` | id, household id, name, created at |
 | `item_place` | item id, place id |
-| `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, mark set or removed, idempotency key, undoes, line id |
-| `buy_line` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at, version |
+| `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, mark set or removed, idempotency key, undoes, entry id |
+| `shopping_list_entry` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at, version |
 
 - The number and its change are written in one transaction that locks the item first. The database itself refuses a negative amount. Starting to count is a change from 0, and stopping is a change to 0, so the amount is always the sum of the changes.
-- When an item becomes low, its line is added in the same transaction, unless it has an open one. When it is no longer low, a line that the app added and nobody ordered is removed. A unique index allows one open line for each item. The migration of step 4 adds lines for items that are low by then.
+- When an item becomes low, its entry is added in the same transaction, unless it has an open one. When it is no longer low, an entry that the app added and nobody ordered is removed. A unique index allows one open entry for each item. The migration of step 4 adds entries for items that are low by then.
 - The version of an item covers its name, unit word, minimum, places and the "running low" mark. A tap on `[-]` does not make somebody else's edit outdated.
 - In Phase 2 the agent's approval id becomes the idempotency key of its changes.
 - **Amounts per place, later:** a change would also name a place, and a new table would hold the amount for each item and place. The total stays where it is.
 
 ### 3.3 Code structure
 
-- One new module, `inventory`, holds items, places, changes and the list, because "Arrived" changes a line and an amount in one transaction.
+- One new module, `inventory`, holds items, places, changes and the list, because "Arrived" changes an entry and an amount in one transaction.
 - `households` publishes an input port that answers what a user may do in a household. The rules stay in its `Permissions`, which gets the new rows.
 - Deleting a household removes the data of `inventory` in the same transaction, without `households` depending on `inventory`.
 
@@ -187,8 +187,8 @@ All paths start with `/api/households/{householdId}`.
 | `/items/{itemId}` | `GET`, `PATCH`, `DELETE` | `PATCH` sets any of name, unit, minimum, places, amount and running low |
 | `/changes` | `GET`, `POST` | `GET` is the activity: newest first, 50 at a time, `?itemId=` for one item |
 | `/changes/{changeId}` | `GET` | |
-| `/buy-lines` | `GET`, `POST` | `GET` returns open lines; `?status=ORDERED` for one part. `POST` takes an item or a text |
-| `/buy-lines/{lineId}` | `GET`, `PATCH`, `DELETE` | `PATCH` sets status and quantity |
+| `/shopping-list/entries` | `GET`, `POST` | `GET` returns open entries; `?status=ORDERED` for one part. `POST` takes an item or a text |
+| `/shopping-list/entries/{entryId}` | `GET`, `PATCH`, `DELETE` | `PATCH` sets status and quantity |
 
 What a tap sends:
 
@@ -198,13 +198,13 @@ What a tap sends:
 | Undo | `POST /changes` `{"type": "UNDO", "changeId": "…"}` |
 | Correct | `PATCH /items/{itemId}` `{"version": 3, "amount": 5}`; `"amount": null` stops counting |
 | Running low, and back | `PATCH /items/{itemId}` `{"version": 3, "runningLow": true}`, or `false` |
-| Add to the list | `POST /buy-lines` `{"itemId": "…"}` or `{"text": "Birthday candles"}` |
-| Ordered | `PATCH /buy-lines/{lineId}` `{"version": 1, "status": "ORDERED", "quantity": 8}` |
-| Arrived, Bought | `PATCH /buy-lines/{lineId}` `{"version": 2, "status": "DONE", "quantity": 8}` |
-| Put back | `PATCH /buy-lines/{lineId}` `{"version": 2, "status": "TO_BUY"}` |
+| Add to the list | `POST /shopping-list/entries` `{"itemId": "…"}` or `{"text": "Birthday candles"}` |
+| Ordered | `PATCH /shopping-list/entries/{entryId}` `{"version": 1, "status": "ORDERED", "quantity": 8}` |
+| Arrived, Bought | `PATCH /shopping-list/entries/{entryId}` `{"version": 2, "status": "DONE", "quantity": 8}` |
+| Put back | `PATCH /shopping-list/entries/{entryId}` `{"version": 2, "status": "TO_BUY"}` |
 
 - **Used one is not a `PATCH` of the amount.** "Now 7" from two people at once would lose a tap; "one less" twice does not.
-- A `PATCH` that corrects an amount, marks an item or finishes a line also writes the change that the activity shows. Clients can add only `USED` and `UNDO` themselves.
+- A `PATCH` that corrects an amount, marks an item or finishes an entry also writes the change that the activity shows. Clients can add only `USED` and `UNDO` themselves.
 - Every `PATCH` carries the version it is based on, as for households. An outdated one returns 409 `version-conflict`, so an order cannot arrive twice.
 - `POST` carries an `Idempotency-Key` header, a random id for each tap. The same key again answers with the first result and changes nothing.
 - "Everything arrived" sends one `PATCH` for each order.
@@ -228,7 +228,7 @@ It answers one question early: does everything fit on one small server?
 | Level | Covers |
 |---|---|
 | Java unit | When an item is low, suggested quantities, what undo does to each kind of change, every new cell of the permission table |
-| Java integration (Testcontainers) | Two people using the last one at once; two people ordering the same item; a repeated idempotency key; an item that becomes low gets exactly one line; the amount always equals the sum of its changes; deleting a household leaves nothing behind |
+| Java integration (Testcontainers) | Two people using the last one at once; two people ordering the same item; a repeated idempotency key; an item that becomes low gets exactly one entry; the amount always equals the sum of its changes; deleting a household leaves nothing behind |
 | Web unit | One tap uses one, undo, suggestions, controls hidden by role |
 | End to end, browser | The gate scenario at 360 px; a VIEWER sees everything and changes nothing |
 | Deployment | The gate scenario against the server; registration is refused; Mailpit is not reachable |
@@ -267,5 +267,5 @@ All six were approved on 2026-12-29 and are in the high-level design (see [proce
 | 2 | Shopping lists that are DRAFT, ACTIVE or DONE | One "to buy" list with orders on their way | One list is enough, and orders must not be made twice |
 | 3 | `Quantity` converts between g and kg, ml and l | Whole things in Phase 1, `Quantity` later | People will tap, not measure |
 | 4 | Phase 1 has expiry dates, spending, Open Food Facts and events | Events move to Phase 2, the others to a later phase | They do not help a household to avoid running out |
-| 5 | Modules `shopping`, `insights` and `audit` | They stay planned. In Phase 1, `inventory` holds the list and the record of changes | "Arrived" changes a line and an amount together |
+| 5 | Modules `shopping`, `insights` and `audit` | They stay planned. In Phase 1, `inventory` holds the list and the record of changes | "Arrived" changes an entry and an amount together |
 | 6 | Entity history with Hibernate Envers | Our own record of each change | Activity and undo need who, what and why, not only old values |
