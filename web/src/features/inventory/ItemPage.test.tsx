@@ -13,6 +13,7 @@ import {
   fakeBff,
   inTurn,
   kitchen,
+  later,
   offline,
   paper,
   problem,
@@ -187,4 +188,55 @@ it("keeps a place that only an old list of places does not know", async () => {
       { version: 0, name: "Toilet paper soft", placeIds: [bathroom.id, attic, kitchen.id] },
     ]);
   });
+});
+
+it("puts the focus on the field that was refused", async () => {
+  renderPage({ [`PATCH ${item}`]: problem(409, "name-taken", "Taken.", "name") });
+  const name = await screen.findByRole("textbox", { name: "Name" });
+  await userEvent.type(name, " soft");
+  await save();
+  await waitFor(() => {
+    expect(name).toHaveFocus();
+  });
+  expect(name).toHaveAccessibleDescription("Taken.");
+
+  await userEvent.clear(screen.getByRole("textbox", { name: "Minimum" }));
+  await save();
+  expect(screen.getByRole("textbox", { name: "Minimum" })).toHaveFocus();
+});
+
+it("leaves the focus where the person went while the server was deciding", async () => {
+  const deciding = later(problem(409, "name-taken", "Taken.", "name"));
+  renderPage({ [`PATCH ${item}`]: deciding.answer });
+  const name = await screen.findByRole("textbox", { name: "Name" });
+  await userEvent.type(name, " soft");
+  await save();
+  const unit = screen.getByRole("textbox", { name: "Unit, such as rolls" });
+  await userEvent.click(unit);
+  deciding.release();
+  await waitFor(() => {
+    expect(name).toHaveAccessibleDescription("Taken.");
+  });
+  expect(unit).toHaveFocus();
+});
+
+it("tells a viewer that the places are loading, not that there are none", async () => {
+  const loading = later(Response.json([bathroom, kitchen]));
+  renderPage({ [`GET ${path}/places`]: loading.answer }, "VIEWER");
+  await screen.findByText("8 rolls");
+  expect(screen.getByText("Loading…")).toBeInTheDocument();
+  expect(screen.queryByText("none")).not.toBeInTheDocument();
+  loading.release();
+  expect(await screen.findByText("Bathroom")).toBeInTheDocument();
+});
+
+it("tells a viewer that the places could not be loaded", async () => {
+  renderPage({ [`GET ${path}/places`]: offline }, "VIEWER");
+  expect(await screen.findByRole("alert")).toHaveTextContent("The server could not be reached.");
+  expect(screen.queryByText("none")).not.toBeInTheDocument();
+});
+
+it("tells a viewer when an item has no place", async () => {
+  renderPage({ [`GET ${item}`]: Response.json({ ...paper, placeIds: [] }) }, "VIEWER");
+  expect(await screen.findByText("none")).toBeInTheDocument();
 });

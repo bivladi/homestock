@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { byName } from "../../shared/byName";
 import type { Problem } from "../../shared/client";
 import { problemMessage } from "../../shared/problems";
 import { unwrap } from "../../shared/queries";
@@ -11,6 +12,7 @@ export function usePlaces(householdId: string) {
   return useQuery({
     queryKey: loaded.places(householdId),
     queryFn: async () => unwrap(await listPlaces(householdId)),
+    select: byName<Place>,
   });
 }
 

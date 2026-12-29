@@ -12,6 +12,7 @@ import {
   fakeBff,
   inTurn,
   kitchen,
+  later,
   offline,
   problem,
   sentBodies,
@@ -129,6 +130,7 @@ it("keeps the new name in the field when it is refused", async () => {
     expect(field).toHaveAccessibleDescription("This name is already in use.");
   });
   expect(field).toHaveValue("kitchen");
+  expect(field).toHaveFocus();
 
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("button", { name: "Rename Bathroom" })).toHaveFocus();
@@ -172,4 +174,29 @@ it("says so when somebody else removed the place first", async () => {
   await waitFor(() => {
     expect(screen.queryByRole("listitem", { name: "Bathroom" })).not.toBeInTheDocument();
   });
+});
+
+it("keeps another rename open when an earlier one is answered", async () => {
+  const saving = later(Response.json({ ...bathroom, name: "Bath", version: 1 }));
+  renderPlaces({
+    [`GET ${path}`]: inTurn(
+      Response.json([bathroom, kitchen]),
+      Response.json([{ ...bathroom, name: "Bath", version: 1 }, kitchen]),
+    ),
+    [`PATCH ${path}/${bathroom.id}`]: saving.answer,
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Rename Bathroom" }));
+  const first = screen.getByRole("textbox", { name: "New name of Bathroom" });
+  await userEvent.clear(first);
+  await userEvent.type(first, "Bath{Enter}");
+  await userEvent.click(screen.getByRole("button", { name: "Rename Kitchen" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "New name of Kitchen" }), " cupboard");
+
+  saving.release();
+
+  expect(await screen.findByRole("listitem", { name: "Bath" })).toBeInTheDocument();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByRole("textbox", { name: "New name of Kitchen" })).toHaveValue(
+    "Kitchen cupboard",
+  );
 });

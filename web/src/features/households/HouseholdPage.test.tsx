@@ -331,3 +331,15 @@ it("does not say Saved again after a visit to another tab", async () => {
   expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
   expect(screen.queryByText("Saved.")).not.toBeInTheDocument();
 });
+
+it.each(["items", "items/new", "places"])("marks the tab Items as current on %s", async (page) => {
+  fakeBff({
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`GET /api/households/${apartment.id}/items`]: Response.json([]),
+    [`GET /api/households/${apartment.id}/places`]: Response.json([]),
+  });
+  renderPage(apartment.id, page);
+  await screen.findByRole("navigation", { name: "Household" });
+  expect(tabs().getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
+  expect(tabs().getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+});

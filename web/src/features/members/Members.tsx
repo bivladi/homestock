@@ -3,8 +3,9 @@ import { useNavigate } from "react-router";
 
 import type { components } from "../../generated/api";
 import type { Me } from "../../shared/api";
+import { byName } from "../../shared/byName";
 import { Confirm } from "../../shared/Confirm";
-import { assignableRoles, mayManage, type Role } from "../../shared/permissions";
+import { assignableRoles, compareRoles, mayManage, type Role } from "../../shared/permissions";
 import { problemMessage } from "../../shared/problems";
 import { changeMemberRole, listMembers, type Member, removeMember } from "./memberCalls";
 
@@ -66,7 +67,7 @@ export function Members({ household, me }: { household: Household; me: Me }) {
     void listMembers(household.id).then((answer) => {
       if (!current) return;
       if (answer.ok) {
-        setMembers(answer.data);
+        setMembers(byName(answer.data).sort((a, b) => compareRoles(a.role, b.role)));
       } else {
         setFailure(problemMessage(answer.problem));
       }

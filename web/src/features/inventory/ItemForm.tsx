@@ -4,6 +4,7 @@ import { type SyntheticEvent, useId, useRef, useState } from "react";
 import type { Problem } from "../../shared/client";
 import { problemMessage } from "../../shared/problems";
 import { failureMessage } from "../../shared/queries";
+import { useRefocus } from "../../shared/useRefocus";
 import { loaded } from "./inventoryCalls";
 import { useNewPlace, usePlaces } from "./usePlaces";
 
@@ -61,6 +62,8 @@ export function ItemForm({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string>();
   const [sending, setSending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const focus = useRefocus(form);
 
   function choose(placeId: string, wanted: boolean) {
     const others = chosenNow.current.filter((one) => one !== placeId);
@@ -82,6 +85,7 @@ export function ItemForm({
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
     if (sending) return;
+    focus.submitted();
     setFailure(undefined);
     const amount = wholeNumber(texts.amount);
     const minimum = wholeNumber(texts.minimum);
@@ -91,7 +95,10 @@ export function ItemForm({
     if (askAmount && amount === undefined) wrong.amount = "Enter a whole number from 0 to 9999.";
     if (minimum === undefined) wrong.minimum = "Enter a whole number from 0 to 9999.";
     setErrors(wrong);
-    if (minimum === undefined || Object.keys(wrong).length > 0) return;
+    if (minimum === undefined || Object.keys(wrong).length > 0) {
+      focus.refused();
+      return;
+    }
 
     setSending(true);
     let added: string[] = [];
@@ -100,6 +107,7 @@ export function ItemForm({
       const place = await newPlace.add();
       if (place === undefined) {
         setSending(false);
+        focus.refused();
         return;
       }
       choose(place.id, true);
@@ -116,6 +124,7 @@ export function ItemForm({
     });
     setSending(false);
     if (problem === undefined) return;
+    focus.refused();
     if (problem.field === "placeIds") {
       setErrors({ placeIds: "One of the places no longer exists." });
       void queryClient.invalidateQueries({ queryKey: loaded.places(householdId) });
@@ -157,7 +166,7 @@ export function ItemForm({
   }
 
   return (
-    <form className="card" onSubmit={(event) => void submit(event)} noValidate>
+    <form ref={form} className="card" onSubmit={(event) => void submit(event)} noValidate>
       {textField("name", "Name")}
       {withAmount && (
         <label className="choice">

@@ -35,6 +35,21 @@ it("shows households with roles", async () => {
   expect(screen.queryByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
 });
 
+it("sorts households as people do", async () => {
+  fakeBff({
+    "GET /api/households": Response.json([
+      { id: "h1", name: "Zelt", role: "OWNER" },
+      { id: "h2", name: "Österreich", role: "OWNER" },
+    ]),
+  });
+  renderHome();
+  await screen.findByRole("link", { name: "Zelt" });
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Österreich",
+    "Zelt",
+  ]);
+});
+
 it("shows the create form when there are none", async () => {
   fakeBff({ "GET /api/households": Response.json([]) });
 

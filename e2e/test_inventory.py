@@ -40,6 +40,16 @@ def test_member_adds_and_finds_items(
     add_item(ben, "Toilet paper", 8, unit="rolls", new_place="Bathroom")
     add_item(ben, "Dish soap", 1)
 
+    # A refused save leaves the keyboard on the field to correct.
+    ben.get_by_role("link", name="Add item").click()
+    name = ben.get_by_role("textbox", name="Name", exact=True)
+    name.fill("dish soap")
+    ben.get_by_role("textbox", name="Amount").fill("1")
+    ben.get_by_role("button", name="Add item").click()
+    expect(name).to_have_accessible_description("This name is already in use.")
+    expect(name).to_be_focused()
+    ben.get_by_role("link", name="Items").last.click()
+
     items = ben.get_by_role("main").get_by_role("listitem")
     expect(items).to_have_count(2)
     ben.get_by_role("checkbox", name="Low only").check()

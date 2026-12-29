@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes, useParams } from "react-router";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from "react-router";
 
 import type { Me } from "../../shared/api";
 import { ItemPage } from "../inventory/ItemPage";
@@ -17,6 +17,7 @@ type State = { kind: "loading" } | Loaded;
 /** The heading and the tabs of a household, with the page of the current tab. */
 export function HouseholdPage({ me }: { me: Me }) {
   const { id = "" } = useParams();
+  const { pathname } = useLocation();
   const [answered, setAnswered] = useState<Loaded & { for: string }>();
   const state: State = answered?.for === id ? answered : { kind: "loading" };
 
@@ -54,7 +55,13 @@ export function HouseholdPage({ me }: { me: Me }) {
         <>
           <h1>{state.household.name}</h1>
           <nav className="tabs" aria-label="Household">
-            <NavLink to={`/households/${id}/items`}>Items</NavLink>
+            {/* Places belong to this tab too, though their address does not start with "items". */}
+            <Link
+              to={`/households/${id}/items`}
+              aria-current={/\/(items|places)(\/|$)/.test(pathname) ? "page" : undefined}
+            >
+              Items
+            </Link>
             <NavLink to={`/households/${id}/settings`}>Settings</NavLink>
           </nav>
           <Routes>

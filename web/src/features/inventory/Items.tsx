@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 
+import { byName, compareNames } from "../../shared/byName";
 import { mayChangeItems } from "../../shared/permissions";
 import { failureMessage, unwrap } from "../../shared/queries";
 import { amountText } from "./amountText";
-import { type Household, listItems, loaded } from "./inventoryCalls";
+import { type Household, type Item, listItems, loaded } from "./inventoryCalls";
 import { usePlaces } from "./usePlaces";
 
 /** As the server compares names: case, spaces in a row and the way "é" is stored do not matter. */
@@ -19,6 +20,7 @@ export function Items({ household }: { household: Household }) {
   const items = useQuery({
     queryKey: loaded.items(household.id),
     queryFn: async () => unwrap(await listItems(household.id)),
+    select: byName<Item>,
   });
   const places = usePlaces(household.id);
   const [search, setSearch] = useState("");
@@ -95,7 +97,9 @@ export function Items({ household }: { household: Household }) {
           {found?.length === 0 && <p>Nothing found.</p>}
           <ul className="list">
             {found?.map((item) => {
-              const where = item.placeIds.flatMap((one) => placeNames.get(one) ?? []).sort();
+              const where = item.placeIds
+                .flatMap((one) => placeNames.get(one) ?? [])
+                .sort(compareNames);
               return (
                 <li key={item.id}>
                   <div className="row">

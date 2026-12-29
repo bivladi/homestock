@@ -6,6 +6,7 @@ import { Confirm } from "../../shared/Confirm";
 import { mayChangeItems } from "../../shared/permissions";
 import { problemMessage } from "../../shared/problems";
 import { failureMessage } from "../../shared/queries";
+import { useRefocus } from "../../shared/useRefocus";
 import { type Household, loaded, type Place, removePlace, renamePlace } from "./inventoryCalls";
 import { placeProblem, useNewPlace, usePlaces } from "./usePlaces";
 
@@ -150,14 +151,17 @@ function removeQuestion(place: Place): string {
 function AddPlace({ householdId }: { householdId: string }) {
   const id = useId();
   const newPlace = useNewPlace(householdId);
+  const form = useRef<HTMLFormElement>(null);
+  const focus = useRefocus(form);
 
-  function submit(event: SyntheticEvent) {
+  async function submit(event: SyntheticEvent) {
     event.preventDefault();
-    void newPlace.add();
+    focus.submitted();
+    if ((await newPlace.add()) === undefined) focus.refused();
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form ref={form} className="form" onSubmit={(event) => void submit(event)} noValidate>
       <label htmlFor={id}>New place</label>
       <div className="row">
         <input
@@ -200,31 +204,43 @@ function RenamePlace({
   const [sending, setSending] = useState(false);
   const field = useRef<HTMLInputElement>(null);
 
+  const form = useRef<HTMLFormElement>(null);
+  const focus = useRefocus(form);
+  const mounted = useRef(true);
+
   useEffect(() => {
+    mounted.current = true;
     field.current?.focus();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
     if (sending) return;
     setError(undefined);
+    focus.submitted();
     if (name.trim() === "") {
       setError("Enter a name.");
+      focus.refused();
       return;
     }
     setSending(true);
     const answer = await renamePlace(householdId, seen, name.trim());
     if (answer.ok) {
       await onRenamed();
-      onClose();
+      // Closed already when the person went on to another place, which must stay open.
+      if (mounted.current) onClose();
     } else {
       setError(placeProblem(answer.problem));
       setSending(false);
+      focus.refused();
     }
   }
 
   return (
-    <form className="rename" onSubmit={(event) => void submit(event)} noValidate>
+    <form ref={form} className="rename" onSubmit={(event) => void submit(event)} noValidate>
       <input
         ref={field}
         aria-label={`New name of ${seen.name}`}

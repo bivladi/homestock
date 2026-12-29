@@ -39,6 +39,7 @@ it("refuses a blank name before sending", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
   expect(screen.getByText("Enter a name.")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
   expect(fetchMock).not.toHaveBeenCalled();
 });
 

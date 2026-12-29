@@ -65,6 +65,28 @@ it("shows what there is, where, and what is low", async () => {
   );
 });
 
+it("sorts names as people do, not by their codes", async () => {
+  const named = (id: string, name: string) => ({ ...paper, id, name, placeIds: ["a", "o", "z"] });
+  fakeBff({
+    [`GET ${path}/items`]: Response.json([
+      named("1", "Milk"),
+      named("2", "Zucker"),
+      named("3", "Öl"),
+    ]),
+    [`GET ${path}/places`]: Response.json([
+      { ...kitchen, id: "o", name: "Office" },
+      { ...kitchen, id: "z", name: "Zelt" },
+      { ...kitchen, id: "a", name: "Ärmel" },
+    ]),
+  });
+  renderItems();
+
+  expect(await names()).toEqual(["Milk", "Öl", "Zucker"]);
+  expect(await screen.findAllByText("Ärmel, Office, Zelt")).toHaveLength(3);
+  const options = screen.getAllByRole("option").map((option) => option.textContent);
+  expect(options).toEqual(["All places", "Ärmel", "Office", "Zelt"]);
+});
+
 it("finds items by a part of the name, by place and by being low", async () => {
   fakeBff(everything);
   renderItems();

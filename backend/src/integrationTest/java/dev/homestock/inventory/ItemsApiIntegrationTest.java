@@ -8,8 +8,10 @@ import dev.homestock.TestApi;
 import dev.homestock.TestApi.Answer;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -143,6 +145,18 @@ class ItemsApiIntegrationTest extends InventoryTest {
   void aNameThatLooksTheSameIsTaken(String name) {
     add(member, "{'name': 'Caf\u00e9 au lait'}");
     assertProblem(add(member, "{'name': '" + name + "'}"), HttpStatus.CONFLICT, "name-taken");
+  }
+
+  /** One visible character, but more than the database can index. */
+  @Test
+  void refusesANameOfThousandsOfAccents() {
+    var accents = new Random(1).ints(5000, 0x300, 0x340).mapToObj(Character::toString);
+    var name = "a" + accents.collect(Collectors.joining());
+    assertInvalid(add(member, "{'name': '" + name + "'}"), "invalid-item", "name");
+    // Real names of 80 characters are far from that limit.
+    var family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66";
+    assertThat(add(member, "{'name': '" + family.repeat(80) + "'}").status())
+        .isEqualTo(HttpStatus.CREATED);
   }
 
   @Test

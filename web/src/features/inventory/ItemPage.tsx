@@ -57,12 +57,24 @@ export function ItemPage({ household }: { household: Household }) {
 function Details({ householdId, item }: { householdId: string; item: Item }) {
   const places = usePlaces(householdId);
   const names = places.data?.filter(({ id }) => item.placeIds.includes(id)) ?? [];
+  // Some are unknown while the places load, or when that failed. That is not the same as "none".
+  const unknown = names.length < item.placeIds.length;
   return (
     <dl className="details">
       <dt>Minimum</dt>
       <dd>{item.minimum}</dd>
       <dt>Places</dt>
-      <dd>{names.length === 0 ? "none" : names.map(({ name }) => name).join(", ")}</dd>
+      <dd>
+        {unknown && places.isFetching ? (
+          "Loading…"
+        ) : unknown && places.error !== null ? (
+          <span role="alert">{failureMessage(places.error)}</span>
+        ) : names.length === 0 ? (
+          "none"
+        ) : (
+          names.map(({ name }) => name).join(", ")
+        )}
+      </dd>
     </dl>
   );
 }
