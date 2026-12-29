@@ -292,3 +292,9 @@ fieldset {
 .row > button {
   flex: none;
 }
+
+/* On a line of its own, so the controls below stay together on a narrow screen. */
+.place-name {
+  flex: 1 0 100%;
+  overflow-wrap: anywhere;
+}

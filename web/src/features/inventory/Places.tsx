@@ -83,7 +83,7 @@ export function Places({ household }: { household: Household }) {
                 />
               ) : (
                 <>
-                  <span className="member-name">{place.name}</span>
+                  <span className="place-name">{place.name}</span>
                   <span className="role">{itemCount(place)}</span>
                   {mayChange && (
                     <>
