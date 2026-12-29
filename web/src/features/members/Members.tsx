@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import type { components } from "../../generated/api";
 import type { Me } from "../../shared/api";
-import { assignableRoles, mayManage, type Role } from "../../shared/permissions";
+import { byName } from "../../shared/byName";
+import { Confirm } from "../../shared/Confirm";
+import { assignableRoles, compareRoles, mayManage, type Role } from "../../shared/permissions";
 import { problemMessage } from "../../shared/problems";
 import { changeMemberRole, listMembers, type Member, removeMember } from "./memberCalls";
 
@@ -65,7 +67,7 @@ export function Members({ household, me }: { household: Household; me: Me }) {
     void listMembers(household.id).then((answer) => {
       if (!current) return;
       if (answer.ok) {
-        setMembers(answer.data);
+        setMembers(byName(answer.data).sort((a, b) => compareRoles(a.role, b.role)));
       } else {
         setFailure(problemMessage(answer.problem));
       }
@@ -206,37 +208,5 @@ export function Members({ household, me }: { household: Household; me: Me }) {
         </button>
       )}
     </section>
-  );
-}
-
-function Confirm({
-  question,
-  yes,
-  onYes,
-  onNo,
-}: {
-  question: string;
-  yes: string;
-  onYes: () => void;
-  onNo: () => void;
-}) {
-  const questionId = useId();
-  const cancelButton = useRef<HTMLButtonElement>(null);
-
-  // Keyboard and screen reader users land on the question, on its safe answer.
-  useEffect(() => {
-    cancelButton.current?.focus();
-  }, []);
-
-  return (
-    <div className="confirm" role="group" aria-labelledby={questionId}>
-      <p id={questionId}>{question}</p>
-      <button type="button" onClick={onYes}>
-        {yes}
-      </button>
-      <button ref={cancelButton} type="button" className="quiet" onClick={onNo}>
-        Cancel
-      </button>
-    </div>
   );
 }

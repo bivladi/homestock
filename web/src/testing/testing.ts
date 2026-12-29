@@ -93,3 +93,57 @@ export function membersWith(annaRole: string, ...others: { name: string; role: s
     })),
   ];
 }
+
+/** The requests the fake BFF received with a header of this name, in order. */
+export function sentHeaders(
+  fetchMock: ReturnType<typeof fakeBff>,
+  key: string,
+  header: string,
+): (string | null)[] {
+  return fetchMock.mock.calls.flatMap(([input]) =>
+    input instanceof Request && `${input.method} ${new URL(input.url).pathname}` === key
+      ? [input.headers.get(header)]
+      : [],
+  );
+}
+
+/** Answers with one response after the other. The last one stays. */
+export function inTurn(...answers: (Response | (() => Promise<Response>))[]) {
+  let next = 0;
+  return () => {
+    const answer = answers[Math.min(next++, answers.length - 1)];
+    if (answer === undefined) throw new Error("inTurn needs an answer");
+    return typeof answer === "function" ? answer() : answer.clone();
+  };
+}
+
+export const bathroom = { id: "p1", name: "Bathroom", itemCount: 1, version: 0 };
+export const kitchen = { id: "p2", name: "Kitchen", itemCount: 2, version: 0 };
+
+export const paper = {
+  id: "i1",
+  name: "Toilet paper",
+  unit: "rolls",
+  amount: 8,
+  minimum: 2,
+  low: false,
+  placeIds: [bathroom.id],
+  version: 0,
+};
+export const soap = {
+  id: "i2",
+  name: "Dish soap",
+  amount: 1,
+  minimum: 2,
+  low: true,
+  placeIds: [kitchen.id],
+  version: 0,
+};
+export const oatMilk = {
+  id: "i3",
+  name: "Oat Milk",
+  minimum: 2,
+  low: false,
+  placeIds: [kitchen.id],
+  version: 0,
+};

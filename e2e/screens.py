@@ -42,8 +42,28 @@ def create_household(page: Page, name: str) -> None:
     expect(page.get_by_role("heading", name=name)).to_be_visible()
 
 
+def open_tab(page: Page, name: str) -> None:
+    """On the page of a household."""
+    page.get_by_role("navigation", name="Household").get_by_role("link", name=name).click()
+
+
 def invite(page: Page, email: str, role: str) -> None:
+    open_tab(page, "Settings")
     page.get_by_label("Email").fill(email)
     page.get_by_label("Role", exact=True).select_option(role)
     page.get_by_role("button", name="Invite").click()
     expect(page.get_by_role("status")).to_have_text(f"Invited {email}.")
+
+
+def add_item(page: Page, name: str, amount: int, unit: str = "", new_place: str = "") -> None:
+    """From the tab "Items", and back to it."""
+    page.get_by_role("link", name="Add item").click()
+    page.get_by_role("textbox", name="Name", exact=True).fill(name)
+    page.get_by_role("textbox", name="Amount").fill(str(amount))
+    page.get_by_role("textbox", name="Unit").fill(unit)
+    if new_place:
+        page.get_by_role("textbox", name="New place").fill(new_place)
+        page.get_by_role("button", name="Add place").click()
+        expect(page.get_by_role("checkbox", name=new_place)).to_be_checked()
+    page.get_by_role("button", name="Add item").click()
+    expect(page.get_by_role("link", name=name)).to_be_visible()

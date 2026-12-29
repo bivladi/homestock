@@ -9,22 +9,23 @@ src
 ├── main.tsx              starts the app
 ├── app                   App with the routes, Layout, styles.css
 ├── features
-│   ├── households        the list, the form and the page of a household
-│   ├── members           the members section of that page
-│   └── invitations       the invitations section of that page, and the page of a link
-├── shared                what several features need: the client, results, permissions, problems
+│   ├── households        the list and the form, and the page of a household with its tabs
+│   ├── inventory         the tab "Items": items and places
+│   ├── members           the members section of the tab "Settings"
+│   └── invitations       the invitations section of that tab, and the page of a link
+├── shared                what several features need: the client, results, queries, permissions, problems
 ├── testing               the fake BFF and the test setup
 └── generated             from the contract, not committed
 ```
 
-| Folder                | May import, besides itself and libraries             |
-| --------------------- | ---------------------------------------------------- |
-| `app`                 | `features`, `shared`                                 |
-| `features/households` | `features/members`, `features/invitations`, `shared` |
-| any other feature     | `shared`                                             |
-| `shared`              | `generated`                                          |
-| test files            | also `testing`                                       |
-| `testing`             | anything                                             |
+| Folder                | May import, besides itself and libraries |
+| --------------------- | ---------------------------------------- |
+| `app`                 | `features`, `shared`                     |
+| `features/households` | the other features, `shared`             |
+| any other feature     | `shared`                                 |
+| `shared`              | `generated`                              |
+| test files            | also `testing`                           |
+| `testing`             | anything                                 |
 
 Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a file in another place, a folder inside a feature, JavaScript files, and imports that `shared` or a feature may not use. There it also refuses `import()`, which it cannot check: load pages on demand in `app`. No rule checks that production code never imports `testing`.
 
@@ -37,11 +38,14 @@ Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a
 - Types come from `contracts/openapi.yaml`: `pnpm generate` writes `src/generated/api.ts`, and build, lint, typecheck and test run it first. Never edit or commit `src/generated/`.
 - Every call goes through `client` in `src/shared/client.ts`, which adds the CSRF header to changes and sends the user to sign in on 401. Only `getMe` uses `anonymousClient`, because there a 401 means "signed out".
 - Calls live in the feature's `*Calls.ts`, such as `src/features/households/householdCalls.ts`, one function per operation, returning `Result<T>`: the data, or the server's `Problem`. Components never call `client` themselves.
+- `inventory` reads through TanStack Query, set up in `src/shared/queries.ts`: `queryFn` is a call wrapped in `unwrap`. After a change, invalidate the lists it touches, also when the person has left the page. New features do the same.
 
 ## UI
 
 - Controls a user's role does not allow are hidden. The server still checks every action, so hiding is a convenience, not security.
 - A problem the user can fix is shown in words next to its field (`Problem.field`); anything else shows "Something went wrong. Try again later."
+- A form that can be refused uses `useRefocus`, so that the keyboard goes to the wrong field.
+- Lists sorted by name go through `byName`: the database puts "Öl" after "Zucker".
 - Plain CSS in `src/app/styles.css`, one column, usable from 360 px wide.
 - The token of an invitation link is a secret: only `invitationToken.ts` takes it out of the address and keeps it, for at most a day and until sign-out, and it goes to the server in a request body, never in an address.
 

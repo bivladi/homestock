@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
-import dev.homestock.households.TestApi.Answer;
+import dev.homestock.TestApi;
+import dev.homestock.TestApi.Answer;
 import dev.homestock.security.TestTokens;
 import java.util.List;
 import java.util.UUID;

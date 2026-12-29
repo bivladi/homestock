@@ -1,37 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from "react-router";
 
 import type { Me } from "../../shared/api";
-import { HouseholdForm } from "./HouseholdForm";
-import {
-  getHousehold,
-  type Household,
-  type HouseholdChanges,
-  updateHousehold,
-} from "./householdCalls";
-import { Invitations } from "../invitations/Invitations";
-import { Members } from "../members/Members";
-import { mayChangeDetails } from "../../shared/permissions";
+import { ItemPage } from "../inventory/ItemPage";
+import { Items } from "../inventory/Items";
+import { NewItemPage } from "../inventory/NewItemPage";
+import { Places } from "../inventory/Places";
+import { getHousehold, type Household } from "./householdCalls";
+import { HouseholdSettings } from "./HouseholdSettings";
 
-type Loaded =
-  | { kind: "notFound" }
-  | { kind: "failed" }
-  | { kind: "loaded"; household: Household; saved: boolean };
+type Loaded = { kind: "notFound" } | { kind: "failed" } | { kind: "loaded"; household: Household };
 
 // Each answer remembers the id it is for, so another id shows "Loading…", not the old household.
 type State = { kind: "loading" } | Loaded;
 
+/** The heading and the tabs of a household, with the page of the current tab. */
 export function HouseholdPage({ me }: { me: Me }) {
   const { id = "" } = useParams();
+  const { pathname } = useLocation();
   const [answered, setAnswered] = useState<Loaded & { for: string }>();
   const state: State = answered?.for === id ? answered : { kind: "loading" };
 
   // The household on the page now. A late answer for another one is dropped.
   const shownId = useRef(id);
-
-  function show(loaded: Loaded, forId: string) {
-    if (shownId.current === forId) setAnswered({ ...loaded, for: forId });
-  }
 
   useEffect(() => {
     let current = true;
@@ -40,7 +31,7 @@ export function HouseholdPage({ me }: { me: Me }) {
       // An answer for a household the page has left is dropped.
       if (!current) return;
       if (answer.ok) {
-        setAnswered({ kind: "loaded", household: answer.data, saved: false, for: id });
+        setAnswered({ kind: "loaded", household: answer.data, for: id });
       } else {
         setAnswered({ kind: answer.problem.status === 404 ? "notFound" : "failed", for: id });
       }
@@ -61,43 +52,48 @@ export function HouseholdPage({ me }: { me: Me }) {
       )}
       {state.kind === "failed" && <p role="alert">Something went wrong. Try again later.</p>}
       {state.kind === "loaded" && (
-        <section className="card">
-          <h2>{state.household.name}</h2>
-          <p>Your role: {state.household.role}</p>
-          <dl className="details">
-            <dt>Timezone</dt>
-            <dd>{state.household.timezone}</dd>
-            <dt>Currency</dt>
-            <dd>{state.household.currency}</dd>
-          </dl>
-          {state.saved && <p role="status">Saved.</p>}
-        </section>
+        <>
+          <h1>{state.household.name}</h1>
+          <nav className="tabs" aria-label="Household">
+            {/* Places belong to this tab too, though their address does not start with "items". */}
+            <Link
+              to={`/households/${id}/items`}
+              aria-current={/\/(items|places)(\/|$)/.test(pathname) ? "page" : undefined}
+            >
+              Items
+            </Link>
+            <NavLink to={`/households/${id}/settings`}>Settings</NavLink>
+          </nav>
+          <Routes>
+            {/* "To buy" comes first once it exists. Links lead here, so they will not change. */}
+            <Route index element={<Navigate to={`/households/${id}/items`} replace />} />
+            <Route path="items" element={<Items key={id} household={state.household} />} />
+            <Route
+              path="items/new"
+              element={<NewItemPage key={id} household={state.household} />}
+            />
+            <Route path="items/:itemId" element={<ItemPage household={state.household} />} />
+            <Route path="places" element={<Places key={id} household={state.household} />} />
+            <Route
+              path="settings"
+              element={
+                <HouseholdSettings
+                  key={id}
+                  household={state.household}
+                  me={me}
+                  onChanged={(household) => {
+                    // An answer for a household the page has left is dropped.
+                    if (shownId.current === household.id) {
+                      setAnswered({ kind: "loaded", household, for: household.id });
+                    }
+                  }}
+                />
+              }
+            />
+            <Route path="*" element={<p>This page does not exist.</p>} />
+          </Routes>
+        </>
       )}
-      {state.kind === "loaded" && mayChangeDetails(state.household.role) && (
-        <HouseholdForm
-          // A new version starts the form again from what the server holds.
-          key={state.household.version}
-          heading="Settings"
-          initial={state.household}
-          submitLabel="Save"
-          onSubmit={async (details) => {
-            const household = state.household;
-            const changes: HouseholdChanges = { version: household.version };
-            if (details.name !== household.name) changes.name = details.name;
-            if (details.timezone !== household.timezone) changes.timezone = details.timezone;
-            if (details.currency !== household.currency) changes.currency = details.currency;
-            const answer = await updateHousehold(household.id, changes);
-            if (!answer.ok) {
-              show({ kind: "loaded", household, saved: false }, household.id);
-              return answer.problem;
-            }
-            show({ kind: "loaded", household: answer.data, saved: true }, household.id);
-            return undefined;
-          }}
-        />
-      )}
-      {state.kind === "loaded" && <Members household={state.household} me={me} />}
-      {state.kind === "loaded" && <Invitations household={state.household} />}
     </>
   );
 }

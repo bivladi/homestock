@@ -5,7 +5,8 @@ public enum Action {
   VIEW("seeing this household"),
   LEAVE("leaving this household"),
   CHANGE_DETAILS("changing this household's details"),
-  MANAGE_INVITATIONS("managing invitations");
+  MANAGE_INVITATIONS("managing invitations"),
+  CHANGE_ITEMS("changing items and places");
 
   private final String description;
 

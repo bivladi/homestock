@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Every cell of the permission table in spec 2.3. */
+/** Every cell of the permission tables: phase 0, spec 2.3, and phase 1, spec 2.6. */
 class PermissionsTest {
   @ParameterizedTest(name = "{0} may {1}: {2}")
   @CsvSource({
@@ -30,6 +30,10 @@ class PermissionsTest {
     "MEMBER, MANAGE_INVITATIONS, false",
     "ADMIN,  MANAGE_INVITATIONS, true",
     "OWNER,  MANAGE_INVITATIONS, true",
+    "VIEWER, CHANGE_ITEMS, false",
+    "MEMBER, CHANGE_ITEMS, true",
+    "ADMIN,  CHANGE_ITEMS, true",
+    "OWNER,  CHANGE_ITEMS, true",
   })
   void allowsActionsAsTheSpecSays(Role role, Action action, boolean allowed) {
     assertThat(Permissions.allows(role, action)).isEqualTo(allowed);

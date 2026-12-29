@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { HouseholdPage } from "./HouseholdPage";
+import { Queries } from "../../testing/Queries";
 import {
   anna,
   apartment,
@@ -23,13 +24,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPage(id: string) {
+function renderPage(id: string, tab = "settings") {
   render(
-    <MemoryRouter initialEntries={[`/households/${id}`]}>
-      <Routes>
-        <Route path="/households/:id" element={<HouseholdPage me={anna} />} />
-      </Routes>
-    </MemoryRouter>,
+    <Queries>
+      <MemoryRouter initialEntries={[`/households/${id}/${tab}`]}>
+        <Routes>
+          <Route path="/households/:id/*" element={<HouseholdPage me={anna} />} />
+        </Routes>
+      </MemoryRouter>
+    </Queries>,
   );
 }
 
@@ -42,7 +45,7 @@ it("shows the details and the caller's own role", async () => {
   renderPage(apartment.id);
 
   expect(await screen.findByRole("heading", { name: "Apartment" })).toBeInTheDocument();
-  expect(screen.getByText("Your role: VIEWER")).toBeInTheDocument();
+  expect(await screen.findByText("Your role: VIEWER")).toBeInTheDocument();
   expect(screen.getByText("Europe/Berlin")).toBeInTheDocument();
   expect(screen.getByText("EUR")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Your households" })).toHaveAttribute("href", "/");
@@ -124,7 +127,7 @@ it("asks to reload when someone else changed the household first", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Someone else changed this household. Reload to see the latest version.",
+    "Someone else changed this first. Reload to see the latest version.",
   );
 });
 
@@ -155,12 +158,14 @@ const office = { ...apartment, id: "0196f000-0000-7000-8000-000000000002", name:
 
 function renderWithLinkToOffice() {
   render(
-    <MemoryRouter initialEntries={[`/households/${apartment.id}`]}>
-      <Link to={`/households/${office.id}`}>Office</Link>
-      <Routes>
-        <Route path="/households/:id" element={<HouseholdPage me={anna} />} />
-      </Routes>
-    </MemoryRouter>,
+    <Queries>
+      <MemoryRouter initialEntries={[`/households/${apartment.id}/settings`]}>
+        <Link to={`/households/${office.id}/settings`}>Office</Link>
+        <Routes>
+          <Route path="/households/:id/*" element={<HouseholdPage me={anna} />} />
+        </Routes>
+      </MemoryRouter>
+    </Queries>,
   );
 }
 
@@ -267,4 +272,74 @@ it("does not stay at Loading when the server cannot be reached", async () => {
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+});
+
+function tabs() {
+  return within(screen.getByRole("navigation", { name: "Household" }));
+}
+
+it("opens the items first, with tabs to the rest", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+  });
+  renderPage(apartment.id, "");
+
+  expect(await screen.findByRole("heading", { name: "Items" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Apartment" })).toBeInTheDocument();
+  expect(tabs().getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
+  expect(tabs().getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+  expect(screen.queryByRole("heading", { name: "Members" })).not.toBeInTheDocument();
+
+  await userEvent.click(tabs().getByRole("link", { name: "Settings" }));
+
+  expect(await screen.findByRole("heading", { name: "Members" })).toBeInTheDocument();
+  expect(tabs().getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  expect(tabs().getByRole("link", { name: "Items" })).not.toHaveAttribute("aria-current");
+});
+
+it("shows no tabs for an unknown household", async () => {
+  fakeBff({ "GET /api/households/x": problem(404, "household-not-found", "No.") });
+
+  renderPage("x", "");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("This household does not exist");
+  expect(screen.queryByRole("navigation", { name: "Household" })).not.toBeInTheDocument();
+});
+
+it("says so when a page of the household does not exist", async () => {
+  fakeBff({ [`GET /api/households/${apartment.id}`]: Response.json(apartment) });
+
+  renderPage(apartment.id, "nothing");
+
+  expect(await screen.findByText("This page does not exist.")).toBeInTheDocument();
+});
+
+it("does not say Saved again after a visit to another tab", async () => {
+  fakeBff({
+    ...noMembers,
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`PATCH /api/households/${apartment.id}`]: Response.json({ ...apartment, version: 1 }),
+  });
+  renderPage(apartment.id);
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
+
+  await userEvent.click(tabs().getByRole("link", { name: "Items" }));
+  await userEvent.click(tabs().getByRole("link", { name: "Settings" }));
+
+  expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
+  expect(screen.queryByText("Saved.")).not.toBeInTheDocument();
+});
+
+it.each(["items", "items/new", "places"])("marks the tab Items as current on %s", async (page) => {
+  fakeBff({
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`GET /api/households/${apartment.id}/items`]: Response.json([]),
+    [`GET /api/households/${apartment.id}/places`]: Response.json([]),
+  });
+  renderPage(apartment.id, page);
+  await screen.findByRole("navigation", { name: "Household" });
+  expect(tabs().getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
+  expect(tabs().getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
 });

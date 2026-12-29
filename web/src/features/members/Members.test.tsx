@@ -57,6 +57,28 @@ it("lists the members with their roles, the caller marked", async () => {
   expect(items[1]).toContain("MEMBER");
 });
 
+it("sorts members by role, then by name as people do", async () => {
+  fakeBff({
+    [`GET ${path}`]: Response.json(
+      membersWith(
+        "OWNER",
+        { name: "Zoe", role: "MEMBER" },
+        { name: "Özlem", role: "MEMBER" },
+        { name: "Adam", role: "VIEWER" },
+      ),
+    ),
+  });
+  renderMembers("OWNER");
+  await screen.findByRole("listitem", { name: "Zoe" });
+  const shown = screen.getAllByRole("listitem").map((item) => item.textContent);
+  expect(shown.map((text) => /Anna|Özlem|Zoe|Adam/.exec(text)?.[0])).toEqual([
+    "Anna",
+    "Özlem",
+    "Zoe",
+    "Adam",
+  ]);
+});
+
 it.each<Role>(["VIEWER", "MEMBER"])("shows a %s no controls but Leave", async (role) => {
   fakeBff({
     [`GET ${path}`]: Response.json(membersWith(role, { name: "Olivia Owner", role: "OWNER" })),

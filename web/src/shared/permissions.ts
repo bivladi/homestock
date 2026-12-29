@@ -14,7 +14,17 @@ export function mayManageInvitations(role: Role): boolean {
   return role === "ADMIN" || role === "OWNER";
 }
 
+/** Phase 1, spec 2.6: who adds, changes and removes items and places. */
+export function mayChangeItems(role: Role): boolean {
+  return role !== "VIEWER";
+}
+
 const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
+
+/** Most rights first. */
+export function compareRoles(a: Role, b: Role): number {
+  return ROLES.indexOf(a) - ROLES.indexOf(b);
+}
 
 /** Spec 2.3: who may change the role of, or remove, whom. Only hides controls. */
 export function mayManage(actor: Role, target: Role): boolean {

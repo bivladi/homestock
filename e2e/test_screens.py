@@ -34,7 +34,7 @@ def test_viewer_sees_no_controls(
     token = token_in(mailbox.wait_for("ben@example.com"))
     assert accept(signed_in("ben@example.com"), token).status == 200
 
-    ben = opened(new_person, "ben@example.com", f"/households/{household['id']}")
+    ben = opened(new_person, "ben@example.com", f"/households/{household['id']}/settings")
 
     expect(ben.get_by_role("heading", name=household["name"])).to_be_visible()
     expect(ben.get_by_role("listitem", name="Anna Adams")).to_contain_text("OWNER")

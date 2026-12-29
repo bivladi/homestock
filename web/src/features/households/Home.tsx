@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { byName } from "../../shared/byName";
 import { CreateHousehold } from "./CreateHousehold";
 import { type HouseholdSummary, listHouseholds } from "./householdCalls";
 
@@ -13,7 +14,9 @@ export function Home() {
 
   useEffect(() => {
     void listHouseholds().then((answer) => {
-      setState(answer.ok ? { kind: "loaded", households: answer.data } : { kind: "failed" });
+      setState(
+        answer.ok ? { kind: "loaded", households: byName(answer.data) } : { kind: "failed" },
+      );
     });
   }, []);
 

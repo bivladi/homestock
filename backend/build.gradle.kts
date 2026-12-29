@@ -59,6 +59,8 @@ openApiGenerate {
       "useTags" to "true",
       "useResponseEntity" to "true",
       "openApiNullable" to "false",
+      // A list that was not sent stays null, so a PATCH can tell it from an empty one.
+      "containerDefaultToNull" to "true",
       "useBeanValidation" to "true",
       "documentationProvider" to "none",
       "annotationLibrary" to "none",

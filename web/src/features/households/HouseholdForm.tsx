@@ -1,7 +1,8 @@
-import { type SyntheticEvent, useId, useState } from "react";
+import { type SyntheticEvent, useId, useRef, useState } from "react";
 
 import type { Problem } from "../../shared/client";
 import { problemMessage } from "../../shared/problems";
+import { useRefocus } from "../../shared/useRefocus";
 
 export type Details = { name: string; timezone: string; currency: string };
 type Field = keyof Details;
@@ -42,18 +43,23 @@ export function HouseholdForm({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string>();
   const [sending, setSending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const focus = useRefocus(form);
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
+    focus.submitted();
     setErrors({});
     setFailure(undefined);
     const name = details.name.trim();
     if (name === "") {
       setErrors({ name: "Enter a name." });
+      focus.refused();
       return;
     }
     if (visibleLength(name) > MAX_NAME_LENGTH) {
       setErrors({ name: "The name must have 1 to 80 characters." });
+      focus.refused();
       return;
     }
     setSending(true);
@@ -62,6 +68,7 @@ export function HouseholdForm({
     if (problem === undefined) {
       return;
     }
+    focus.refused();
     const field = problem.field;
     if (field === "name" || field === "timezone" || field === "currency") {
       setErrors({ [field]: problem.detail ?? "Check this field." });
@@ -93,7 +100,7 @@ export function HouseholdForm({
   }
 
   return (
-    <form className="card" onSubmit={(event) => void submit(event)} noValidate>
+    <form ref={form} className="card" onSubmit={(event) => void submit(event)} noValidate>
       <h2>{heading}</h2>
       <label htmlFor={`${id}-name`}>Name</label>
       <input

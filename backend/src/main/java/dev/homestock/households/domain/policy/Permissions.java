@@ -3,7 +3,10 @@ package dev.homestock.households.domain.policy;
 import dev.homestock.households.domain.enums.Action;
 import dev.homestock.households.domain.enums.Role;
 
-/** Who may do what in a household: spec 2.3. The only place these rules are written. */
+/**
+ * Who may do what in a household: phase 0, spec 2.3, and phase 1, spec 2.6. The only place these
+ * rules are written.
+ */
 public final class Permissions {
   private Permissions() {}
 
@@ -11,6 +14,7 @@ public final class Permissions {
     return switch (action) {
       case VIEW, LEAVE -> true;
       case CHANGE_DETAILS, MANAGE_INVITATIONS -> role == Role.ADMIN || role == Role.OWNER;
+      case CHANGE_ITEMS -> role != Role.VIEWER;
     };
   }
 
