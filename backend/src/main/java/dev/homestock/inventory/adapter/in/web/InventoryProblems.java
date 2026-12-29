@@ -1,8 +1,11 @@
 package dev.homestock.inventory.adapter.in.web;
 
+import dev.homestock.inventory.domain.exception.InvalidItemException;
 import dev.homestock.inventory.domain.exception.InvalidPlaceException;
+import dev.homestock.inventory.domain.exception.ItemNotFoundException;
 import dev.homestock.inventory.domain.exception.NameTakenException;
 import dev.homestock.inventory.domain.exception.PlaceNotFoundException;
+import dev.homestock.inventory.domain.exception.TooManyItemsException;
 import dev.homestock.inventory.domain.exception.TooManyPlacesException;
 import dev.homestock.inventory.domain.exception.VersionConflictException;
 import org.jspecify.annotations.Nullable;
@@ -20,6 +23,23 @@ class InventoryProblems {
   @ExceptionHandler
   ProblemDetail placeNotFound(PlaceNotFoundException e) {
     return problem(HttpStatus.NOT_FOUND, "place-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail itemNotFound(ItemNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "item-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invalid(InvalidItemException e) {
+    var answer = problem(HttpStatus.BAD_REQUEST, "invalid-item", e.getMessage());
+    answer.setProperty("field", e.field());
+    return answer;
+  }
+
+  @ExceptionHandler
+  ProblemDetail tooMany(TooManyItemsException e) {
+    return problem(HttpStatus.CONFLICT, "too-many-items", e.getMessage());
   }
 
   @ExceptionHandler

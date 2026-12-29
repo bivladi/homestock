@@ -72,6 +72,17 @@ abstract class InventoryTest extends DatabaseTest {
     return api.call(HttpMethod.DELETE, path(rest), token, null);
   }
 
+  /** Adds a place as the MEMBER. */
+  UUID newPlace(String name) {
+    var body = TestApi.JSON.createObjectNode().put("name", name).toString();
+    return idOf(api.add(path("/places"), member, body));
+  }
+
+  static UUID idOf(Answer answer) {
+    assertThat(answer.status().is2xxSuccessful()).as(answer.body().toString()).isTrue();
+    return UUID.fromString(answer.body().get("id").asString());
+  }
+
   static String json(String text) {
     return text.replace('\'', '"');
   }

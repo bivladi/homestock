@@ -4,6 +4,7 @@ import dev.homestock.inventory.domain.model.Place;
 import dev.homestock.inventory.domain.model.PlaceName;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,9 @@ public interface PlaceStore {
 
   /** The place with this name, in upper or lower case. */
   Optional<Place> findByName(UUID householdId, PlaceName name);
+
+  /** Whether each id is a place of the household. True for no ids. */
+  boolean allExist(UUID householdId, Set<UUID> placeIds);
 
   long count(UUID householdId);
 

@@ -38,7 +38,15 @@ public class PlaceEntity {
     this.name = name.value();
   }
 
-  public Place place() {
-    return new Place(Objects.requireNonNull(id, "not saved yet"), name, version);
+  public UUID householdId() {
+    return householdId;
+  }
+
+  public UUID id() {
+    return Objects.requireNonNull(id, "not saved yet");
+  }
+
+  public Place place(long itemCount) {
+    return new Place(id(), name, itemCount, version);
   }
 }

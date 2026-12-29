@@ -26,6 +26,10 @@ spring:
       "[mail.smtp.connectiontimeout]": 10000
       "[mail.smtp.timeout]": 10000
       "[mail.smtp.writetimeout]": 10000
+  jackson:
+    deserialization:
+      # 2.5 for a whole number is refused, not cut to 2.
+      accept-float-as-int: false
   modulith:
     events:
       jdbc:

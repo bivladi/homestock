@@ -58,6 +58,6 @@ class PlacesController implements PlacesApi {
   }
 
   private static Place place(dev.homestock.inventory.domain.model.Place place) {
-    return new Place(place.id(), place.name(), place.version());
+    return new Place(place.id(), place.name(), place.itemCount(), place.version());
   }
 }

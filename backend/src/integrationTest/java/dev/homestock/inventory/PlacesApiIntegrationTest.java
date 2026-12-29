@@ -166,6 +166,39 @@ class PlacesApiIntegrationTest extends InventoryTest {
     assertThat(api.call(HttpMethod.GET, path(other, "/places"), member, null).body()).hasSize(1);
   }
 
+  @Test
+  void countsTheItemsOfAPlaceAndTakesTheLabelOffThem() {
+    var bathroom = newPlace("Bathroom");
+    var kitchen = newPlace("Kitchen");
+    var paper = addItem("Paper", bathroom, kitchen);
+    var soap = addItem("Soap", bathroom);
+    delete(member, "/items/" + addItem("Old brush", bathroom));
+
+    var places = get(viewer, "/places").body();
+    assertThat(places.get(0).get("itemCount").asLong()).isEqualTo(2);
+    assertThat(places.get(1).get("itemCount").asLong()).isEqualTo(1);
+    var renamed = rename(member, bathroom, 0, "Bath").body();
+    assertThat(renamed.get("itemCount").asLong()).isEqualTo(2);
+
+    delete(member, "/places/" + bathroom);
+
+    var left = get(viewer, "/items/" + paper).body();
+    assertThat(left.get("placeIds").valueStream().map(id -> id.asString()))
+        .containsExactly(kitchen.toString());
+    // Somebody may be editing the item at this moment. Their change stays possible.
+    assertThat(left.get("version").asLong()).isZero();
+    assertThat(get(viewer, "/items/" + soap).body().get("placeIds")).isEmpty();
+  }
+
+  private UUID addItem(String name, UUID... places) {
+    var item = TestApi.JSON.createObjectNode().put("name", name);
+    var ids = item.putArray("placeIds");
+    for (var place : places) {
+      ids.add(place.toString());
+    }
+    return idOf(api.add(path("/items"), member, item.toString()));
+  }
+
   /** The last line of defence, should Java have a bug. */
   @Test
   void theDatabaseRefusesASecondPlaceWithTheName() {
@@ -185,9 +218,5 @@ class PlacesApiIntegrationTest extends InventoryTest {
 
   private static tools.jackson.databind.node.ObjectNode body(String name) {
     return TestApi.JSON.createObjectNode().put("name", name);
-  }
-
-  private static UUID idOf(Answer answer) {
-    return UUID.fromString(answer.body().get("id").asString());
   }
 }
