@@ -128,7 +128,7 @@ The household is the tenant and the boundary for permissions. An item has one am
 | Place | household, name | Name unique in the household |
 | Item | household, name, unit, amount, minimum, places; later category and barcode | Amount never negative, or not counted |
 | ItemChange | item, who, when, kind, difference, amount after; later expiry date and price | Append-only; the amount is the sum of its changes |
-| BuyLine | household, item or text, status (TO_BUY, ORDERED, DONE), who ordered it | One open line for each item; the agent adds one only after approval |
+| ShoppingListEntry | household, item or text, status (TO_BUY, ORDERED, DONE), who ordered it | One open entry for each item; the agent adds one only after approval |
 | AuditEvent (later) | actor, on behalf of, action, before and after, trace id | Append-only |
 
 Amounts are whole things, such as rolls or bottles. Later, a value type `Quantity` (amount and unit) converts between g and kg and between ml and l.
