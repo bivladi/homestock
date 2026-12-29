@@ -2,6 +2,7 @@ package dev.homestock.inventory.domain.policy;
 
 import dev.homestock.inventory.domain.enums.ChangeKind;
 import dev.homestock.inventory.domain.exception.CannotUndoException;
+import dev.homestock.inventory.domain.exception.InvalidChangeException;
 import dev.homestock.inventory.domain.exception.NoneLeftException;
 import dev.homestock.inventory.domain.exception.NotCountedException;
 import dev.homestock.inventory.domain.model.Effect;
@@ -15,6 +16,9 @@ public final class Effects {
   private Effects() {}
 
   public static Effect use(Item item, int quantity) {
+    if (quantity == 0 || !ItemDetails.isInRange(quantity)) {
+      throw new InvalidChangeException("quantity", "The quantity must be from 1 to 9999.");
+    }
     var amount = item.amount();
     if (amount == null) {
       throw new NotCountedException();

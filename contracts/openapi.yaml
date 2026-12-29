@@ -15,6 +15,8 @@ tags:
     description: Labels that say where the items of a household are
   - name: items
     description: What a household keeps, and how much of it
+  - name: changes
+    description: What happened to the items of a household. Changes are added, never edited or removed
 
 paths:
   /api/me:
@@ -415,6 +417,80 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/households/{householdId}/changes:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+    get:
+      tags: [changes]
+      operationId: listChanges
+      summary: The activity of a household, newest first, 50 changes at a time
+      parameters:
+        - name: itemId
+          in: query
+          required: false
+          description: Only the changes of this item, which may be removed by now
+          schema: { type: string, format: uuid }
+        - name: before
+          in: query
+          required: false
+          description: Only changes older than this one. For the next page, the id of the last change
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The changes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChangePage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [changes]
+      operationId: addChange
+      summary: Use some of an item, or undo a change. Everyone except a VIEWER
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewChange" }
+      responses:
+        "201":
+          description: Done
+          headers:
+            Location:
+              description: The address of the change
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Change" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/households/{householdId}/changes/{changeId}:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+      - name: changeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [changes]
+      operationId: getChange
+      summary: One change
+      responses:
+        "200":
+          description: The change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Change" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # The token is in the body, because addresses end up in logs.
   /api/invitations/preview:
     post:
@@ -477,7 +553,7 @@ components:
 
   responses:
     BadRequest:
-      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation, invalid-place, invalid-item"
+      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation, invalid-place, invalid-item, invalid-change"
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -494,7 +570,7 @@ components:
       description: >-
         No such household, or the caller is not a member: household-not-found. No such member
         in it: member-not-found. No such pending invitation in it: invitation-not-found.
-        No such place or item in it: place-not-found, item-not-found.
+        No such place, item or change in it: place-not-found, item-not-found, change-not-found.
         The link of an invitation is expired, revoked, used or unknown: invitation-not-valid
       content:
         application/problem+json:
@@ -505,7 +581,9 @@ components:
         owner: last-owner. The invited address belongs to a member: already-member. The
         household has 20 pending invitations: too-many-invitations. The household already has a place
         or item with this name: name-taken. It has 50 places: too-many-places. It has 1000 items:
-        too-many-items
+        too-many-items. There is less of the item than somebody wants to use: none-left. The item
+        is not counted: not-counted. The change was undone before: already-undone. It is of a kind
+        that stays, or the item has changed too much since: cannot-undo
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -635,6 +713,87 @@ components:
         runningLow:
           type: boolean
           description: Marks the item as low, or takes the mark away
+
+    ChangeType:
+      type: string
+      description: >-
+        CORRECTED is a new amount, or the start or end of counting. RUNNING_LOW sets the mark or
+        takes it away
+      enum: [ADDED, USED, CORRECTED, RUNNING_LOW, UNDO, REMOVED]
+
+    Change:
+      type: object
+      description: Something that happened to an item
+      required: [id, type, itemId, itemName, itemRemoved, userName, at, undone, undoable]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/ChangeType" }
+        itemId: { type: string, format: uuid }
+        itemName:
+          type: string
+          description: The name it has now, or had when it was removed
+        itemRemoved: { type: boolean }
+        userName:
+          type: string
+          description: The display name of who did it, who may have left the household
+        at: { type: string, format: date-time }
+        amountDifference:
+          type: integer
+          format: int32
+          description: Missing when the change did not touch the amount
+        amountAfter:
+          type: integer
+          format: int32
+          description: Missing when the item was not counted afterwards
+        counting:
+          type: boolean
+          description: true when the change started counting, false when it stopped. Otherwise missing
+        runningLow:
+          type: boolean
+          description: true when the change set the mark, false when it took it away. Otherwise missing
+        undoes:
+          type: string
+          format: uuid
+          description: The change that this one reversed
+        undone:
+          type: boolean
+          description: Whether somebody has undone it
+        undoable:
+          type: boolean
+          description: >-
+            Whether it is worth offering to undo it. The answer may still be cannot-undo, which
+            depends on what the item is like then
+
+    ChangePage:
+      type: object
+      required: [changes, more]
+      properties:
+        changes:
+          type: array
+          items: { $ref: "#/components/schemas/Change" }
+        more:
+          type: boolean
+          description: Whether there are older ones
+
+    NewChange:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [USED, UNDO]
+        itemId:
+          type: string
+          format: uuid
+          description: For USED
+        quantity:
+          type: integer
+          format: int32
+          description: For USED, 1 to 9999. 1 when left out
+        changeId:
+          type: string
+          format: uuid
+          description: For UNDO, the change to reverse
 
     Place:
       type: object
