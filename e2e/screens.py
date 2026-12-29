@@ -42,7 +42,13 @@ def create_household(page: Page, name: str) -> None:
     expect(page.get_by_role("heading", name=name)).to_be_visible()
 
 
+def open_tab(page: Page, name: str) -> None:
+    """On the page of a household."""
+    page.get_by_role("navigation", name="Household").get_by_role("link", name=name).click()
+
+
 def invite(page: Page, email: str, role: str) -> None:
+    open_tab(page, "Settings")
     page.get_by_label("Email").fill(email)
     page.get_by_label("Role", exact=True).select_option(role)
     page.get_by_role("button", name="Invite").click()

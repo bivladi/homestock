@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router";
 
 import { getMe, type Me, signInUrl } from "../shared/api";
@@ -6,6 +7,7 @@ import { Home } from "../features/households/Home";
 import { HouseholdPage } from "../features/households/HouseholdPage";
 import { InvitationPage } from "../features/invitations/InvitationPage";
 import { takeTokenFromAddress } from "../features/invitations/invitationToken";
+import { newQueryClient } from "../shared/queries";
 import { Layout } from "./Layout";
 
 type State =
@@ -13,6 +15,7 @@ type State =
 
 export function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [queryClient] = useState(newQueryClient);
 
   useEffect(() => {
     // Before anything can fail: the token of an invitation must not stay in the address.
@@ -29,16 +32,18 @@ export function App() {
 
   if (state.kind === "signedIn") {
     return (
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout me={state.me} />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/households/:id" element={<HouseholdPage me={state.me} />} />
-            <Route path="/invitation" element={<InvitationPage me={state.me} />} />
-            <Route path="*" element={<p>This page does not exist.</p>} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout me={state.me} />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/households/:id/*" element={<HouseholdPage me={state.me} />} />
+              <Route path="/invitation" element={<InvitationPage me={state.me} />} />
+              <Route path="*" element={<p>This page does not exist.</p>} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </QueryClientProvider>
     );
   }
   if (state.kind === "signedOut") {

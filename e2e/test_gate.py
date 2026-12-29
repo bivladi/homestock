@@ -5,7 +5,7 @@ import uuid
 import pytest
 from conftest import APP, Mailbox, NewPerson
 from playwright.sync_api import Page, expect
-from screens import choose_password, create_household, invite, register, sign_in
+from screens import choose_password, create_household, invite, open_tab, register, sign_in
 
 pytestmark = [pytest.mark.docker, pytest.mark.usefixtures("stack")]
 
@@ -34,6 +34,8 @@ def accept(page: Page, household: str) -> None:
     offer = f'Anna Adams invited you to "{household}" as MEMBER'
     expect(page.get_by_text(offer)).to_be_visible()
     page.get_by_role("button", name="Accept").click()
+    expect(page.get_by_role("heading", name="Items")).to_be_visible()
+    open_tab(page, "Settings")
     expect(page.get_by_role("listitem", name="Kim Kay")).to_contain_text("MEMBER")
 
 

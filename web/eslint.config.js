@@ -73,7 +73,7 @@ export default defineConfig(
   ),
   refuseImports(
     "src/features/households/**/*.{ts,tsx}",
-    "/(app|features)/|^(\\./)*\\.\\./(?!\\.\\./|members/|invitations/)",
-    "households uses only itself, members, invitations and shared.",
+    "/(app|features)/|^(\\./)*\\.\\./(?!\\.\\./|members/|invitations/|inventory/)",
+    "households uses only itself, members, invitations, inventory and shared.",
   ),
 );

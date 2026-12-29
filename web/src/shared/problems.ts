@@ -3,7 +3,7 @@
 import type { Problem } from "./client";
 
 const messages: Record<string, string> = {
-  "version-conflict": "Someone else changed this household. Reload to see the latest version.",
+  "version-conflict": "Someone else changed this first. Reload to see the latest version.",
   "not-allowed": "Your role does not allow this.",
   "household-not-found": "This household or member no longer exists for you. Reload the page.",
   "member-not-found": "This household or member no longer exists for you. Reload the page.",
