@@ -27,6 +27,8 @@ spring:
       "[mail.smtp.timeout]": 10000
       "[mail.smtp.writetimeout]": 10000
   jackson:
+    # A value that does not exist is left out, as the contract says, not sent as null.
+    default-property-inclusion: non_null
     deserialization:
       # 2.5 for a whole number is refused, not cut to 2.
       accept-float-as-int: false

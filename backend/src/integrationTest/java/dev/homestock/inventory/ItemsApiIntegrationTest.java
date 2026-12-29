@@ -87,8 +87,8 @@ class ItemsApiIntegrationTest extends InventoryTest {
     assertThat(item.get("placeIds")).isEmpty();
     assertThat(item.get("version").asLong()).isZero();
     // Not counted, and without a unit.
-    assertThat(item.hasNonNull("amount")).isFalse();
-    assertThat(item.hasNonNull("unit")).isFalse();
+    assertThat(item.has("amount")).isFalse();
+    assertThat(item.has("unit")).isFalse();
   }
 
   @Test
@@ -250,7 +250,7 @@ class ItemsApiIntegrationTest extends InventoryTest {
 
     var raised = change(member, item, "{'version': 1, 'minimum': 4, 'unit': ''}").body();
     assertThat(raised.get("low").asBoolean()).isTrue();
-    assertThat(raised.hasNonNull("unit")).isFalse();
+    assertThat(raised.has("unit")).isFalse();
     assertThat(raised.get("name").asString()).isEqualTo("Oat milk");
 
     // Places alone are a change too.
