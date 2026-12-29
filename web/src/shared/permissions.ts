@@ -19,6 +19,11 @@ export function mayChangeItems(role: Role): boolean {
   return role !== "VIEWER";
 }
 
+/** Phase 1, spec 2.6: who uses items, corrects amounts and undoes changes. */
+export function mayChangeAmounts(role: Role): boolean {
+  return role !== "VIEWER";
+}
+
 const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
 
 /** Most rights first. */

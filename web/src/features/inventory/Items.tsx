@@ -3,11 +3,14 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 
 import { byName, compareNames } from "../../shared/byName";
-import { mayChangeItems } from "../../shared/permissions";
+import { mayChangeAmounts, mayChangeItems } from "../../shared/permissions";
 import { failureMessage, unwrap } from "../../shared/queries";
 import { amountText } from "./amountText";
 import { type Household, type Item, listItems, loaded } from "./inventoryCalls";
+import { Notice } from "./Notice";
+import { UseOne } from "./UseOne";
 import { usePlaces } from "./usePlaces";
+import { useTap } from "./useTap";
 
 /** As the server compares names: case, spaces in a row and the way "é" is stored do not matter. */
 function comparable(text: string): string {
@@ -23,6 +26,7 @@ export function Items({ household }: { household: Household }) {
     select: byName<Item>,
   });
   const places = usePlaces(household.id);
+  const { notice, use, undo } = useTap(household.id);
   const [search, setSearch] = useState("");
   const [placeId, setPlaceId] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
@@ -108,6 +112,9 @@ export function Items({ household }: { household: Household }) {
                       {amountText(item)}
                       {item.low && <span className="low">low</span>}
                     </span>
+                    {item.amount !== undefined && mayChangeAmounts(household.role) && (
+                      <UseOne item={item} onUse={use} />
+                    )}
                   </div>
                   {where.length > 0 && <span className="where">{where.join(", ")}</span>}
                 </li>
@@ -116,6 +123,7 @@ export function Items({ household }: { household: Household }) {
           </ul>
         </>
       )}
+      <Notice notice={notice} onUndo={undo} />
     </section>
   );
 }
