@@ -48,5 +48,6 @@ The local stack reads the realm file and `init.sh` in `deploy/compose/` only on 
 - In Java, mark a value that may be null with `@Nullable` from `org.jspecify.annotations`. The build refuses unsafe use of it.
 - Never silence a finding of a check without a comment that says why it is safe.
 - A decision with lasting impact gets an ADR in `docs/adr/`.
+- Never change `docs/high-level-design.md` without asking first. [docs/process.md](docs/process.md#changing-the-high-level-design) says when and how.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org). They carry no `Co-Authored-By` line for an AI tool.
 - A commit that adds a skill or hook says what prompted it: repeated work, a mistake or a clear risk.

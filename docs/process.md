@@ -12,6 +12,15 @@ Homestock is built in phases (see the [roadmap](high-level-design.md#13-roadmap)
 
 A decision with lasting impact gets an ADR in [`docs/adr/`](adr), written with the `write-adr` skill.
 
+## Changing the high-level design
+
+The [high-level design](high-level-design.md) is approved by a person. An agent never edits it without asking first, not even to match a new spec. Only typing errors and broken links are free to fix.
+
+- **When it changes:** only when a decision contradicts it, for example on what a module owns, how data is modelled, security, technology, or which phase delivers something. When a phase builds less than planned or adds detail, that belongs in its spec, and the design stays as it is.
+- **How to ask:** the spec lists each change in a section "Changes this needs in the high-level design": what it says now, what is proposed, and why. The person approves or refuses each one. Approving the spec does not approve them.
+- **After a yes:** the approved changes, and nothing else, go into the design in a commit of their own, with the new date in its status line. A decision with lasting impact also gets an ADR.
+- **Until then** the design counts, and no plan may build on a change that is still open.
+
 ## Where to find what
 
 | Question | Where |
