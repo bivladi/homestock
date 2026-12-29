@@ -19,7 +19,7 @@ A household no longer runs out of things. People tap when they use something, th
 
 ### Not in this phase
 
-- Expiry dates, prices, spending and waste charts, barcodes and product details. They are [planned for later](../high-level-design.md#planned-for-later).
+- Expiry dates, prices, spending and waste charts, barcodes and product details. They stay planned for a later phase.
 - Amounts per place. Places are labels; see 3.2 for how amounts could be added.
 - Grams, litres and converting between units
 - Several lists, shops, and what to buy where
@@ -232,3 +232,16 @@ These were not discussed and are proposals:
 | Is a household deleted for good? | Yes, at once, after typing its name |
 | How long is the link to confirm an address valid? | 24 hours |
 | When does the first deployment come? | After step 2, so a problem with memory shows early |
+
+## 7. Changes this needs in the high-level design
+
+The high-level design still says something else on these points. It has not been changed: each point needs its own approval first (see [process](../process.md#changing-the-high-level-design)).
+
+| # | High-level design now | Proposed | Why |
+|---|---|---|---|
+| 1 | Stock is an amount for each item and location; a location has a type | One amount for each item; places are labels | Entering a room for every use is work that nobody needs yet |
+| 2 | Shopping lists that are DRAFT, ACTIVE or DONE | One "to buy" list with orders on their way | One list is enough, and orders must not be made twice |
+| 3 | `Quantity` converts between g and kg, ml and l | Whole things in Phase 1, `Quantity` later | People will tap, not measure |
+| 4 | Phase 1 has expiry dates, spending, Open Food Facts and events | Events move to Phase 2, the others to a later phase | They do not help a household to avoid running out |
+| 5 | Modules `shopping`, `insights` and `audit` | They stay planned. In Phase 1, `inventory` holds the list and the record of changes | "Arrived" changes a line and an amount together |
+| 6 | Entity history with Hibernate Envers | Our own record of each change | Activity and undo need who, what and why, not only old values |

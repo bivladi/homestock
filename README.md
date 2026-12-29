@@ -1,8 +1,8 @@
 # Homestock
 
-Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
+Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low or about to expire, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
 
-**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. Items, places and the list of what to buy come next, and the AI agent after them. See the [roadmap](docs/high-level-design.md#13-roadmap).
+**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. Places, items and shopping lists come next, and the AI agent after them. See the [roadmap](docs/high-level-design.md#13-roadmap).
 
 ## How it is built
 
