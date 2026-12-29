@@ -55,11 +55,21 @@ def invite(page: Page, email: str, role: str) -> None:
     expect(page.get_by_role("status")).to_have_text(f"Invited {email}.")
 
 
-def add_item(page: Page, name: str, amount: int, unit: str = "", new_place: str = "") -> None:
-    """From the tab "Items", and back to it."""
+def come_back_to_the_tab(page: Page) -> None:
+    """As if the person had looked at another browser tab. The page then loads again."""
+    page.evaluate("window.dispatchEvent(new Event('visibilitychange', { bubbles: true }))")
+
+
+def add_item(
+    page: Page, name: str, amount: int | None, unit: str = "", new_place: str = ""
+) -> None:
+    """From the tab "Items", and back to it. Without an amount, it is not counted."""
     page.get_by_role("link", name="Add item").click()
     page.get_by_role("textbox", name="Name", exact=True).fill(name)
-    page.get_by_role("textbox", name="Amount").fill(str(amount))
+    if amount is None:
+        page.get_by_role("checkbox", name="Count this item").uncheck()
+    else:
+        page.get_by_role("textbox", name="Amount").fill(str(amount))
     page.get_by_role("textbox", name="Unit").fill(unit)
     if new_place:
         page.get_by_role("textbox", name="New place").fill(new_place)

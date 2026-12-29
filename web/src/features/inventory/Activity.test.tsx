@@ -96,6 +96,8 @@ it("undoes a change and shows what became of it", async () => {
   });
   expect(screen.getByRole("status")).toHaveTextContent("Undone.");
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  // Its button is gone, so the keyboard stays on the change itself.
+  expect(screen.getAllByRole("listitem")[1]).toHaveFocus();
   expect(await sentBodies(fetchMock, `POST ${changes}`)).toEqual([
     { type: "UNDO", changeId: usedPaper.id },
   ]);

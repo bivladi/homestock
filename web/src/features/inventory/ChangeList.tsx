@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 import { mayChangeAmounts } from "../../shared/permissions";
@@ -32,35 +33,15 @@ export function ChangeList({
       {changes?.length === 0 && <p>Nothing has happened yet.</p>}
       {changes !== undefined && changes.length > 0 && (
         <ul className="list">
-          {changes.map((change) => {
-            const text = changeText(change);
-            return (
-              <li key={change.id} className="row">
-                <div className="change">
-                  {itemId === undefined && !change.itemRemoved ? (
-                    <Link to={`/households/${household.id}/items/${change.itemId}`}>{text}</Link>
-                  ) : (
-                    text
-                  )}
-                  <span className="where">
-                    <time dateTime={change.at}>{time.format(new Date(change.at))}</time>
-                    {change.undone && " · undone"}
-                  </span>
-                </div>
-                {change.undoable && mayChangeAmounts(household.role) && (
-                  <button
-                    type="button"
-                    aria-label={`Undo: ${text}`}
-                    onClick={() => {
-                      onUndo(change);
-                    }}
-                  >
-                    Undo
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          {changes.map((change) => (
+            <ChangeRow
+              key={change.id}
+              household={household}
+              change={change}
+              withLink={itemId === undefined}
+              onUndo={onUndo}
+            />
+          ))}
         </ul>
       )}
       {error !== null && <p role="alert">{failureMessage(error)}</p>}
@@ -75,5 +56,56 @@ export function ChangeList({
         </button>
       )}
     </>
+  );
+}
+
+function ChangeRow({
+  household,
+  change,
+  withLink,
+  onUndo,
+}: {
+  household: Household;
+  change: Change;
+  withLink: boolean;
+  onUndo: (change: Change) => void;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+  const clicked = useRef(false);
+  const text = changeText(change);
+
+  useEffect(() => {
+    // The button goes away with the undo, and the focus with it. The change itself stays.
+    if (clicked.current && change.undone && document.activeElement === document.body) {
+      row.current?.focus();
+    }
+  }, [change.undone]);
+
+  return (
+    <li ref={row} tabIndex={-1} className="row">
+      <div className="change">
+        {withLink && !change.itemRemoved ? (
+          <Link to={`/households/${household.id}/items/${change.itemId}`}>{text}</Link>
+        ) : (
+          text
+        )}
+        <span className="where">
+          <time dateTime={change.at}>{time.format(new Date(change.at))}</time>
+          {change.undone && " · undone"}
+        </span>
+      </div>
+      {change.undoable && mayChangeAmounts(household.role) && (
+        <button
+          type="button"
+          aria-label={`Undo: ${text}`}
+          onClick={() => {
+            clicked.current = true;
+            onUndo(change);
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </li>
   );
 }
