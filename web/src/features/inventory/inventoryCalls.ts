@@ -87,6 +87,23 @@ export async function removeItem(householdId: string, itemId: string): Promise<R
   );
 }
 
+/** Newest first. The next page starts before the last change of the one before. */
+export async function listChanges(
+  householdId: string,
+  itemId?: string,
+  before?: string,
+): Promise<Result<ChangePage>> {
+  const query = {
+    ...(itemId === undefined ? {} : { itemId }),
+    ...(before === undefined ? {} : { before }),
+  };
+  return send(
+    client.GET("/api/households/{householdId}/changes", {
+      params: { path: { householdId }, query },
+    }),
+  );
+}
+
 /** The same key again changes nothing and answers with the first change. */
 export async function addChange(
   householdId: string,

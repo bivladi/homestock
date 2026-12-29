@@ -260,6 +260,26 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+.row > .amount {
+  margin-left: auto;
+}
+
+.change {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.change > .where {
+  display: block;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 /* Large enough for a thumb. */
 .row > .use-one {
   min-width: 2.75rem;

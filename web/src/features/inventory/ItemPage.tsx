@@ -3,32 +3,30 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { Confirm } from "../../shared/Confirm";
-import { mayChangeItems } from "../../shared/permissions";
+import { mayChangeAmounts, mayChangeItems } from "../../shared/permissions";
 import { problemMessage } from "../../shared/problems";
 import { failureMessage, unwrap } from "../../shared/queries";
 import { amountText } from "./amountText";
-import {
-  changeItem,
-  getItem,
-  type Household,
-  type Item,
-  type ItemChanges,
-  loaded,
-  removeItem,
-} from "./inventoryCalls";
-import { ItemForm } from "./ItemForm";
-import { useBackToItems } from "./useBackToItems";
+import { ChangeList } from "./ChangeList";
+import { CorrectAmount } from "./CorrectAmount";
+import { getItem, type Household, type Item, loaded, removeItem } from "./inventoryCalls";
+import { Notice } from "./Notice";
+import { useBackAfterChange } from "./useBackAfterChange";
+import { useItemPatch } from "./useItemPatch";
 import { usePlaces } from "./usePlaces";
+import { useTap } from "./useTap";
+import { UseOne } from "./UseOne";
 
-/** One item: to change it, or only to see it. */
+/** One item: what it is, what a person can do with it, and what happened to it. */
 export function ItemPage({ household }: { household: Household }) {
   const { itemId = "" } = useParams();
   const { data: item, error } = useQuery({
     queryKey: loaded.item(household.id, itemId),
     queryFn: async () => unwrap(await getItem(household.id, itemId)),
-    // Forgotten when the page closes. The form would start from the item as it was last time.
+    // Forgotten when the page closes, so it never starts with an old amount.
     gcTime: 0,
   });
+  const { notice, use, undo } = useTap(household.id);
 
   return (
     <>
@@ -38,18 +36,93 @@ export function ItemPage({ household }: { household: Household }) {
       {item === undefined && error === null && <p>Loading…</p>}
       {item === undefined && error !== null && <p role="alert">{failureMessage(error)}</p>}
       {item !== undefined && (
-        <section className="card">
-          <h2>{item.name}</h2>
-          <p>
-            <span>{amountText(item)}</span>
-            {item.low && <span className="low">low</span>}
-          </p>
-          {!mayChangeItems(household.role) && <Details householdId={household.id} item={item} />}
-        </section>
+        <>
+          <section className="card">
+            <h2>{item.name}</h2>
+            <div className="row">
+              <span>
+                <span>{amountText(item)}</span>
+                {item.low && <span className="low">low</span>}
+              </span>
+              {item.amount !== undefined && mayChangeAmounts(household.role) && (
+                <UseOne item={item} onUse={use} />
+              )}
+            </div>
+            <Details householdId={household.id} item={item} />
+            {mayChangeAmounts(household.role) && (
+              <ChangeAmount key={item.id} householdId={household.id} item={item} />
+            )}
+            {mayChangeItems(household.role) && (
+              <RemoveItem key={`${item.id}-remove`} household={household} item={item} />
+            )}
+          </section>
+          <section className="card">
+            <h2>Activity</h2>
+            <ChangeList household={household} itemId={item.id} onUndo={undo} />
+            <Notice notice={notice} />
+          </section>
+        </>
       )}
-      {item !== undefined && mayChangeItems(household.role) && (
-        <EditItem key={item.id} household={household} item={item} />
-      )}
+    </>
+  );
+}
+
+function ChangeAmount({ householdId, item }: { householdId: string; item: Item }) {
+  const patch = useItemPatch(householdId, item);
+  const [correcting, setCorrecting] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const correctButton = useRef<HTMLButtonElement>(null);
+  const wasCorrecting = useRef(false);
+  const marking = useRef(false);
+
+  useEffect(() => {
+    // Only when the focus was lost: the person may have moved on meanwhile.
+    if (wasCorrecting.current && !correcting && document.activeElement === document.body) {
+      correctButton.current?.focus();
+    }
+    wasCorrecting.current = correcting;
+  }, [correcting]);
+
+  async function mark() {
+    // A second click before the answer would be based on an old version.
+    if (marking.current) return;
+    marking.current = true;
+    setFailure(undefined);
+    const problem = await patch({ runningLow: !item.runningLow });
+    marking.current = false;
+    if (problem !== undefined) setFailure(problemMessage(problem));
+  }
+
+  if (correcting) {
+    return (
+      <CorrectAmount
+        householdId={householdId}
+        item={item}
+        onClose={() => {
+          setCorrecting(false);
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <div className="actions">
+        <button
+          ref={correctButton}
+          type="button"
+          onClick={() => {
+            setFailure(undefined);
+            setCorrecting(true);
+          }}
+        >
+          Correct
+        </button>
+        <button type="button" onClick={() => void mark()}>
+          {item.runningLow ? "Not running low" : "Running low"}
+        </button>
+        <Link to={`/households/${householdId}/items/${item.id}/edit`}>Edit</Link>
+      </div>
+      {failure !== undefined && <p role="alert">{failure}</p>}
     </>
   );
 }
@@ -79,14 +152,8 @@ function Details({ householdId, item }: { householdId: string; item: Item }) {
   );
 }
 
-function sameIds(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
-}
-
-function EditItem({ household, item }: { household: Household; item: Item }) {
-  // What the person saw when they started. A newer item must not be overwritten with their change.
-  const [seen] = useState(item);
-  const backToItems = useBackToItems(household.id);
+function RemoveItem({ household, item }: { household: Household; item: Item }) {
+  const backToItems = useBackAfterChange(household.id, `/households/${household.id}/items`);
   const [asking, setAsking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -116,23 +183,6 @@ function EditItem({ household, item }: { household: Household; item: Item }) {
 
   return (
     <>
-      <ItemForm
-        householdId={household.id}
-        initial={{ ...seen, unit: seen.unit ?? "" }}
-        withAmount={false}
-        submitLabel="Save"
-        onSubmit={async (values) => {
-          const changes: ItemChanges = { version: seen.version };
-          if (values.name !== seen.name) changes.name = values.name;
-          if (values.unit !== (seen.unit ?? "")) changes.unit = values.unit;
-          if (values.minimum !== seen.minimum) changes.minimum = values.minimum;
-          if (!sameIds(values.placeIds, seen.placeIds)) changes.placeIds = values.placeIds;
-          const answer = await changeItem(household.id, seen.id, changes);
-          if (!answer.ok) return answer.problem;
-          void backToItems();
-          return undefined;
-        }}
-      />
       {failure !== undefined && <p role="alert">{failure}</p>}
       {asking ? (
         <Confirm

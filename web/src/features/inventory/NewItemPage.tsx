@@ -5,13 +5,13 @@ import { mayChangeItems } from "../../shared/permissions";
 import { useAddKey } from "./addKey";
 import { addItem, type Household, type NewItem } from "./inventoryCalls";
 import { ItemForm } from "./ItemForm";
-import { useBackToItems } from "./useBackToItems";
+import { useBackAfterChange } from "./useBackAfterChange";
 
 const PRESET_MINIMUM = 2;
 
 export function NewItemPage({ household }: { household: Household }) {
   const keys = useAddKey();
-  const backToItems = useBackToItems(household.id);
+  const backToItems = useBackAfterChange(household.id, `/households/${household.id}/items`);
   // An earlier try got no answer, so the item may exist already.
   const answerLost = useRef(false);
 

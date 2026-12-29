@@ -298,6 +298,23 @@ it("opens the items first, with tabs to the rest", async () => {
   expect(tabs().getByRole("link", { name: "Items" })).not.toHaveAttribute("aria-current");
 });
 
+it("has the activity between the items and the settings", async () => {
+  fakeBff({
+    [`GET /api/households/${apartment.id}`]: Response.json(apartment),
+    [`GET /api/households/${apartment.id}/changes`]: Response.json({ changes: [], more: false }),
+  });
+  renderPage(apartment.id, "");
+  await screen.findByRole("heading", { name: "Items" });
+  expect(
+    tabs()
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Items", "Activity", "Settings"]);
+  await userEvent.click(tabs().getByRole("link", { name: "Activity" }));
+  expect(await screen.findByText("Nothing has happened yet.")).toBeInTheDocument();
+  expect(tabs().getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+});
+
 it("shows no tabs for an unknown household", async () => {
   fakeBff({ "GET /api/households/x": problem(404, "household-not-found", "No.") });
 
