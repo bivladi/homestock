@@ -1,6 +1,6 @@
 # Homestock: high-level design
 
-Status: approved · 2026-12-16
+Status: approved · 2026-12-16, changed 2026-12-29
 
 This is the starting point for the system: what it does, how it is split, and the decisions that shape it. Detailed designs live in `docs/specs/`, individual decisions in `docs/adr/`.
 
@@ -41,7 +41,7 @@ Users work through a web app and through an AI agent they can chat with. The age
 | Tenancy | A user can belong to many households, with one role in each | Matches how people share homes and offices |
 | Agent changes | Every change needs the user's approval | Safety and trust |
 | Agent access | The agent uses MCP tools hosted by Java, with a token for the user | Same permissions and audit as a person |
-| Business data access | Spring Data JPA with Hibernate, schema owned by Flyway | Little mapping code, and entity history with Envers |
+| Business data access | Spring Data JPA with Hibernate, schema owned by Flyway | Little mapping code |
 | Messaging | Postgres outbox with HTTP delivery, no broker | Low volume and a single consumer |
 | Identity | Keycloak, standard OIDC only | Full control now, replaceable later |
 | BFF | Spring Cloud Gateway, Server Web MVC variant | Spring Session JDBC is documented for servlet apps only, so the reactive variant would need Redis |
@@ -96,10 +96,10 @@ flowchart TB
 | Module | Responsibility |
 |---|---|
 | `households` | Users, households, memberships, roles, invitations |
-| `inventory` | Locations, items, stock, expiry |
-| `shopping` | Shopping lists |
-| `insights` | Read models for dashboards, low-stock and expiry detection |
-| `audit` | Append-only record of who did what |
+| `inventory` | Items, places, amounts and the record of their changes; the "to buy" list until `shopping` exists; later expiry |
+| `shopping` (later) | The "to buy" list |
+| `insights` (later) | Read models for dashboards, low-stock and expiry detection |
+| `audit` (later) | Append-only record of who did what |
 | `agenttools` | MCP server that exposes the other modules as tools |
 
 **Python AI service** (FastAPI, LangGraph). Owns everything AI: the agent graph, conversations, runs, approvals, digests, feedback and evals. It has no access to business tables and reaches business data only through Java's tools and events. It is not exposed to the internet.
@@ -115,7 +115,7 @@ flowchart TB
 
 ## 4. Domain model
 
-The household is the tenant and the boundary for permissions. Stock is tracked per item and location, so "what is in the freezer" and "what expires this week" are simple queries.
+The household is the tenant and the boundary for permissions. An item has one amount for the whole household. Places are labels that say where to look, so "what is in the freezer" is a simple filter.
 
 ### Business data (Java, `core`)
 
@@ -125,13 +125,13 @@ The household is the tenant and the boundary for permissions. Stock is tracked p
 | Household | name, timezone, currency | At least one OWNER |
 | Membership | user, household, role | One role per user and household |
 | Invitation | household, role, token, expiry | Only OWNER and ADMIN can invite |
-| Location | household, name, type (fridge, freezer, pantry, shelf) | Name unique in the household |
-| Item | household, name, category, unit, barcode, minimum stock | Unit fixed once stock exists |
-| StockEntry | item, location, quantity, expiry date, purchase date, price | Never negative; optimistic locking |
-| ShoppingList | household, status (DRAFT, ACTIVE, DONE), source (USER, AGENT), lines | An agent list exists only after approval, and starts as ACTIVE |
-| AuditEvent | actor, on behalf of, action, before and after, trace id | Append-only |
+| Place | household, name | Name unique in the household |
+| Item | household, name, unit, amount, minimum, places; later category and barcode | Amount never negative, or not counted |
+| ItemChange | item, who, when, kind, difference, amount after; later expiry date and price | Append-only; the amount is the sum of its changes |
+| BuyLine | household, item or text, status (TO_BUY, ORDERED, DONE), who ordered it | One open line for each item; the agent adds one only after approval |
+| AuditEvent (later) | actor, on behalf of, action, before and after, trace id | Append-only |
 
-Quantities are a value type, `Quantity` (amount and unit), which converts between g and kg and between ml and l, and supports pieces.
+Amounts are whole things, such as rolls or bottles. Later, a value type `Quantity` (amount and unit) converts between g and kg and between ml and l.
 
 ### AI data (Python, `ai`)
 
@@ -147,7 +147,7 @@ Quantities are a value type, `Quantity` (amount and unit), which converts betwee
 
 ### Events
 
-`MemberJoined`, `StockAdjusted`, `StockConsumed`, `ItemExpiringSoon`, `LowStockDetected`, `ShoppingListConfirmed`. Each has a versioned JSON Schema.
+`MemberJoined`, `StockAdjusted`, `StockConsumed`, `ItemExpiringSoon`, `LowStockDetected`, `OrderArrived`. Each has a versioned JSON Schema. Events start in Phase 2, `ItemExpiringSoon` together with expiry dates.
 
 ## 5. AI agent
 
@@ -211,9 +211,9 @@ Running the full set nightly would mean about 1,500 conversations a month, which
 
 | Dashboard | Who sees it | Content |
 |---|---|---|
-| Household overview | Every member | Stock by location, expiring in 7 days, low stock, recent activity |
-| Spending and waste | OWNER and ADMIN | Spend per month, most used items, items that expired unused |
-| All my households | The signed-in user | Low stock and expiry across their households |
+| Household overview | Every member | What is low, to buy and on its way, recent activity; later what expires in 7 days |
+| Spending and waste (later) | OWNER and ADMIN | Spend per month, most used items, items that expired unused |
+| All my households | The signed-in user | Low stock across their households; later expiry |
 | Agent operations | Platform admin | Runs, cost, p95 latency, tool errors, approval rate, eval trend |
 | Platform health | Platform admin | SLOs, error rates, traces |
 
@@ -264,7 +264,7 @@ One trace id links the user's click, the Java request, the agent run, each model
 - **AI metrics:** tokens, cost, latency, tool calls, eval scores.
 - **Starting SLOs:** 99.5% API availability, and p95 under 300 ms for reads, with burn-rate alerts.
 - **Audit trail:** business actions with actor, on whose behalf, before and after. Users see it as household activity. Agent actions also link to the run and the approval.
-- **Entity history:** Hibernate Envers for items and stock.
+- **Item history:** our own record of each change of an amount: who, what, when and the result.
 
 Dashboards and alert rules are kept as code in the repository.
 
@@ -273,7 +273,7 @@ Dashboards and alert rules are kept as code in the repository.
 | Integration | Purpose | If it fails |
 |---|---|---|
 | LLM provider | The agent | Fallback model, then a clear error; the rest of the app keeps working |
-| Open Food Facts | Product details by barcode | Cache and circuit breaker; the user types the details |
+| Open Food Facts (later) | Product details by barcode | Cache and circuit breaker; the user types the details |
 | Email (Mailpit locally) | Invitations and expiry reminders | Retry from the outbox |
 
 ## 10. Technology
@@ -336,10 +336,11 @@ Each phase ends with a working system that passes its gate.
 | Phase | Scope | Gate |
 |---|---|---|
 | 0. Foundation | Login through every layer, households, members and roles | A user signs in, creates a household and invites a member; CI is green |
-| 1. Core domain | Locations, items, stock, shopping lists, audit, household dashboards, Open Food Facts, events; a first basic deployment | A household can track stock and lists; module boundaries are checked in CI; the app is online with test data only |
-| 2. AI service | Agent, MCP tools, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
+| 1. Core domain | Items, places as labels, amounts with their history, the "to buy" list; a first basic deployment | A household can track amounts and what to buy; module boundaries are checked in CI; the app is online with test data only |
+| 2. AI service | Agent, MCP tools, events, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
 | 3. Production | Google login, rate limits, Argo CD, backups, signed images, tracing, dashboards, alerts | A backup has been restored successfully; one trace runs from click to audit |
 | 4. Launch | Digests, agent operations dashboard, cost limits, feedback into evals, data export and account deletion | Safe for real users and their data |
+| Later, phase to be decided | Expiry dates, spending and waste, Open Food Facts, `Quantity`, a general audit | Set in the spec of that phase |
 
 ### Phase 0 steps
 

@@ -233,11 +233,11 @@ These were not discussed and are proposals:
 | How long is the link to confirm an address valid? | 24 hours |
 | When does the first deployment come? | After step 2, so a problem with memory shows early |
 
-## 7. Changes this needs in the high-level design
+## 7. Changes in the high-level design
 
-The high-level design still says something else on these points. It has not been changed: each point needs its own approval first (see [process](../process.md#changing-the-high-level-design)).
+All six were approved on 2026-12-29 and are in the high-level design (see [process](../process.md#changing-the-high-level-design)).
 
-| # | High-level design now | Proposed | Why |
+| # | Before | Now | Why |
 |---|---|---|---|
 | 1 | Stock is an amount for each item and location; a location has a type | One amount for each item; places are labels | Entering a room for every use is work that nobody needs yet |
 | 2 | Shopping lists that are DRAFT, ACTIVE or DONE | One "to buy" list with orders on their way | One list is enough, and orders must not be made twice |
