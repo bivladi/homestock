@@ -10,6 +10,9 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 ## 1. Contract: `contracts/openapi.yaml`
 
 - Add the operation under its path, with `operationId` (a verb and a noun, such as `updateHousehold`) and the feature's tag. The tag names the generated Java interface (`households` → `HouseholdsApi`).
+- Paths name things, never actions: `/items/{itemId}`, not `/items/{itemId}/rename`. A state is a field that `PATCH` changes. Something that happens and stays, such as a change of an amount, is a thing of its own that is added with `POST`.
+- A `POST` that adds something takes the `Idempotency-Key` header (`components/parameters/IdempotencyKey`) and answers 201 with `Location`. The same key again adds nothing and answers with what was added. A `PATCH` carries `version`, and an outdated one gets 409 `version-conflict`. Creating a household, inviting and changing a role are older and have neither.
+- The generated method takes header parameters before path parameters. Two UUIDs in the wrong order compile, so read the interface.
 - Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
 - Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
 - Run `just test-fast-tooling` (`tests/test_contract.py`). Then `./gradlew :backend:compileJava` shows the controller that no longer compiles, and `pnpm --dir web typecheck` regenerates the web types. A new tag makes a new interface that nothing implements yet, so nothing stops compiling: create its controller in the feature's `adapter.in.web` package.
@@ -17,7 +20,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 ## 2. Permission tests
 
-- If the operation needs a new action, add it to `Action` and its cells to the table in `PermissionsTest`, exactly as spec 2.3 says. Run `./gradlew :backend:test`: the new cells fail. An existing action needs nothing here.
+- If the operation needs a new action, add it to `Action` and its cells to the table in `PermissionsTest`, exactly as the spec says. Run `./gradlew :backend:test`: the new cells fail. An existing action needs nothing here.
 - In the feature's API integration test (`backend/src/integrationTest/...`), before any success case:
   - every role the spec refuses gets 403 with code `not-allowed`;
   - a non-member gets 404 with the same body as an unknown id;
@@ -29,7 +32,8 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 - **Domain:** rules and their exceptions, no Spring, JPA or contract types (`ArchitectureTest` enforces it). Add a rule to `Permissions` only.
 - **Application:** a method on the feature's input port, such as `ManageMembers`, and `@Transactional` on its implementation in the service. It takes domain types, not contract records.
-  - **On a household the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
+  - **In a module other than `households`:** call `HouseholdAccess` first, `requireMember` to show and the `requireMay…` method to change. The latter locks the household, so names, limits and keys need no further care. Look for the key before any other check. Add a test that sends the same key twice at once.
+  - **In `households`, on one the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
   - **A change to members** (or invitations) calls `HouseholdStore.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
   - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household before reading the invitation and inserting the membership. To find what to lock, read only the household's id: an entity read before the lock comes back from Hibernate's cache afterwards, without what another request just changed.
 - **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
@@ -41,6 +45,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 ## 4. Web client
 
 - One function per operation in the feature's `*Calls.ts`, such as `web/src/features/members/memberCalls.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes to `web/src/shared/permissions.ts`, such as `mayChangeDetails`.
+- A function that adds something takes the key from `useAddKey`, in `web/src/features/inventory/addKey.ts`, which keeps it for a repeated request and changes it with the contents.
 - A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
 - Use `client` from `web/src/shared/client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
