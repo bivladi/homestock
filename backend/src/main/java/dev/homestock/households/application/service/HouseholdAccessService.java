@@ -39,6 +39,11 @@ class HouseholdAccessService implements HouseholdAccess {
     require(userId, householdId, Action.CHANGE_ITEMS);
   }
 
+  @Override
+  public void requireMayChangeAmounts(UUID userId, UUID householdId) {
+    require(userId, householdId, Action.CHANGE_AMOUNTS);
+  }
+
   private void require(UUID userId, UUID householdId, Action action) {
     var role = memberships.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
     if (!Permissions.allows(role, action)) {

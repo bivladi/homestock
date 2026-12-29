@@ -71,6 +71,7 @@ public class ItemEntity {
         Objects.requireNonNull(id, "not saved yet"),
         new ItemDetails(name, unit, minimum),
         amount,
+        false,
         Set.copyOf(placeIds),
         version);
   }

@@ -44,10 +44,20 @@ class ItemDetailsTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"1, 2, true", "2, 2, false", "0, 0, false", "0, 1, true", ", 2, false"})
-  void isLowBelowTheMinimum(@Nullable Integer amount, int minimum, boolean low) {
+  @CsvSource({
+    "1, 2, false, true",
+    "2, 2, false, false",
+    "0, 0, false, false",
+    "0, 1, false, true",
+    ", 2, false, false",
+    "9, 2, true, true",
+    ", 2, true, true"
+  })
+  void isLowBelowTheMinimumOrWhenMarked(
+      @Nullable Integer amount, int minimum, boolean marked, boolean low) {
     var details = new ItemDetails("Milk", null, minimum);
-    assertThat(new Item(UUID.randomUUID(), details, amount, Set.of(), 0).low()).isEqualTo(low);
+    var item = new Item(UUID.randomUUID(), details, amount, marked, Set.of(), 0);
+    assertThat(item.low()).isEqualTo(low);
   }
 
   private static NewItem newItem(int amount) {

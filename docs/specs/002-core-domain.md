@@ -59,7 +59,7 @@ It would be a failure if keeping the app right became a chore. When in doubt, a 
 
 - Two people who tap at the same moment both count.
 - Sending the same tap twice, for example after a lost connection, counts once.
-- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, or if the item was removed.
+- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, if the item is no longer counted or is counted again, if the mark was already changed back, or if the item was removed.
 
 ### 2.4 To buy
 

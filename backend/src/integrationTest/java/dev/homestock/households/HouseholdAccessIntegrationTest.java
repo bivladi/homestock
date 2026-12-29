@@ -1,5 +1,6 @@
 package dev.homestock.households;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -9,7 +10,9 @@ import dev.homestock.TestApi;
 import dev.homestock.households.application.port.in.HouseholdAccess;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +49,8 @@ class HouseholdAccessIntegrationTest extends DatabaseTest {
           .isInstanceOf(HouseholdNotFoundException.class);
       assertThatThrownBy(() -> requireMayChangeItems(stranger, id))
           .isInstanceOf(HouseholdNotFoundException.class);
+      assertThatThrownBy(() -> requireMayChangeAmounts(stranger, id))
+          .isInstanceOf(HouseholdNotFoundException.class);
     }
   }
 
@@ -56,14 +61,18 @@ class HouseholdAccessIntegrationTest extends DatabaseTest {
     assertThatThrownBy(() -> requireMayChangeItems(viewer, household))
         .isInstanceOf(NotAllowedException.class)
         .hasMessage("Your role does not allow changing items and places.");
+    assertThatThrownBy(() -> requireMayChangeAmounts(viewer, household))
+        .isInstanceOf(NotAllowedException.class)
+        .hasMessage("Your role does not allow changing amounts.");
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"MEMBER", "ADMIN", "OWNER"})
-  void everyoneElseMayChangeItems(String role) {
+  void everyoneElseMayChangeItemsAndAmounts(String role) {
     var member = member(role);
     assertThatCode(() -> requireMember(member, household)).doesNotThrowAnyException();
     assertThatCode(() -> requireMayChangeItems(member, household)).doesNotThrowAnyException();
+    assertThatCode(() -> requireMayChangeAmounts(member, household)).doesNotThrowAnyException();
   }
 
   /** The lock would be gone at once if the check had a transaction of its own. */
@@ -74,12 +83,27 @@ class HouseholdAccessIntegrationTest extends DatabaseTest {
         .isInstanceOf(IllegalTransactionStateException.class);
   }
 
+  /** People who tap must not wait for somebody who edits another item. */
+  @Test
+  void changingAnAmountDoesNotWaitForTheLock() {
+    var member = member("MEMBER");
+    transaction.executeWithoutResult(t -> {
+      access.requireMayChangeItems(member, household);
+      assertThat(CompletableFuture.runAsync(() -> requireMayChangeAmounts(member, household)))
+          .succeedsWithin(Duration.ofSeconds(10));
+    });
+  }
+
   private void requireMember(UUID user, UUID id) {
     transaction.executeWithoutResult(t -> access.requireMember(user, id));
   }
 
   private void requireMayChangeItems(UUID user, UUID id) {
     transaction.executeWithoutResult(t -> access.requireMayChangeItems(user, id));
+  }
+
+  private void requireMayChangeAmounts(UUID user, UUID id) {
+    transaction.executeWithoutResult(t -> access.requireMayChangeAmounts(user, id));
   }
 
   private UUID person() {

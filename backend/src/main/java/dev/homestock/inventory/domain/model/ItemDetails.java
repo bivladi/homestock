@@ -28,9 +28,14 @@ public record ItemDetails(String name, @Nullable String unit, int minimum) {
   }
 
   static void requireInRange(String field, int number) {
-    if (number < 0 || number > MAX_NUMBER) {
+    if (!isInRange(number)) {
       throw new InvalidItemException(field, "The " + field + " must be from 0 to 9999.");
     }
+  }
+
+  /** For amounts and minimums. */
+  public static boolean isInRange(int number) {
+    return number >= 0 && number <= MAX_NUMBER;
   }
 
   private static @Nullable String checkedUnit(@Nullable String unit) {
