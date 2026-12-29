@@ -4,7 +4,9 @@ The Java app that owns all business data and rules. To add or change an API oper
 
 ## Modules
 
-Each folder under `dev.homestock` is a module: `identity`, `households`, `security`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only and has no ports.
+Each folder under `dev.homestock` is a module: `identity`, `households`, `security`, `text`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only, and `text` holds the rules for names; both have no ports.
+
+A module that keeps data of a household asks `HouseholdAccess` first, the one port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module.
 
 ## Ports and adapters
 
@@ -31,7 +33,7 @@ domain
 
 | Package | May use, besides itself and the JDK | Test |
 |---|---|---|
-| `domain` | `@Nullable` | `domainUsesOnlyTheDomain`, `domainIsSplitByKind` |
+| `domain` | `text`, `@Nullable` | `domainUsesOnlyTheDomain`, `domainIsSplitByKind` |
 | `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
 | `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, `ApplicationEventPublisher`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
 | `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |

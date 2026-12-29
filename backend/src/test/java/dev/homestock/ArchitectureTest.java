@@ -47,14 +47,18 @@ class ArchitectureTest {
 
   /**
    * A class in any other package would escape the rules below. New modules are covered without a
-   * change here. Only configuration, generated code and the application class have no such parts.
+   * change here. Only configuration, generated code, text rules and the application class have no
+   * such parts.
    */
   @Test
   void everyClassHasAPlace() {
     classes()
         .that()
         .resideOutsideOfPackages(
-            "dev.homestock", "dev.homestock.security..", "dev.homestock.contract..")
+            "dev.homestock",
+            "dev.homestock.security..",
+            "dev.homestock.contract..",
+            "dev.homestock.text")
         .should()
         .resideInAnyPackage(
             "dev.homestock.*.adapter.in.*",
@@ -78,7 +82,8 @@ class ArchitectureTest {
         .resideInAPackage("dev.homestock.*.domain..")
         .should()
         .onlyDependOnClassesThat(
-            resideInAnyPackage("dev.homestock.*.domain..", "java..", "org.jspecify..")
+            resideInAnyPackage(
+                    "dev.homestock.*.domain..", "dev.homestock.text", "java..", "org.jspecify..")
                 .and(not(resideInAPackage("java.sql.."))))
         .check(app);
   }

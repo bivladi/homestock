@@ -1,4 +1,4 @@
-package dev.homestock.households;
+package dev.homestock;
 
 import dev.homestock.security.TestTokens;
 import java.util.List;
@@ -17,26 +17,27 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Calls the running backend as a person would, and reads the answers as JSON. */
-record TestApi(int port) {
-  static final JsonMapper JSON = JsonMapper.builder().build();
+public record TestApi(int port) {
+  public static final JsonMapper JSON = JsonMapper.builder().build();
 
-  record Answer(HttpStatus status, JsonNode body, @Nullable String location, String contentType) {}
+  public record Answer(
+      HttpStatus status, JsonNode body, @Nullable String location, String contentType) {}
 
   /** A token for a new person, because all tests share one database. */
-  static String newPerson(String name) {
+  public static String newPerson(String name) {
     var subject = UUID.randomUUID().toString();
     return TestTokens.token(c -> c.subject(subject).claim("name", name));
   }
 
   /** A token for a new person whose account has this email address, and has verified it. */
-  static String newPerson(String name, String email) {
+  public static String newPerson(String name, String email) {
     return newPerson(name, email, true);
   }
 
   /**
    * @param verified null leaves the claim out
    */
-  static String newPerson(String name, String email, @Nullable Boolean verified) {
+  public static String newPerson(String name, String email, @Nullable Boolean verified) {
     var subject = UUID.randomUUID().toString();
     return TestTokens.token(c ->
         c.subject(subject)
@@ -45,26 +46,26 @@ record TestApi(int port) {
             .claim("email_verified", verified));
   }
 
-  static ObjectNode newHousehold(String name) {
+  public static ObjectNode newHousehold(String name) {
     return JSON.createObjectNode()
         .put("name", name)
         .put("timezone", "Europe/Berlin")
         .put("currency", "EUR");
   }
 
-  static JsonNode withoutInstance(JsonNode problem) {
+  public static JsonNode withoutInstance(JsonNode problem) {
     return ((ObjectNode) problem.deepCopy()).without("instance");
   }
 
   /** Gives someone a role in a household directly, as the database allows without invitations. */
-  static void join(JdbcClient jdbc, UUID householdId, UUID userId, String role) {
+  public static void join(JdbcClient jdbc, UUID householdId, UUID userId, String role) {
     jdbc.sql("insert into membership (household_id, user_id, role) values (?, ?, ?)")
         .params(householdId, userId, role)
         .update();
   }
 
   /** Runs both calls, released at the same moment, and returns their results. */
-  static <T> List<T> atOnce(Supplier<T> a, Supplier<T> b) throws Exception {
+  public static <T> List<T> atOnce(Supplier<T> a, Supplier<T> b) throws Exception {
     var barrier = new CyclicBarrier(2);
     try (var threads = Executors.newFixedThreadPool(2)) {
       var first =
@@ -81,17 +82,18 @@ record TestApi(int port) {
     }
   }
 
-  Answer create(String token, String name) {
+  public Answer create(String token, String name) {
     return call(HttpMethod.POST, "/api/households", token, newHousehold(name).toString());
   }
 
   /** Our id of the person the token belongs to. */
-  UUID userId(String token) {
+  public UUID userId(String token) {
     return UUID.fromString(
         call(HttpMethod.GET, "/api/me", token, null).body().get("id").asString());
   }
 
-  Answer call(HttpMethod method, String path, @Nullable String token, @Nullable String body) {
+  public Answer call(
+      HttpMethod method, String path, @Nullable String token, @Nullable String body) {
     var request = RestClient.create("http://localhost:" + port).method(method).uri(path);
     if (token != null) {
       request.header("Authorization", "Bearer " + token);

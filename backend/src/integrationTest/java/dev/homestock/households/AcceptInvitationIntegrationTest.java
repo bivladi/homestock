@@ -5,7 +5,8 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
-import dev.homestock.households.TestApi.Answer;
+import dev.homestock.TestApi;
+import dev.homestock.TestApi.Answer;
 import dev.homestock.households.domain.model.InvitationToken;
 import java.util.Arrays;
 import java.util.List;

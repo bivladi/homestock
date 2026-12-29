@@ -1,13 +1,14 @@
 package dev.homestock.households;
 
-import static dev.homestock.households.TestApi.newHousehold;
-import static dev.homestock.households.TestApi.newPerson;
-import static dev.homestock.households.TestApi.withoutInstance;
+import static dev.homestock.TestApi.newHousehold;
+import static dev.homestock.TestApi.newPerson;
+import static dev.homestock.TestApi.withoutInstance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import dev.homestock.DatabaseTest;
-import dev.homestock.households.TestApi.Answer;
+import dev.homestock.TestApi;
+import dev.homestock.TestApi.Answer;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
