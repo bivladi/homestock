@@ -11,6 +11,8 @@ tags:
     description: Households and the caller's role in them
   - name: invitations
     description: Inviting people to a household
+  - name: places
+    description: Labels that say where the items of a household are
 
 paths:
   /api/me:
@@ -234,6 +236,88 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
   # The token is in the body, because addresses end up in logs.
+  /api/households/{householdId}/places:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+    get:
+      tags: [places]
+      operationId: listPlaces
+      summary: The places of a household, sorted by name
+      responses:
+        "200":
+          description: The places
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Place" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [places]
+      operationId: addPlace
+      summary: Add a place. Everyone except a VIEWER
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPlace" }
+      responses:
+        "201":
+          description: Added
+          headers:
+            Location:
+              description: The address of the place
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Place" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/households/{householdId}/places/{placeId}:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+      - name: placeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [places]
+      operationId: renamePlace
+      summary: Rename a place, on every item that has it. Everyone except a VIEWER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaceChanges" }
+      responses:
+        "200":
+          description: The place after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Place" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [places]
+      operationId: removePlace
+      summary: Remove a place. Its items stay, without this label. Everyone except a VIEWER
+      responses:
+        "204":
+          description: Removed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/invitations/preview:
     post:
       tags: [invitations]
@@ -278,9 +362,24 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
 components:
+  parameters:
+    HouseholdId:
+      name: householdId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        A new random id for each thing a person adds. Sending the same one again, for example
+        after a lost connection, adds nothing and answers with what was added
+      schema: { type: string, format: uuid }
+
   responses:
     BadRequest:
-      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation"
+      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation, invalid-place"
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -297,6 +396,7 @@ components:
       description: >-
         No such household, or the caller is not a member: household-not-found. No such member
         in it: member-not-found. No such pending invitation in it: invitation-not-found.
+        No such place in it: place-not-found.
         The link of an invitation is expired, revoked, used or unknown: invitation-not-valid
       content:
         application/problem+json:
@@ -305,7 +405,8 @@ components:
       description: >-
         Someone else changed it first: version-conflict. The household would be left without an
         owner: last-owner. The invited address belongs to a member: already-member. The
-        household has 20 pending invitations: too-many-invitations
+        household has 20 pending invitations: too-many-invitations. The household already has a place
+        with this name: name-taken. It has 50 places: too-many-places
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -342,6 +443,40 @@ components:
       required: [role]
       properties:
         role: { $ref: "#/components/schemas/Role" }
+
+    Place:
+      type: object
+      description: A label for items that says where to look
+      required: [id, name, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        version:
+          type: integer
+          format: int64
+          description: Send it back with a change. It goes up by one with every change
+
+    NewPlace:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: >-
+            1 to 80 characters as people see them, on one line, after spaces at both ends are
+            removed. Unique in the household; upper and lower case mean the same
+
+    PlaceChanges:
+      type: object
+      required: [version, name]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version the change is based on. An older one gives version-conflict
+        name:
+          type: string
+          description: The same rules as for a new place apply
 
     PendingInvitation:
       type: object
@@ -465,4 +600,5 @@ components:
           description: Stable, for programs. The title and detail are for people
         field:
           type: string
-          description: The field that is not valid, for invalid-household and invalid-invitation
+          description: The field that is not valid, for invalid-household, invalid-invitation, invalid-place
+            and name-taken

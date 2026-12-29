@@ -92,11 +92,32 @@ public record TestApi(int port) {
         call(HttpMethod.GET, "/api/me", token, null).body().get("id").asString());
   }
 
+  /** Adds something, as a tap with a new key. */
+  public Answer add(String path, @Nullable String token, String body) {
+    return add(path, token, body, UUID.randomUUID().toString());
+  }
+
+  public Answer add(String path, @Nullable String token, String body, @Nullable String key) {
+    return call(HttpMethod.POST, path, token, body, key);
+  }
+
   public Answer call(
       HttpMethod method, String path, @Nullable String token, @Nullable String body) {
+    return call(method, path, token, body, null);
+  }
+
+  private Answer call(
+      HttpMethod method,
+      String path,
+      @Nullable String token,
+      @Nullable String body,
+      @Nullable String key) {
     var request = RestClient.create("http://localhost:" + port).method(method).uri(path);
     if (token != null) {
       request.header("Authorization", "Bearer " + token);
+    }
+    if (key != null) {
+      request.header("Idempotency-Key", key);
     }
     if (body != null) {
       request.contentType(MediaType.APPLICATION_JSON).body(body);

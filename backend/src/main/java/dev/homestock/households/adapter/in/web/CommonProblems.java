@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -23,10 +24,12 @@ class CommonProblems {
     return problem(HttpStatus.NOT_FOUND, "household-not-found", e.getMessage());
   }
 
-  /** An id in the path that is not a UUID cannot name a household either. */
+  /** An id in the path that is not a UUID cannot name a household either. A header is no name. */
   @ExceptionHandler
   ProblemDetail notAnId(MethodArgumentTypeMismatchException e) {
-    return notFound(new HouseholdNotFoundException());
+    return e.getParameter().hasParameterAnnotation(PathVariable.class)
+        ? notFound(new HouseholdNotFoundException())
+        : invalidRequest(e);
   }
 
   @ExceptionHandler

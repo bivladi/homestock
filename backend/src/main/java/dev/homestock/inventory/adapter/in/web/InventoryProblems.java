@@ -1,0 +1,54 @@
+package dev.homestock.inventory.adapter.in.web;
+
+import dev.homestock.inventory.domain.exception.InvalidPlaceException;
+import dev.homestock.inventory.domain.exception.NameTakenException;
+import dev.homestock.inventory.domain.exception.PlaceNotFoundException;
+import dev.homestock.inventory.domain.exception.TooManyPlacesException;
+import dev.homestock.inventory.domain.exception.VersionConflictException;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Answers of the items and places API that are not a success. The codes are listed in
+ * contracts/openapi.yaml. Refused access is answered by CommonProblems in households.
+ */
+@RestControllerAdvice(basePackageClasses = InventoryProblems.class)
+class InventoryProblems {
+  @ExceptionHandler
+  ProblemDetail placeNotFound(PlaceNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "place-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invalid(InvalidPlaceException e) {
+    var answer = problem(HttpStatus.BAD_REQUEST, "invalid-place", e.getMessage());
+    answer.setProperty("field", e.field());
+    return answer;
+  }
+
+  @ExceptionHandler
+  ProblemDetail nameTaken(NameTakenException e) {
+    var answer = problem(HttpStatus.CONFLICT, "name-taken", e.getMessage());
+    answer.setProperty("field", "name");
+    return answer;
+  }
+
+  @ExceptionHandler
+  ProblemDetail tooMany(TooManyPlacesException e) {
+    return problem(HttpStatus.CONFLICT, "too-many-places", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail conflict(VersionConflictException e) {
+    return problem(HttpStatus.CONFLICT, "version-conflict", e.getMessage());
+  }
+
+  private static ProblemDetail problem(HttpStatus status, String code, @Nullable String detail) {
+    var problem = ProblemDetail.forStatusAndDetail(status, detail);
+    problem.setProperty("code", code);
+    return problem;
+  }
+}

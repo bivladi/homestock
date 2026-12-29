@@ -151,7 +151,7 @@ New tables in `core`:
 | Table | Columns |
 |---|---|
 | `item` | id, household id, name, unit word, amount (null: not counted), minimum, marked low, version, created at, removed at |
-| `place` | id, household id, name, created at |
+| `place` | id, household id, name, version, idempotency key, created at |
 | `item_place` | item id, place id |
 | `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, mark set or removed, idempotency key, undoes, entry id |
 | `shopping_list_entry` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at, version |

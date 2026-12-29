@@ -1,0 +1,93 @@
+package dev.homestock.inventory;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
+
+import dev.homestock.DatabaseTest;
+import dev.homestock.TestApi;
+import dev.homestock.TestApi.Answer;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** A new household for each test, with one person in every role, and a stranger. */
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+abstract class InventoryTest extends DatabaseTest {
+  @LocalServerPort int port;
+  @Autowired JdbcClient jdbc;
+
+  TestApi api;
+  UUID household;
+  String owner;
+  String admin;
+  String member;
+  String viewer;
+  String stranger;
+
+  @BeforeEach
+  void createHousehold() {
+    api = new TestApi(port);
+    owner = TestApi.newPerson("Olga Owner");
+    household = newHousehold(owner);
+    admin = join("ADMIN");
+    member = join("MEMBER");
+    viewer = join("VIEWER");
+    stranger = TestApi.newPerson("Sam Stranger");
+  }
+
+  UUID newHousehold(String token) {
+    return UUID.fromString(api.create(token, "Home").body().get("id").asString());
+  }
+
+  private String join(String role) {
+    var token = TestApi.newPerson("The " + role);
+    TestApi.join(jdbc, household, api.userId(token), role);
+    return token;
+  }
+
+  String path(String rest) {
+    return path(household, rest);
+  }
+
+  static String path(UUID household, String rest) {
+    return "/api/households/" + household + rest;
+  }
+
+  Answer get(String token, String rest) {
+    return api.call(HttpMethod.GET, path(rest), token, null);
+  }
+
+  Answer patch(@Nullable String token, String rest, String body) {
+    return api.call(HttpMethod.PATCH, path(rest), token, body);
+  }
+
+  Answer delete(@Nullable String token, String rest) {
+    return api.call(HttpMethod.DELETE, path(rest), token, null);
+  }
+
+  static String json(String text) {
+    return text.replace('\'', '"');
+  }
+
+  static List<String> texts(Answer list, String field) {
+    return list.body().valueStream().map(one -> one.get(field).asString()).toList();
+  }
+
+  static void assertProblem(Answer answer, HttpStatus status, String code) {
+    assertThat(answer.status()).as(answer.body().toString()).isEqualTo(status);
+    assertThat(answer.contentType()).isEqualTo("application/problem+json");
+    assertThat(answer.body().get("code").asString()).isEqualTo(code);
+  }
+
+  static void assertInvalid(Answer answer, String code, String field) {
+    assertProblem(answer, HttpStatus.BAD_REQUEST, code);
+    assertThat(answer.body().get("field").asString()).isEqualTo(field);
+  }
+}
