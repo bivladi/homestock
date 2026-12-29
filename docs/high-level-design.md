@@ -9,7 +9,7 @@ This is the starting point for the system: what it does, how it is split, and th
 Homestock tracks the consumables a household keeps (food, cleaning supplies, toiletries), so that they do not run out, across all the places a person looks after, such as an apartment, a garage or an office. It answers three questions:
 
 - What do we have, and where is it?
-- What is running low?
+- What is running low, and later: what is about to expire?
 - What should we buy, and what is already on its way?
 
 Users work through a web app and through an AI agent they can chat with. The agent answers questions and proposes changes, and it changes nothing until the user approves.
@@ -25,7 +25,6 @@ Users work through a web app and through an AI agent they can chat with. The age
 ### Not in scope for the first release
 
 - Durable goods (tools, electronics)
-- Expiry dates, prices, spending charts, barcodes, and amounts per place. The design keeps room for them
 - Photos, receipts and voice
 - Telegram and native mobile apps
 - Outgoing webhooks
@@ -62,6 +61,7 @@ flowchart TB
     python["Python AI service<br/>FastAPI, LangGraph"]
     postgres[("PostgreSQL<br/>schemas: core, ai, bff")]
     llm["LLM provider<br/>Claude by default"]
+    off["Open Food Facts<br/>(later)"]
     mail["Email"]
     grafana["Grafana<br/>logs, traces, metrics"]
 
@@ -77,6 +77,7 @@ flowchart TB
     java --> postgres
     python --> postgres
     bff --> postgres
+    java -.-> off
     java --> mail
     python --> llm
     bff -.->|OTLP| grafana
@@ -92,11 +93,14 @@ flowchart TB
 
 **Java app** (Spring Boot, Spring Modulith). Owns all business data and rules. It is stateless and accepts only JWTs issued for it. Each business module is built from ports and adapters: controllers call its input ports, and its services reach the database through output ports ([ADR 6](adr/0006-ports-and-adapters-in-the-java-app.md)). Tests enforce the boundaries inside and between modules.
 
-| Module | Responsibility |
-|---|---|
-| `households` | Users, households, memberships, roles, invitations |
-| `inventory` | Items, places, amounts with a record of every change, and the list of what to buy |
-| `agenttools` | MCP server that exposes the other modules as tools |
+| Module | Responsibility | From |
+|---|---|---|
+| `households` | Users, households, memberships, roles, invitations | Phase 0 |
+| `inventory` | Items, places, amounts with a record of every change, and the list of what to buy. Later also expiry dates and amounts per place | Phase 1 |
+| `shopping` | The list of what to buy, as a module of its own once it outgrows `inventory`, for example with several lists or shops | Later |
+| `insights` | Read models for dashboards: spending, waste, expiry | Later |
+| `audit` | Append-only record of who did what, beyond the changes of items | Later |
+| `agenttools` | MCP server that exposes the other modules as tools | Phase 2 |
 
 **Python AI service** (FastAPI, LangGraph). Owns everything AI: the agent graph, conversations, runs, approvals, digests, feedback and evals. It has no access to business tables and reaches business data only through Java's tools and events. It is not exposed to the internet.
 
@@ -128,6 +132,18 @@ The household is the tenant and the boundary for permissions. An item has one am
 
 The [spec of Phase 1](specs/002-core-domain.md) has the details.
 
+#### Planned for later
+
+Phase 1 leaves these out, because they do not help a household to avoid running out. Its data model keeps room for them.
+
+| Feature | What it adds |
+|---|---|
+| Expiry dates | Batches of an item, each with its own amount and date; "expires this week" |
+| Amounts per place | An amount for each item and place, next to the total |
+| Prices and spending | A price and a date for each purchase; spending and waste over time |
+| Barcodes | Product details from Open Food Facts when adding an item |
+| Measured amounts | A `Quantity` of amount and unit that converts between g and kg and between ml and l |
+
 ### AI data (Python, `ai`)
 
 | Entity | Purpose |
@@ -142,7 +158,7 @@ The [spec of Phase 1](specs/002-core-domain.md) has the details.
 
 ### Events
 
-Such as `MemberJoined`, `ItemUsed`, `ItemLow` and `OrderArrived`. Each has a versioned JSON Schema. They are added in Phase 2, with their first reader.
+Such as `MemberJoined`, `ItemUsed`, `ItemLow` and `OrderArrived`, and later `ItemExpiringSoon`. Each has a versioned JSON Schema. They are added in Phase 2, with their first reader.
 
 ## 5. AI agent
 
@@ -209,10 +225,11 @@ Running the full set nightly would mean about 1,500 conversations a month, which
 | To buy | Every member | What is low, what to buy, what is on its way |
 | Activity | Every member | Who used, bought or corrected what |
 | All my households | The signed-in user | How many things each household has to buy |
+| Spending and waste (later) | OWNER and ADMIN | Spend per month, most used items, items that expired unused |
 | Agent operations | Platform admin | Runs, cost, p95 latency, tool errors, approval rate, eval trend |
 | Platform health | Platform admin | SLOs, error rates, traces |
 
-The first three are part of the web app and read from Java. The last two live in Grafana, with Keycloak sign-on.
+Agent operations and Platform health live in Grafana, with Keycloak sign-on. The others are part of the web app and read from Java.
 
 ## 7. Security and privacy
 
@@ -267,7 +284,8 @@ Dashboards and alert rules are kept as code in the repository.
 | Integration | Purpose | If it fails |
 |---|---|---|
 | LLM provider | The agent | Fallback model, then a clear error; the rest of the app keeps working |
-| Email (Mailpit locally) | Invitations | Retry from the outbox |
+| Open Food Facts (later) | Product details by barcode | Cache and circuit breaker; the user types the details |
+| Email (Mailpit locally) | Invitations, and later expiry reminders | Retry from the outbox |
 
 ## 10. Technology
 
@@ -333,6 +351,7 @@ Each phase ends with a working system that passes its gate.
 | 2. AI service | Agent, MCP tools, events, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
 | 3. Production | Google login, rate limits, Argo CD, backups, signed images, tracing, dashboards, alerts | A backup has been restored successfully; one trace runs from click to audit |
 | 4. Launch | Digests, agent operations dashboard, cost limits, feedback into evals, data export and account deletion | Safe for real users and their data |
+| Later, not yet placed | Expiry dates, amounts per place, prices and spending, barcodes, measured amounts | Decided when a phase takes one up |
 
 ### Phase 0 steps
 

@@ -19,7 +19,7 @@ A household no longer runs out of things. People tap when they use something, th
 
 ### Not in this phase
 
-- Expiry dates, prices, spending and waste charts, barcodes and product details. The design keeps room for them.
+- Expiry dates, prices, spending and waste charts, barcodes and product details. They are [planned for later](../high-level-design.md#planned-for-later).
 - Amounts per place. Places are labels; see 3.2 for how amounts could be added.
 - Grams, litres and converting between units
 - Several lists, shops, and what to buy where
