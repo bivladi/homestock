@@ -157,7 +157,7 @@ New tables in `core`:
 | `shopping_list_entry` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at, version |
 
 - The number and its change are written in one transaction that locks the item first. The database itself refuses a negative amount. Starting to count is a change from 0, and stopping is a change to 0, so the amount is always the sum of the changes.
-- When an item becomes low, its entry is added in the same transaction, unless it has an open one. When it is no longer low, an entry that the app added and nobody ordered is removed. A unique index allows one open entry for each item. The migration of step 4 adds entries for items that are low by then.
+- When an item becomes low, its entry is added in the same transaction, unless it has an open one. When it is no longer low, an entry that the app added and nobody ordered is removed. A unique index allows one open entry for each item. The migration of step 3 adds entries for items that are low by then.
 - The version of an item covers its name, unit word, minimum, places and the "running low" mark. A tap on `[-]` does not make somebody else's edit outdated.
 - In Phase 2 the agent's approval id becomes the idempotency key of its changes.
 - **Amounts per place, later:** a change would also name a place, and a new table would hold the amount for each item and place. The total stays where it is.
@@ -215,12 +215,16 @@ Step 1 adds these conventions to the `add-endpoint` skill, so later endpoints fo
 
 ### 3.5 First deployment
 
-It answers one question early: does everything fit on one small server?
+**First a test on a developer's computer**, before anything is paid for: k3s in Docker (k3d), limited to the memory of the planned server, runs the application together with what Phase 3 adds (Argo CD, Grafana with logs and traces). Memory is measured idle and during the gate scenario. If it does not fit, the server or the plan for Phase 3 changes first.
+
+On 2026-12-29 the application of Phase 0 used about 1.6 GB idle and 1.9 GB under light load, in Docker on an ARM Mac without memory limits. Keycloak took the most, about 0.7 GB.
+
+**Then the server:**
 
 - The whole application runs on one VM, at its own address, with HTTPS.
 - **Test data only.** Nobody can register, and only test accounts exist, with passwords that are not in the repository. Emails stay in Mailpit, which is not open to the internet. All data may be deleted at any time.
 - `main` builds the images. A person starts each deployment.
-- Memory in use is measured with the application idle and during the end-to-end scenario, and compared with what Phase 3 adds.
+- Memory is measured again there, because the processor and the limits differ.
 - How it runs (provider, k3s from the start or Docker Compose first) is decided in the plan of that step. It costs money and needs accounts, so the owner sets those up.
 
 ## 4. Tests
@@ -241,13 +245,13 @@ Each step ends in a working state and is reviewed before the next begins.
 |---|---|---|
 | 1. Items and places | Module `inventory`, items with a first amount, places, search and filter, household tabs | A member adds and finds items; a viewer only sees them |
 | 2. Amounts | Used, correct, running low, activity, undo; ADR 7 on the amount and its changes | The amount equals its changes, also when people tap at once |
-| 3. First deployment | The application online with test data; Keycloak's link valid for 24 hours | It is reachable with HTTPS, and its memory use is known |
-| 4. To buy | The list, ordered, arrived, bought, numbers on the home page | The gate scenario passes locally and online |
+| 3. To buy | The list, ordered, arrived, bought, numbers on the home page | The gate scenario passes locally |
+| 4. First deployment | A local test at the size of the server, then the application online with test data; Keycloak's link valid for 24 hours | Memory use is known before a server is ordered; the gate scenario passes online, with HTTPS |
 | 5. Finish | Deleting a household, README, review of instructions and skills | The gate is met |
 
 ## 6. Decisions to confirm at approval
 
-These were not discussed and are proposals:
+Except for the last one, these are proposals:
 
 | Question | Proposal |
 |---|---|
@@ -255,7 +259,7 @@ These were not discussed and are proposals:
 | Who may undo? | Every member except a VIEWER, also changes made by others |
 | Is a household deleted for good? | Yes, at once, after typing its name |
 | How long is the link to confirm an address valid? | 24 hours |
-| When does the first deployment come? | After step 2, so a problem with memory shows early |
+| When does the first deployment come? | In step 4, after the list. Confirmed on 2026-12-29: memory can be tested locally first |
 
 ## 7. Changes in the high-level design
 
