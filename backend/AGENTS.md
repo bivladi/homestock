@@ -4,13 +4,13 @@ The Java app that owns all business data and rules. To add or change an API oper
 
 ## Modules
 
-Each folder under `dev.homestock` is a module: `identity`, `households`, `security`, `text`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only, and `text` holds the rules for names; both have no ports.
+Each folder under `dev.homestock` is a module: `identity`, `households`, `inventory`, `security`, `text`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only, and `text` holds the rules for names; both have no ports.
 
-A module that keeps data of a household asks `HouseholdAccess` first, the one port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module.
+A module that keeps data of a household asks `HouseholdAccess` first, the one port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module. `inventory`, with items and places, is the example.
 
 ## Ports and adapters
 
-`households`, `identity` and every new module have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). Other packages fail the build (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.
+`households`, `identity`, `inventory` and every new module have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). Other packages fail the build (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.
 
 ```text
 adapter
