@@ -1,0 +1,234 @@
+# Phase 1: core domain
+
+Status: proposed · 2026-12-29
+Parent: [high-level design](../high-level-design.md)
+
+## 1. What this phase delivers
+
+A household no longer runs out of things. People tap when they use something, the app notices what is low, and one shared "to buy" list shows what to get and what is already on its way.
+
+**Why:** things ran out at home. The members of a household are willing to tap "used one", but not to type grams or dates. They shop in different shops and mostly online, where a day or more passes between ordering and having.
+
+**Gate:** in the automated end-to-end test, Anna adds an item with a minimum, Ben uses it until it is low, it appears under "To buy", Anna orders it, Ben sees that it is on its way, and after "Arrived" the amount is right and the activity shows who did what. The app is online with test data only.
+
+### Goals
+
+- Using something takes one tap, on a phone.
+- Nobody has to notice that something is low, and nobody orders it twice.
+- The amount in the app is what is at home, not what has been ordered.
+
+### Not in this phase
+
+- Expiry dates, prices, spending and waste charts, barcodes and product details. The design keeps room for them.
+- Amounts per place. Places are labels; see 3.2 for how amounts could be added.
+- Grams, litres and converting between units
+- Several lists, shops, and what to buy where
+- Reminders by email or push
+- Events sent to Python: they come with their first reader, the agent (Phase 2)
+- Real household data online, backups, automatic deployment (Phase 3)
+
+It would be a failure if keeping the app right became a chore. When in doubt, a feature asks for less typing.
+
+## 2. Behaviour
+
+### 2.1 Items
+
+- An item is something the household keeps, such as "Toilet paper". Its name has 1 to 80 characters and is unique in the household, without regard to upper and lower case.
+- It has one amount for the whole household, in whole things from 0 to 9999, and an optional word for them, such as "rolls" (up to 20 characters).
+- It has a minimum from 0 to 9999, preset to 2: with one left, there is still time to buy.
+- An item can be **not counted**, such as olive oil. It then has no amount, and its minimum is kept but not used.
+- An item is **low** when its amount is below its minimum, or when somebody marked it "running low". A minimum of 0 means "never remind me".
+- Removing an item takes it off every list, after a confirmation. Its line under "To buy" or "On its way" goes too, which the confirmation says. Its past activity stays, and its name can be used again.
+- A household can have 1000 items.
+
+### 2.2 Places
+
+- A place is a label, such as "Bathroom". An item has none, one or several. Moving something means changing its labels.
+- Each household has its own list of up to 50 places. People pick from it, or add a new place while editing an item. Names follow the same rules as item names.
+- Renaming a place changes it on every item. Removing one takes the label off its items and leaves the items alone; the confirmation says how many there are.
+- The list of items can be filtered by place, by "low", and by typing part of a name.
+
+### 2.3 Changing the amount
+
+| Action | Effect |
+|---|---|
+| Used one `[-]` | One less. Refused when nothing is left |
+| Correct | Sets the amount that is really there. Also starts or stops counting |
+| Running low | Marks the item as low, counted or not. The mark can be taken away again |
+| Bought, Arrived | More, see 2.4. Also removes the "running low" mark |
+
+- Two people who tap at the same moment both count.
+- Sending the same tap twice, for example after a lost connection, counts once.
+- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, or if the item was removed.
+
+### 2.4 To buy
+
+One list per household, in two parts:
+
+```text
+To buy
+  Dish soap        1 left, minimum 2          [Ordered] [Bought]
+  Olive oil        running low                [Ordered] [Bought]
+  Birthday candles added by Ben               [Ordered] [Bought]  [x]
+On its way                                    [Everything arrived]
+  Toilet paper     8, ordered by Anna, yesterday   [Arrived] [Put back]
+```
+
+- Low items appear by themselves, and disappear when they are no longer low.
+- People can add an item that is not low, or a line of free text (1 to 80 characters) for something the household does not track. Only lines added by a person can be removed with `[x]`.
+- **Ordered** moves a line to "On its way", for everyone. It stays there even if the item is no longer low.
+- **Arrived** and **Bought** raise the amount and finish the line.
+- For counted items the app asks how many when ordering or buying, and suggests what is missing up to the minimum, but at least 1. "Arrived" suggests the number that was ordered. Both can be changed. When fewer arrive, the order is finished anyway, and the item appears again if it is still low.
+- **Everything arrived** takes every order as it was ordered, all or none.
+- **Put back** is for an order that will not come. A line added by a person returns to "To buy"; a low item appears there by itself.
+- A list can have 200 lines added by people.
+- An item is on the list once: either "To buy" or "On its way".
+- If two people tap "Ordered" for the same line, the second is told who ordered it already.
+- An item that arrives and is still low appears under "To buy" again.
+- Undoing "Arrived" puts the order back on its way. Undoing "Bought" brings back a line that a person had added. If the item has a new line by then, only the amount changes.
+- Lines of free text do not become items and do not appear in the activity.
+
+### 2.5 Activity
+
+What happened to the items of a household, newest first: added, used, corrected, bought, arrived, marked as running low, undone and removed. Each entry shows who, when, which item, and the change, such as "Anna used 1 Toilet paper, 7 left". Someone who has left the household is still named.
+
+Changes to members and settings are logged, as in Phase 0, and do not appear here.
+
+### 2.6 Roles and permissions
+
+These rows are added to the [table of Phase 0](001-foundation.md#23-roles-and-permissions):
+
+| Action | VIEWER | MEMBER | ADMIN | OWNER |
+|---|---|---|---|---|
+| See items, places, the list and the activity | ✓ | ✓ | ✓ | ✓ |
+| Add, change and remove items and places | | ✓ | ✓ | ✓ |
+| Change amounts, undo, use the list | | ✓ | ✓ | ✓ |
+| Delete the household | | | | ✓ |
+
+### 2.7 Deleting a household
+
+An OWNER can delete a household after typing its name. Everything in it is deleted for good, for all members, including open invitations. Afterwards it answers like a household that never existed.
+
+### 2.8 Confirming an email address
+
+Keycloak's link to confirm a new address is valid for 24 hours instead of 5 minutes. Other links from Keycloak, such as a password reset, keep their short life.
+
+### 2.9 Screens
+
+Opening a household shows "To buy" first. The members and settings of Phase 0 move to their own tab.
+
+```text
+Apartment                                Item
+┌──────────────────────────────────┐     ┌──────────────────────────────┐
+│ ← Apartment             Anna ▾   │     │ ← Toilet paper               │
+│ To buy 3 | Items | Activity | ⚙  │     │  7 rolls     [-]  [Correct]  │
+│ [Search…        ] [Place ▾] [+]  │     │  Minimum 4                   │
+│  Toilet paper    7 rolls    [-]  │     │  Places  Bathroom, Storage   │
+│   Bathroom, Storage              │     │  [Running low]               │
+│  Dish soap       1 bottle   [-]  │     │  [Add to list]  [Edit]       │
+│   Kitchen · low                  │     │  [Remove]                    │
+└──────────────────────────────────┘     └──────────────────────────────┘
+```
+
+- The home page shows next to each household how many things it has to buy.
+- A screen is up to date when it is opened, when the browser tab comes back to the front, and after each own change. There is no live update.
+- Everything works from 360 px wide. Controls a user may not use are hidden, and the server still checks every action.
+
+## 3. Technical design
+
+### 3.1 Approaches for the amount
+
+| Approach | For | Against |
+|---|---|---|
+| Only a number on the item | Least work | Nobody can tell who used the last one; activity and undo need something separate |
+| **A number and a record of every change** (chosen) | Activity and undo come from the same record; the agent can later see how fast things are used | One more table, which must always agree with the number |
+| An amount for each item and place | Amounts per place from the start | Every screen and rule carries a detail that nobody uses |
+
+### 3.2 Database
+
+New tables in `core`:
+
+| Table | Columns |
+|---|---|
+| `item` | id, household id, name, unit word, amount (null: not counted), minimum, marked low, version, created at, removed at |
+| `place` | id, household id, name, created at |
+| `item_place` | item id, place id |
+| `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, mark set or removed, request id, undoes, line id |
+| `buy_line` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at |
+
+- The number and its change are written in one transaction that locks the item first. The database itself refuses a negative amount. Starting to count is a change from 0, and stopping is a change to 0, so the amount is always the sum of the changes.
+- Low items without an open line are found when the list is read and are not stored. Ordering one creates its line. A unique index allows one open line for each item.
+- The version of an item covers its name, unit word, minimum and places. A tap on `[-]` does not make somebody else's edit outdated.
+- Every request that changes an amount carries an id chosen by the web app. The same id a second time answers with the first result. In Phase 2 the agent's approval id takes this role.
+- **Amounts per place, later:** a change would also name a place, and a new table would hold the amount for each item and place. The total stays where it is.
+
+### 3.3 Code structure
+
+- One new module, `inventory`, holds items, places, changes and the list, because "Arrived" changes a line and an amount in one transaction.
+- `households` publishes an input port that answers what a user may do in a household. The rules stay in its `Permissions`, which gets the new rows.
+- Deleting a household removes the data of `inventory` in the same transaction, without `households` depending on `inventory`.
+
+### 3.4 API
+
+All paths start with `/api/households/{id}`.
+
+| Method and path | Purpose |
+|---|---|
+| `DELETE` (the household itself) | Delete it |
+| `GET`, `POST /places`, `PATCH`, `DELETE /places/{placeId}` | Manage places |
+| `GET`, `POST /items`, `GET`, `PATCH`, `DELETE /items/{itemId}` | Manage items; `POST` takes the first amount, `PATCH` the version |
+| `POST /items/{itemId}/uses` | Used one |
+| `POST /items/{itemId}/corrections` | Set the amount, or stop counting |
+| `PUT`, `DELETE /items/{itemId}/low-mark` | Mark as running low, take the mark away |
+| `GET /activity` | 50 entries at a time, newest first |
+| `POST /activity/{changeId}/undo` | Undo |
+| `GET`, `POST /to-buy`, `DELETE /to-buy/{lineId}` | Read the list, add a line, remove a line |
+| `POST /orders`, `DELETE /orders/{lineId}` | Ordered, for an item or a line; put back |
+| `POST /orders/{lineId}/arrival`, `POST /orders/arrivals` | Arrived; everything arrived |
+| `POST /purchases` | Bought, for an item or a line |
+
+`GET /api/households` also returns how many things there are to buy. Breaking a rule returns 409 with a stable code, such as `none-left`, `already-ordered` or `name-taken`.
+
+### 3.5 First deployment
+
+It answers one question early: does everything fit on one small server?
+
+- The whole application runs on one VM, at its own address, with HTTPS.
+- **Test data only.** Nobody can register, and only test accounts exist, with passwords that are not in the repository. Emails stay in Mailpit, which is not open to the internet. All data may be deleted at any time.
+- `main` builds the images. A person starts each deployment.
+- Memory in use is measured with the application idle and during the end-to-end scenario, and compared with what Phase 3 adds.
+- How it runs (provider, k3s from the start or Docker Compose first) is decided in the plan of that step. It costs money and needs accounts, so the owner sets those up.
+
+## 4. Tests
+
+| Level | Covers |
+|---|---|
+| Java unit | When an item is low, suggested quantities, what undo does to each kind of change, every new cell of the permission table |
+| Java integration (Testcontainers) | Two people using the last one at once; two people ordering the same item; a repeated request id; the amount always equals the sum of its changes; deleting a household leaves nothing behind |
+| Web unit | One tap uses one, undo, suggestions, controls hidden by role |
+| End to end, browser | The gate scenario at 360 px; a VIEWER sees everything and changes nothing |
+| Deployment | The gate scenario against the server; registration is refused; Mailpit is not reachable |
+
+## 5. Steps
+
+Each step ends in a working state and is reviewed before the next begins.
+
+| Step | Delivers | Done when |
+|---|---|---|
+| 1. Items and places | Module `inventory`, items with a first amount, places, search and filter, household tabs | A member adds and finds items; a viewer only sees them |
+| 2. Amounts | Used, correct, running low, activity, undo; ADR 7 on the amount and its changes | The amount equals its changes, also when people tap at once |
+| 3. First deployment | The application online with test data; Keycloak's link valid for 24 hours | It is reachable with HTTPS, and its memory use is known |
+| 4. To buy | The list, ordered, arrived, bought, numbers on the home page | The gate scenario passes locally and online |
+| 5. Finish | Deleting a household, README, review of instructions and skills | The gate is met |
+
+## 6. Decisions to confirm at approval
+
+These were not discussed and are proposals:
+
+| Question | Proposal |
+|---|---|
+| Which minimum does a new item get? | 2, so the reminder comes when one is left |
+| Who may undo? | Every member except a VIEWER, also changes made by others |
+| Is a household deleted for good? | Yes, at once, after typing its name |
+| How long is the link to confirm an address valid? | 24 hours |
+| When does the first deployment come? | After step 2, so a problem with memory shows early |

@@ -6,17 +6,17 @@ This is the starting point for the system: what it does, how it is split, and th
 
 ## 1. Purpose
 
-Homestock tracks the consumables a household keeps (food, cleaning supplies, toiletries) across all the places a person looks after, such as an apartment, a garage or an office. It answers three questions:
+Homestock tracks the consumables a household keeps (food, cleaning supplies, toiletries), so that they do not run out, across all the places a person looks after, such as an apartment, a garage or an office. It answers three questions:
 
 - What do we have, and where is it?
-- What is running low or about to expire?
-- What should we buy?
+- What is running low?
+- What should we buy, and what is already on its way?
 
 Users work through a web app and through an AI agent they can chat with. The agent answers questions and proposes changes, and it changes nothing until the user approves.
 
 ### Goals
 
-- Keep stock, expiry dates and shopping lists accurate with little effort.
+- Keep amounts and the list of what to buy accurate with little effort: using something takes one tap.
 - Let several people share a household, each with a role.
 - Let one person work across all their households at once.
 - Make the agent safe: it has the user's permissions and no more, every change is approved, and every action is audited.
@@ -25,6 +25,7 @@ Users work through a web app and through an AI agent they can chat with. The age
 ### Not in scope for the first release
 
 - Durable goods (tools, electronics)
+- Expiry dates, prices, spending charts, barcodes, and amounts per place. The design keeps room for them
 - Photos, receipts and voice
 - Telegram and native mobile apps
 - Outgoing webhooks
@@ -41,7 +42,7 @@ Users work through a web app and through an AI agent they can chat with. The age
 | Tenancy | A user can belong to many households, with one role in each | Matches how people share homes and offices |
 | Agent changes | Every change needs the user's approval | Safety and trust |
 | Agent access | The agent uses MCP tools hosted by Java, with a token for the user | Same permissions and audit as a person |
-| Business data access | Spring Data JPA with Hibernate, schema owned by Flyway | Little mapping code, and entity history with Envers |
+| Business data access | Spring Data JPA with Hibernate, schema owned by Flyway | Little mapping code |
 | Messaging | Postgres outbox with HTTP delivery, no broker | Low volume and a single consumer |
 | Identity | Keycloak, standard OIDC only | Full control now, replaceable later |
 | BFF | Spring Cloud Gateway, Server Web MVC variant | Spring Session JDBC is documented for servlet apps only, so the reactive variant would need Redis |
@@ -61,7 +62,6 @@ flowchart TB
     python["Python AI service<br/>FastAPI, LangGraph"]
     postgres[("PostgreSQL<br/>schemas: core, ai, bff")]
     llm["LLM provider<br/>Claude by default"]
-    off["Open Food Facts"]
     mail["Email"]
     grafana["Grafana<br/>logs, traces, metrics"]
 
@@ -77,7 +77,6 @@ flowchart TB
     java --> postgres
     python --> postgres
     bff --> postgres
-    java --> off
     java --> mail
     python --> llm
     bff -.->|OTLP| grafana
@@ -96,10 +95,7 @@ flowchart TB
 | Module | Responsibility |
 |---|---|
 | `households` | Users, households, memberships, roles, invitations |
-| `inventory` | Locations, items, stock, expiry |
-| `shopping` | Shopping lists |
-| `insights` | Read models for dashboards, low-stock and expiry detection |
-| `audit` | Append-only record of who did what |
+| `inventory` | Items, places, amounts with a record of every change, and the list of what to buy |
 | `agenttools` | MCP server that exposes the other modules as tools |
 
 **Python AI service** (FastAPI, LangGraph). Owns everything AI: the agent graph, conversations, runs, approvals, digests, feedback and evals. It has no access to business tables and reaches business data only through Java's tools and events. It is not exposed to the internet.
@@ -115,7 +111,7 @@ flowchart TB
 
 ## 4. Domain model
 
-The household is the tenant and the boundary for permissions. Stock is tracked per item and location, so "what is in the freezer" and "what expires this week" are simple queries.
+The household is the tenant and the boundary for permissions. An item has one amount for the whole household, in whole things such as rolls or bottles. Places are labels that say where to look.
 
 ### Business data (Java, `core`)
 
@@ -125,13 +121,12 @@ The household is the tenant and the boundary for permissions. Stock is tracked p
 | Household | name, timezone, currency | At least one OWNER |
 | Membership | user, household, role | One role per user and household |
 | Invitation | household, role, token, expiry | Only OWNER and ADMIN can invite |
-| Location | household, name, type (fridge, freezer, pantry, shelf) | Name unique in the household |
-| Item | household, name, category, unit, barcode, minimum stock | Unit fixed once stock exists |
-| StockEntry | item, location, quantity, expiry date, purchase date, price | Never negative; optimistic locking |
-| ShoppingList | household, status (DRAFT, ACTIVE, DONE), source (USER, AGENT), lines | An agent list exists only after approval, and starts as ACTIVE |
-| AuditEvent | actor, on behalf of, action, before and after, trace id | Append-only |
+| Place | household, name | A label for items. Name unique in the household |
+| Item | household, name, amount, minimum, "running low" mark, places | Amount never negative, or not counted; low when below its minimum or marked |
+| ItemChange | item, who, when, kind, difference, amount after | Append-only; the amount is always the sum of its changes |
+| BuyLine | household, item or text, status (TO_BUY, ORDERED, DONE), who ordered it and when | One open line for each item; low items appear by themselves |
 
-Quantities are a value type, `Quantity` (amount and unit), which converts between g and kg and between ml and l, and supports pieces.
+The [spec of Phase 1](specs/002-core-domain.md) has the details.
 
 ### AI data (Python, `ai`)
 
@@ -147,7 +142,7 @@ Quantities are a value type, `Quantity` (amount and unit), which converts betwee
 
 ### Events
 
-`MemberJoined`, `StockAdjusted`, `StockConsumed`, `ItemExpiringSoon`, `LowStockDetected`, `ShoppingListConfirmed`. Each has a versioned JSON Schema.
+Such as `MemberJoined`, `ItemUsed`, `ItemLow` and `OrderArrived`. Each has a versioned JSON Schema. They are added in Phase 2, with their first reader.
 
 ## 5. AI agent
 
@@ -160,8 +155,8 @@ The agent acts for the signed-in user across every household they belong to. It 
 | Questions about one household | "Do we have pasta at the apartment?" |
 | Questions across households | "What is running low across all my places?" |
 | Changes in plain language | "I used 2 eggs and the last milk" |
-| Shopping proposals | "Plan shopping for 3 dinners for 4 people" |
-| Proactive digest | A short summary of low and expiring items with a suggested list |
+| Shopping proposals | "We have guests on Saturday, what are we missing?" |
+| Proactive digest | A short summary of what is low and what to buy |
 
 ### Flow
 
@@ -211,9 +206,9 @@ Running the full set nightly would mean about 1,500 conversations a month, which
 
 | Dashboard | Who sees it | Content |
 |---|---|---|
-| Household overview | Every member | Stock by location, expiring in 7 days, low stock, recent activity |
-| Spending and waste | OWNER and ADMIN | Spend per month, most used items, items that expired unused |
-| All my households | The signed-in user | Low stock and expiry across their households |
+| To buy | Every member | What is low, what to buy, what is on its way |
+| Activity | Every member | Who used, bought or corrected what |
+| All my households | The signed-in user | How many things each household has to buy |
 | Agent operations | Platform admin | Runs, cost, p95 latency, tool errors, approval rate, eval trend |
 | Platform health | Platform admin | SLOs, error rates, traces |
 
@@ -228,11 +223,11 @@ Login uses the OIDC authorization code flow with PKCE, with Google login availab
 | Role | Can do |
 |---|---|
 | VIEWER | Read |
-| MEMBER | Also change stock and shopping lists |
-| ADMIN | Also invite people and see spending |
+| MEMBER | Also change items, amounts and the list of what to buy |
+| ADMIN | Also invite people and change the household's settings |
 | OWNER | Everything; a household always has at least one |
 
-Java checks roles in its application layer, with tests for every role. The Phase 0 spec sets the exact rules per operation.
+Java checks roles in its application layer, with tests for every role. The specs set the exact rules per operation.
 
 ### Tokens between services
 
@@ -263,8 +258,7 @@ One trace id links the user's click, the Java request, the agent run, each model
 - **Product metrics:** items added, lists confirmed, proposals approved, edited or rejected.
 - **AI metrics:** tokens, cost, latency, tool calls, eval scores.
 - **Starting SLOs:** 99.5% API availability, and p95 under 300 ms for reads, with burn-rate alerts.
-- **Audit trail:** business actions with actor, on whose behalf, before and after. Users see it as household activity. Agent actions also link to the run and the approval.
-- **Entity history:** Hibernate Envers for items and stock.
+- **Audit trail:** every change of an amount is recorded with who made it, the difference and the result. Users see it as household activity. Agent actions also record on whose behalf, the run and the approval.
 
 Dashboards and alert rules are kept as code in the repository.
 
@@ -273,8 +267,7 @@ Dashboards and alert rules are kept as code in the repository.
 | Integration | Purpose | If it fails |
 |---|---|---|
 | LLM provider | The agent | Fallback model, then a clear error; the rest of the app keeps working |
-| Open Food Facts | Product details by barcode | Cache and circuit breaker; the user types the details |
-| Email (Mailpit locally) | Invitations and expiry reminders | Retry from the outbox |
+| Email (Mailpit locally) | Invitations | Retry from the outbox |
 
 ## 10. Technology
 
@@ -336,8 +329,8 @@ Each phase ends with a working system that passes its gate.
 | Phase | Scope | Gate |
 |---|---|---|
 | 0. Foundation | Login through every layer, households, members and roles | A user signs in, creates a household and invites a member; CI is green |
-| 1. Core domain | Locations, items, stock, shopping lists, audit, household dashboards, Open Food Facts, events; a first basic deployment | A household can track stock and lists; module boundaries are checked in CI; the app is online with test data only |
-| 2. AI service | Agent, MCP tools, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
+| 1. Core domain | Items, places, amounts with their history, the list of what to buy; a first basic deployment | A household sees what is low, orders it once and gets it into the amount at home; the app is online with test data only |
+| 2. AI service | Agent, MCP tools, events, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
 | 3. Production | Google login, rate limits, Argo CD, backups, signed images, tracing, dashboards, alerts | A backup has been restored successfully; one trace runs from click to audit |
 | 4. Launch | Digests, agent operations dashboard, cost limits, feedback into evals, data export and account deletion | Safe for real users and their data |
 
