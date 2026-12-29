@@ -1,6 +1,6 @@
 # Phase 1: core domain
 
-Status: proposed · 2026-12-29
+Status: approved · 2026-12-29
 Parent: [high-level design](../high-level-design.md)
 
 ## 1. What this phase delivers
@@ -249,17 +249,15 @@ Each step ends in a working state and is reviewed before the next begins.
 | 4. First deployment | A local test at the size of the server, then the application online with test data; Keycloak's link valid for 24 hours | Memory use is known before a server is ordered; the gate scenario passes online, with HTTPS |
 | 5. Finish | Deleting a household, README, review of instructions and skills | The gate is met |
 
-## 6. Decisions to confirm at approval
+## 6. Decisions confirmed at approval
 
-Except for the last one, these are proposals:
-
-| Question | Proposal |
+| Question | Decision |
 |---|---|
 | Which minimum does a new item get? | 2, so the reminder comes when one is left |
 | Who may undo? | Every member except a VIEWER, also changes made by others |
 | Is a household deleted for good? | Yes, at once, after typing its name |
 | How long is the link to confirm an address valid? | 24 hours |
-| When does the first deployment come? | In step 4, after the list. Confirmed on 2026-12-29: memory can be tested locally first |
+| When does the first deployment come? | In step 4, after the list. Memory is tested locally first |
 
 ## 7. Changes in the high-level design
 
