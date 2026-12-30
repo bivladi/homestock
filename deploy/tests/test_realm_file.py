@@ -16,6 +16,11 @@ def test_realm_protects_accounts() -> None:
     assert REALM["accessTokenLifespan"] <= 300
 
 
+def test_only_the_link_that_confirms_an_address_lives_long() -> None:
+    assert REALM["attributes"]["actionTokenGeneratedByUserLifespan.verify-email"] == "86400"
+    assert REALM["actionTokenGeneratedByUserLifespan"] == 300
+
+
 def test_only_known_clients_exist() -> None:
     assert sorted(CLIENTS) == ["homestock-agent", "homestock-bff", "homestock-core"]
 

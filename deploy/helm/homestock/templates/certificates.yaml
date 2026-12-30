@@ -1,0 +1,29 @@
+{{- $servers := dict
+  "letsencrypt" "https://acme-v02.api.letsencrypt.org/directory"
+  "letsencrypt-staging" "https://acme-staging-v02.api.letsencrypt.org/directory" -}}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ .Values.issuer }}
+spec:
+  {{- if eq .Values.issuer "selfsigned" }}
+  selfSigned: {}
+  {{- else }}
+  acme:
+    server: {{ required "issuer must be selfsigned, letsencrypt-staging or letsencrypt" (get $servers .Values.issuer) }}
+    privateKeySecretRef: {name: {{ .Values.issuer }}-account}
+    solvers:
+      - http01:
+          ingress: {ingressClassName: traefik}
+  {{- end }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homestock
+spec:
+  secretName: homestock-tls
+  issuerRef: {name: {{ .Values.issuer }}}
+  dnsNames:
+    - {{ include "homestock.host" . }}
+    - {{ include "homestock.authHost" . }}

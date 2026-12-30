@@ -1,0 +1,5 @@
+alertmanager: {enabled: false}
+prometheus-pushgateway: {enabled: false}
+server:
+  retention: 1d
+  persistentVolume: {enabled: false}

@@ -1,0 +1,27 @@
+# Where people open the app and where they sign in, such as https://homestock.example.org.
+# Required, and without a slash at the end.
+url: ""
+authUrl: ""
+
+images:
+  registry: ghcr.io/bivladi
+  # The full id of a commit on main. Required.
+  tag: ""
+
+# Who signs the certificate: selfsigned, letsencrypt-staging (to try) or letsencrypt.
+issuer: letsencrypt
+
+# Passwords are not here. They come from the Kubernetes secret "homestock", which
+# deploy/cluster/secrets.sh creates.
+
+# From the measurement in docs/runbooks/server.md: a request is the usual use, a limit the highest
+# one and a quarter. Two get more: Postgres, whose own cache alone is 128 MiB when full, and
+# Keycloak, which reached 768 MiB while starting. Java and Keycloak derive their heap from the limit.
+memory:
+  postgres: {request: 128Mi, limit: 256Mi}
+  keycloak: {request: 576Mi, limit: 1Gi}
+  backend: {request: 384Mi, limit: 512Mi}
+  bff: {request: 256Mi, limit: 384Mi}
+  agent: {request: 64Mi, limit: 128Mi}
+  web: {request: 16Mi, limit: 64Mi}
+  mailpit: {request: 32Mi, limit: 64Mi}

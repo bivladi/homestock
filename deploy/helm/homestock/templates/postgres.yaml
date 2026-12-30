@@ -1,0 +1,72 @@
+# A plain container with a volume. Phase 3 replaces it, together with the backups.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+data:
+  init.sh: |
+    {{- .Files.Get "files/init.sh" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: {app: postgres}
+  ports:
+    - {name: postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  # The default never replaces a pod that did not become ready, not even when going back to the
+  # version before. It cannot be changed later.
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      {{- include "homestock.pod" 70 | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ include "homestock.localImage" (list . "postgres") }}
+          ports:
+            - {containerPort: 5432}
+          env:
+            - {name: POSTGRES_DB, value: homestock}
+            {{- include "homestock.secret" (list "POSTGRES_PASSWORD" "postgres-password") | nindent 12 }}
+            {{- include "homestock.secret" (list "KEYCLOAK_DB_PASSWORD" "keycloak-db-password") | nindent 12 }}
+            {{- include "homestock.secret" (list "CORE_DB_PASSWORD" "core-db-password") | nindent 12 }}
+            {{- include "homestock.secret" (list "AI_DB_PASSWORD" "ai-db-password") | nindent 12 }}
+            {{- include "homestock.secret" (list "BFF_DB_PASSWORD" "bff-db-password") | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+          readinessProbe: &ready
+            # Over TCP, which Postgres does not open during its first setup.
+            exec: {command: [pg_isready, --quiet, --host=127.0.0.1]}
+            timeoutSeconds: 5
+          livenessProbe:
+            <<: *ready
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            {{- include "homestock.resources" (list . "postgres") | nindent 12 }}
+          {{- include "homestock.container" . | nindent 10 }}
+      volumes:
+        - name: init
+          configMap: {name: postgres-init}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 5Gi}

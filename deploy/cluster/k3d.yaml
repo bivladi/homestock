@@ -1,0 +1,25 @@
+# k3s in Docker, as on the server, with the memory of the smallest server we would order.
+# `just cluster` creates it. Ports and addresses are only for this computer.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: homestock
+servers: 1
+agents: 0
+image: rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a
+ports:
+  - port: 127.0.0.1:28443:443
+    nodeFilters: [loadbalancer]
+  - port: 127.0.0.1:28880:80
+    nodeFilters: [loadbalancer]
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+  kubeconfig:
+    # The developer's own choice of cluster stays. Every command here names its context.
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false
+  runtime:
+    # A server sold with 8 GB has a little less for its programs.
+    serversMemory: 7600m

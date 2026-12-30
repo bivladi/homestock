@@ -4,11 +4,11 @@ from conftest import PASSWORD
 from playwright.sync_api import Page, expect
 
 
-def sign_in(page: Page, email: str) -> None:
+def sign_in(page: Page, email: str, password: str = PASSWORD) -> None:
     """From a page of Homestock that offers to sign in."""
     page.get_by_role("link", name="Sign in").click()
     page.get_by_label("Email").fill(email)
-    page.get_by_role("textbox", name="Password").fill(PASSWORD)
+    page.get_by_role("textbox", name="Password").fill(password)
     page.get_by_role("button", name="Sign In").click()
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
 
@@ -87,3 +87,51 @@ def add_item(
         expect(page.get_by_role("checkbox", name=new_place)).to_be_checked()
     page.get_by_role("button", name="Add item").click()
     expect(page.get_by_role("link", name=name)).to_be_visible()
+
+
+def assert_fits(page: Page) -> None:
+    widths = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+    assert widths[0] <= widths[1], "The page is wider than the screen"
+
+
+def run_out_and_restock(anna: Page, ben: Page, household: str) -> None:
+    """The gate of phase 1, spec 1: two people do not run out of toilet paper.
+
+    Both are on the tab "Items" of a household whose only item is "Toilet paper": 2 rolls of at
+    least 2. Anna owns the household, and Ben is a member.
+    """
+    tabs = ben.get_by_role("navigation", name="Household")
+    expect(tabs.get_by_role("link", name="To buy", exact=True)).to_be_visible()
+
+    ben.get_by_role("button", name="Use one Toilet paper").click()
+    expect(tabs.get_by_role("link", name="To buy 1")).to_be_visible()
+
+    anna.get_by_role("link", name="Your households").click()
+    home = anna.get_by_role("listitem").filter(has=anna.get_by_role("link", name=household))
+    expect(home.filter(has_text="1 to buy").first).to_be_visible()
+    home.get_by_role("link", name=household).click()
+    to_buy = anna.get_by_role("list", name="To buy").get_by_role("listitem")
+    expect(to_buy).to_contain_text("1 left, minimum 2")
+    act_on(anna, "Ordered", "Toilet paper", 8)
+    expect(anna.get_by_role("status")).to_have_text("Ordered 8 Toilet paper.")
+    expect(anna.get_by_role("heading", name="To buy")).to_be_focused()
+    assert_fits(anna)
+
+    open_tab(ben, "To buy")
+    on_its_way = ben.get_by_role("list", name="On its way").get_by_role("listitem")
+    expect(on_its_way).to_contain_text("8, ordered by Anna")
+    act_on(ben, "Arrived", "Toilet paper", 8)
+    expect(ben.get_by_role("status")).to_have_text("8 Toilet paper arrived, 9 left.")
+    expect(ben.get_by_role("main")).to_contain_text("Nothing to buy.")
+
+    open_tab(anna, "Activity")
+    happened = anna.get_by_role("main").get_by_role("listitem")
+    expect(happened.nth(0)).to_contain_text("received 8 Toilet paper, 9 left")
+    expect(happened.nth(0)).to_contain_text("Ben")
+    expect(happened.nth(1)).to_contain_text("used 1 Toilet paper, 1 left")
+
+    # It was a mistake: the order is on its way again, as Anna ordered it.
+    ben.get_by_role("button", name="Undo").click()
+    expect(on_its_way).to_contain_text("8, ordered by Anna")
+    open_tab(ben, "Items")
+    expect(ben.get_by_role("main").get_by_role("listitem")).to_contain_text("1 rolls")

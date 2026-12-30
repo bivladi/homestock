@@ -35,6 +35,9 @@ def expected_folders(root: Path) -> set[tuple[str, str]]:
         kind = next((kind for name, kind in FILES.items() if path.match(name)), None)
         if kind is None or not (root / path).is_file():
             continue
+        # A link, such as those of the Helm chart. The file itself is covered.
+        if (root / path).is_symlink():
+            continue
         # Dependabot finds builds included by the main Gradle build itself.
         if kind == "gradle" and path.parent.name == "build-logic":
             continue

@@ -25,6 +25,9 @@ web/src/generated/
 .env.*
 !.env.example
 
+# Where the server is: not a secret, but the owner's own
+deploy/cluster/server.yaml
+
 # Editors and system
 .idea/
 .vscode/

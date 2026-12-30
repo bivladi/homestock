@@ -13,6 +13,7 @@ REQUIRED = {
     "pnpm": "pnpm",
     "gitleaks": "gitleaks",
     "docker": "docker-desktop",
+    "helm": "helm",
 }
 
 

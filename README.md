@@ -17,7 +17,7 @@ Read more in the [high-level design](docs/high-level-design.md), the [architectu
 
 ## Getting started
 
-You need git, Java 17 or newer, Node 26, [uv](https://docs.astral.sh/uv/), [pnpm](https://pnpm.io), [just](https://just.systems), [gitleaks](https://github.com/gitleaks/gitleaks) and Docker. Gradle and uv download the Java and Python versions the project uses.
+You need git, Java 17 or newer, Node 26, [uv](https://docs.astral.sh/uv/), [pnpm](https://pnpm.io), [just](https://just.systems), [gitleaks](https://github.com/gitleaks/gitleaks), [Helm](https://helm.sh) and Docker. Gradle and uv download the Java and Python versions the project uses.
 
 ```bash
 just setup
@@ -57,13 +57,17 @@ There are two demo users, `anna@example.com` and `ben@example.com`, both with th
 8. Tap "Ordered" there as Anna, and say how many. Ben sees who ordered it, and taps "Arrived" when it is there. The amount goes up.
 9. The tab "Activity" says who did what. Most of it can be undone.
 
-To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 5 minutes.
+To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 24 hours.
 
 ### Stop it
 
-`just down` stops the stack and keeps the users and the database. It empties the inbox. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start.
+`just down` stops the stack and keeps the users and the database. It empties the inbox. `just infra-reset` deletes the data, which you need after changing the Keycloak realm or the database setup in [`deploy/compose/`](deploy/compose), because both are read only on the first start. For example, the link to confirm an address is valid for 24 hours only in a stack that was first started after that change.
 
 If a port is already in use, choose another one, for example `POSTGRES_PORT=5433 just infra`. The variables are in [`compose.yaml`](deploy/compose/compose.yaml). Set them the same way every time. After changing `HOMESTOCK_PORT`, also run `just infra-reset`, because Keycloak stores that address on its first start and refuses to sign in from another one.
+
+### Run it on a server
+
+The [runbook](docs/runbooks/server.md) says how to run Homestock in k3s on one server, for now with test data only. `just cluster` tries the same on your computer, at https://homestock.localhost:28443.
 
 ## Commands
 

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: homestock
+description: The whole Homestock application on one server, with test data only
+version: 0.1.0

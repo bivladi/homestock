@@ -1,0 +1,32 @@
+{{ include "homestock.service" (list "agent" 8084) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+    spec:
+      {{- include "homestock.pod" 10001 | nindent 6 }}
+      containers:
+        - name: agent
+          image: {{ include "homestock.ourImage" (list . "agent") }}
+          ports:
+            - {containerPort: 8084}
+          env:
+            # Without the test endpoints, which exist for "local" and "ci".
+            - {name: HOMESTOCK_PROFILE, value: production}
+            - {name: HOMESTOCK_ISSUER, value: "{{ include "homestock.authUrl" . }}/realms/homestock"}
+            - {name: HOMESTOCK_KEYCLOAK_URL, value: "http://keycloak:8080/realms/homestock"}
+            {{- include "homestock.secret" (list "HOMESTOCK_AGENT_CLIENT_SECRET" "agent-client-secret") | nindent 12 }}
+            - {name: HOMESTOCK_CORE_URL, value: "http://backend:8082"}
+          {{- include "homestock.probes" (list "/health" 8084) | nindent 10 }}
+          resources:
+            {{- include "homestock.resources" (list . "agent") | nindent 12 }}
+          {{- include "homestock.container" . | nindent 10 }}
