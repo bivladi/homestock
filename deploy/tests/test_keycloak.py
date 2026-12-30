@@ -142,7 +142,7 @@ def test_password_grant_is_refused() -> None:
     assert body["error"] == "unauthorized_client"
 
 
-def verification_link(stack: Stack, address: str) -> str:
+def emailed_link(stack: Stack, address: str) -> str:
     search = f"{stack.mailpit_url}/api/v1/search?query={quote(f'to:{address}')}"
     deadline = time.monotonic() + 10
     while not (messages := get_json(search)["messages"]):
@@ -155,6 +155,30 @@ def verification_link(stack: Stack, address: str) -> str:
     return link[0]
 
 
+def lifetime(link: str) -> int:
+    token = claims(parse_qs(urlsplit(link).query)["key"][0])
+    return token["exp"] - token["iat"]
+
+
+def test_link_to_confirm_an_address_is_valid_for_a_day(stack: Stack) -> None:
+    email = "slow.reader@example.com"
+    browser = Browser()
+    page = browser.open(login_url(pkce()[1], page="registrations"))
+    browser.submit(
+        page, "kc-register-form", {"email": email, "firstName": "Slow", "lastName": "Reader"}
+    )
+
+    assert lifetime(emailed_link(stack, email)) == 24 * 60 * 60
+
+
+def test_link_to_reset_a_password_is_valid_for_five_minutes(stack: Stack) -> None:
+    browser = Browser()
+    page = browser.open(login_url(pkce()[1], page="forgot-credentials"))
+    browser.submit(page, "kc-reset-password-form", {"username": "ben@example.com"})
+
+    assert lifetime(emailed_link(stack, "ben@example.com")) == 5 * 60
+
+
 def test_new_user_signs_up_with_a_verified_email(stack: Stack) -> None:
     email = "new.person@example.com"
     browser = Browser()
@@ -165,7 +189,7 @@ def test_new_user_signs_up_with_a_verified_email(stack: Stack) -> None:
     assert "code" not in parse_qs(urlsplit(page.location).query), "signed in without the email"
 
     # Keycloak asks for the password only after the link in the email was opened.
-    page = browser.open(verification_link(stack, email))
+    page = browser.open(emailed_link(stack, email))
     too_short = "elevenchars"
     page = browser.submit(
         page, "kc-passwd-update-form", {"password-new": too_short, "password-confirm": too_short}

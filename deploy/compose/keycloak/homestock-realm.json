@@ -11,6 +11,10 @@
   "bruteForceProtected": true,
   "passwordPolicy": "length(12)",
   "accessTokenLifespan": 300,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "attributes": {
+    "actionTokenGeneratedByUserLifespan.verify-email": "86400"
+  },
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",
