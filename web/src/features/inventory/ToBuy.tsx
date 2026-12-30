@@ -128,13 +128,23 @@ export function ToBuy({ household }: { household: Household }) {
     whenLost(() => heading.current);
     const now = await refresh();
     arriving.current = false;
-    // Somebody else may have been faster with some of them.
-    const still = missing.filter(
-      ({ id }) => now?.find((one) => one.id === id)?.status === "ORDERED",
-    );
-    if (unreachable !== undefined) say({ failure: unreachable });
-    else if (still.length === 0) say({ done: "Everything arrived." });
-    else say({ failure: `Still on its way: ${still.map(({ name }) => name).join(", ")}.` });
+    if (unreachable !== undefined) {
+      say({ failure: unreachable });
+      return;
+    }
+    const namesOf = (status: Entry["status"]) =>
+      missing
+        .filter(({ id }) => now?.find((one) => one.id === id)?.status === status)
+        .map(({ name }) => name)
+        .join(", ");
+    const still = namesOf("ORDERED");
+    const putBack = namesOf("TO_BUY");
+    // What is gone from the list, somebody else was faster with.
+    const failure = [
+      ...(still === "" ? [] : [`Still on its way: ${still}.`]),
+      ...(putBack === "" ? [] : [`Put back by someone, so not counted: ${putBack}.`]),
+    ].join(" ");
+    say(failure === "" ? { done: "Everything arrived." } : { failure });
   }
 
   function row(entry: Entry) {

@@ -37,6 +37,7 @@ export function AddEntry({
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
   const sending = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
 
   const wanted = comparable(text);
   const offered =
@@ -46,6 +47,12 @@ export function AddEntry({
           0,
           MAX_OFFERED,
         );
+
+  /** Someone who went on to something else before the answer came stays there. */
+  function backToField() {
+    const now = document.activeElement;
+    if (now === document.body || form.current?.contains(now) === true) field.current?.focus();
+  }
 
   async function send(entry: NewEntry, name: string) {
     const answer = await add(entry);
@@ -57,12 +64,12 @@ export function AddEntry({
     // What the person typed meanwhile stays.
     setText((now) => (now === text ? "" : now));
     onAdded(name);
-    field.current?.focus();
+    backToField();
   }
 
   function refuse(message: string) {
     setError(message);
-    field.current?.focus();
+    backToField();
   }
 
   async function addItem(item: Item) {
@@ -103,6 +110,7 @@ export function AddEntry({
 
   return (
     <form
+      ref={form}
       className="form"
       noValidate
       onSubmit={(event: SyntheticEvent) => {

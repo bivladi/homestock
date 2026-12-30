@@ -449,3 +449,41 @@ it("stops when the server cannot be reached", async () => {
     expect(names("On its way")).toEqual(["Toilet paper"]);
   });
 });
+
+it("does not say that everything arrived when somebody had put an order back", async () => {
+  renderList({
+    [`GET ${LIST}`]: inTurn(
+      list(paperOrdered, soapOrdered),
+      list({ ...paperToBuy, version: 2 }, soapOrdered),
+    ),
+    [patchOf(paperOrdered)]: problem(409, "version-conflict", "Conflict"),
+    [patchOf(soapOrdered)]: problem(400, "invalid-entry", "Too many.", "quantity"),
+  });
+  await tap("Everything arrived");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Still on its way: Dish soap. Put back by someone, so not counted: Toilet paper.",
+  );
+  expect(screen.queryByText("Everything arrived.")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["works", Response.json(candles, { status: 201 })],
+  ["is refused", problem(409, "too-many-entries", "Full")],
+])("leaves the keyboard where the person went when adding %s late", async (_, response) => {
+  const answer = later(response);
+  const fetchMock = renderList({
+    [`GET ${LIST}`]: list(paperToBuy),
+    [`POST ${LIST}`]: answer.answer,
+  });
+  await screen.findByText("1 left, minimum 2");
+  await userEvent.type(field(), "Birthday candles{Enter}");
+  await waitFor(async () => {
+    expect(await sentBodies(fetchMock, `POST ${LIST}`)).toHaveLength(1);
+  });
+  await tap("Ordered: Toilet paper");
+  await userEvent.keyboard("1");
+  answer.release();
+  await screen.findByText(/^Added Birthday candles|^People can add 200/);
+  await userEvent.keyboard("2");
+  expect(screen.getByRole("textbox", { name: "How many?" })).toHaveValue("12");
+});
