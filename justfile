@@ -64,6 +64,10 @@ test-cluster *args:
 test-online *args: browser
     {{ pytest_e2e }} e2e/online "$@"
 
+# Run a commit of main on the server. docs/runbooks/server.md says what must exist first
+deploy commit:
+    uv run --no-project --python 3.13 python scripts/deploy.py {{ quote(commit) }}
+
 # Run all checks without tests
 lint: lint-java lint-agent lint-web lint-tooling lint-stack lint-e2e
 

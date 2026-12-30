@@ -31,6 +31,7 @@ The [high-level design](high-level-design.md) is approved by a person. An agent 
 | What is done? | Merged pull requests. Their titles name the phase and the step |
 | What comes next? | The first step in the spec with no merged pull request |
 | Why was it built this way? | The ADRs, then the pull request |
+| How do I deploy, or look inside the server? | The [runbook](runbooks/server.md) |
 | Decisions and review findings of one step | A report in `.superpowers/pr/`, only on the computer that built it. Git ignores it |
 
 A plan records what was agreed before the build. Its checkboxes are not ticked: progress during the build is kept in a log in `.superpowers/sdd/`, and afterwards the commits are the record.

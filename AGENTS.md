@@ -11,11 +11,11 @@ Homestock tracks household consumables across several places and has an AI agent
 | `agent/` | Python service that owns everything AI |
 | `web/` | React app |
 | `contracts/` | The API between `web/` and `backend/`. Both generate their types from it |
-| `deploy/` | Local stack: Postgres, Keycloak, Mailpit, Traefik, and its tests |
+| `deploy/` | Local stack: Postgres, Keycloak, Mailpit, Traefik, and its tests. The Helm chart for a server |
 | `e2e/` | Tests of the whole application, over HTTP and in a real browser |
 | `build-logic/`, `gradle/` | Build rules and library versions shared by the Java projects |
 | `scripts/`, `.githooks/`, `.claude/`, `.github/`, `tests/` | Repository tooling and its tests |
-| `docs/specs/`, `docs/plans/`, `docs/adr/` | What we build, how, and why |
+| `docs/specs/`, `docs/plans/`, `docs/adr/`, `docs/runbooks/` | What we build, how, why, and how to run it on a server |
 
 `bff/` and `backend/` form one Gradle build in the root folder.
 
@@ -27,6 +27,8 @@ Homestock tracks household consumables across several places and has an AI agent
 | `just up` | Build and start the whole application at http://localhost:8080 |
 | `just infra` | Start only the local stack, to run the services from an IDE |
 | `just down` | Stop it and keep its database |
+| `just cluster`, `just test-cluster` | Run and test it in k3s on this computer, as on the server ([runbook](docs/runbooks/server.md)) |
+| `just deploy <commit>` | Run a commit of `main` on the server. Only when the owner asks for it |
 | `just lint` | All checks without tests |
 | `just test-fast` | Unit tests, without Docker |
 | `just test` | All tests. Docker must be running |
