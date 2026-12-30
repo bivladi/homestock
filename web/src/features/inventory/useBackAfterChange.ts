@@ -26,6 +26,7 @@ export function useBackAfterChange(householdId: string, to: string): () => Promi
       loaded.items(householdId),
       loaded.places(householdId),
       loaded.changes(householdId),
+      loaded.entries(householdId),
     ];
     // What was asked for before the change must not count as new.
     await Promise.all(lists.map((queryKey) => queryClient.cancelQueries({ queryKey })));

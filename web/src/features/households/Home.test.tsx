@@ -1,28 +1,33 @@
-import { render, screen } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { Home } from "./Home";
-import { fakeBff } from "../../testing/testing";
+import { Queries } from "../../testing/Queries";
+import { fakeBff, inTurn } from "../../testing/testing";
 
 afterEach(() => {
+  focusManager.setFocused(undefined);
   vi.unstubAllGlobals();
 });
 
 function renderHome() {
   render(
-    <MemoryRouter>
-      <Home />
-    </MemoryRouter>,
+    <Queries>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </Queries>,
   );
 }
 
 it("shows households with roles", async () => {
   fakeBff({
     "GET /api/households": Response.json([
-      { id: "h1", name: "Apartment", role: "OWNER" },
-      { id: "h2", name: "Office", role: "VIEWER" },
+      { id: "h1", name: "Apartment", role: "OWNER", toBuy: 0 },
+      { id: "h2", name: "Office", role: "VIEWER", toBuy: 0 },
     ]),
   });
 
@@ -38,8 +43,8 @@ it("shows households with roles", async () => {
 it("sorts households as people do", async () => {
   fakeBff({
     "GET /api/households": Response.json([
-      { id: "h1", name: "Zelt", role: "OWNER" },
-      { id: "h2", name: "Österreich", role: "OWNER" },
+      { id: "h1", name: "Zelt", role: "OWNER", toBuy: 0 },
+      { id: "h2", name: "Österreich", role: "OWNER", toBuy: 0 },
     ]),
   });
   renderHome();
@@ -63,7 +68,9 @@ it("shows the create form when there are none", async () => {
 
 it("New opens the create form", async () => {
   fakeBff({
-    "GET /api/households": Response.json([{ id: "h1", name: "Apartment", role: "OWNER" }]),
+    "GET /api/households": Response.json([
+      { id: "h1", name: "Apartment", role: "OWNER", toBuy: 0 },
+    ]),
   });
   renderHome();
 
@@ -80,4 +87,21 @@ it("says so when the list cannot be loaded", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Something went wrong. Try again later.",
   );
+});
+
+it("says how much there is to buy, also after coming back to the browser tab", async () => {
+  const homes = (toBuy: number) =>
+    Response.json([
+      { id: "h1", name: "Apartment", role: "OWNER", toBuy },
+      { id: "h2", name: "Office", role: "OWNER", toBuy: 0 },
+    ]);
+  fakeBff({ "GET /api/households": inTurn(homes(3), homes(4)) });
+  renderHome();
+  expect(await screen.findByText("3 to buy")).toBeInTheDocument();
+  expect(screen.queryByText("0 to buy")).not.toBeInTheDocument();
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  expect(await screen.findByText("4 to buy")).toBeInTheDocument();
 });

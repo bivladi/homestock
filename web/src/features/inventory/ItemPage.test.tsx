@@ -16,6 +16,8 @@ import {
   later,
   offline,
   paper,
+  paperOrdered,
+  paperToBuy,
   problem,
   sentBodies,
   sentHeaders,
@@ -26,6 +28,7 @@ import { ItemPage } from "./ItemPage";
 
 const path = `/api/households/${apartment.id}`;
 const item = `${path}/items/${paper.id}`;
+const LIST = `${path}/shopping-list/entries`;
 
 afterEach(() => {
   focusManager.setFocused(undefined);
@@ -37,6 +40,7 @@ function renderPage(answers: Answers = {}, role: Role = "MEMBER") {
     [`GET ${path}/places`]: Response.json([bathroom, kitchen]),
     [`GET ${item}`]: Response.json(paper),
     [`GET ${path}/changes`]: page([]),
+    [`GET ${LIST}`]: Response.json([]),
     ...answers,
   });
   render(
@@ -307,4 +311,41 @@ it("counts a new tap on this page after the amount was corrected back", async ()
   });
   const [lost, next] = sentHeaders(fetchMock, `POST ${path}/changes`, "Idempotency-Key");
   expect(next).not.toBe(lost);
+});
+
+it("puts the item on the list, and then says that it is there", async () => {
+  const added = { ...paperToBuy, low: false, addedBy: "Anna", removable: true };
+  const fetchMock = renderPage({
+    [`GET ${LIST}`]: inTurn(Response.json([]), Response.json([added])),
+    [`POST ${LIST}`]: Response.json(added, { status: 201 }),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Add to list" }));
+  const link = await screen.findByRole("link", { name: "To buy" });
+  expect(link).toHaveAttribute("href", `/households/${apartment.id}/to-buy`);
+  expect(link).toHaveFocus();
+  expect(screen.queryByRole("button", { name: "Add to list" })).not.toBeInTheDocument();
+  expect(await sentBodies(fetchMock, `POST ${LIST}`)).toEqual([{ itemId: paper.id }]);
+});
+
+it("says so when it cannot be put on the list", async () => {
+  renderPage({ [`POST ${LIST}`]: problem(409, "too-many-entries", "Full") });
+  await userEvent.click(await screen.findByRole("button", { name: "Add to list" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("People can add 200 things");
+});
+
+it("shows also a viewer that the item is on its way", async () => {
+  const today = new Date().toISOString();
+  renderPage({ [`GET ${LIST}`]: Response.json([{ ...paperOrdered, orderedAt: today }]) }, "VIEWER");
+  expect(
+    await screen.findByRole("link", { name: "On its way: 8, ordered by Anna Adams, today" }),
+  ).toBeInTheDocument();
+});
+
+it("warns that an item on the list disappears from there too", async () => {
+  renderPage({ [`GET ${LIST}`]: Response.json([paperToBuy]) });
+  await screen.findByRole("link", { name: "To buy" });
+  await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
+  expect(
+    screen.getByRole("group", { name: "Remove Toilet paper? It also disappears from the list." }),
+  ).toBeInTheDocument();
 });

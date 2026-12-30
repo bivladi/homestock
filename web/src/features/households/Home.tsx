@@ -1,32 +1,26 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { byName } from "../../shared/byName";
+import { failureMessage, unwrap } from "../../shared/queries";
 import { CreateHousehold } from "./CreateHousehold";
 import { type HouseholdSummary, listHouseholds } from "./householdCalls";
 
-type State =
-  { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; households: HouseholdSummary[] };
-
 export function Home() {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const { data: households, error } = useQuery({
+    queryKey: ["households"],
+    queryFn: async () => unwrap(await listHouseholds()),
+    select: byName<HouseholdSummary>,
+    // Forgotten when the page closes, so it never starts with an old number.
+    gcTime: 0,
+  });
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    void listHouseholds().then((answer) => {
-      setState(
-        answer.ok ? { kind: "loaded", households: byName(answer.data) } : { kind: "failed" },
-      );
-    });
-  }, []);
-
-  if (state.kind === "loading") {
-    return <p>Loading…</p>;
+  if (households === undefined) {
+    return error === null ? <p>Loading…</p> : <p role="alert">{failureMessage(error)}</p>;
   }
-  if (state.kind === "failed") {
-    return <p role="alert">Something went wrong. Try again later.</p>;
-  }
-  if (state.households.length === 0) {
+  if (households.length === 0) {
     return <CreateHousehold heading="Create your first household" />;
   }
   return (
@@ -46,9 +40,12 @@ export function Home() {
           )}
         </div>
         <ul className="list">
-          {state.households.map((household) => (
+          {households.map((household) => (
             <li key={household.id} className="row">
               <Link to={`/households/${household.id}`}>{household.name}</Link>
+              <span className="to-buy">
+                {household.toBuy > 0 && `${String(household.toBuy)} to buy`}
+              </span>
               <span className="role">{household.role}</span>
             </li>
           ))}

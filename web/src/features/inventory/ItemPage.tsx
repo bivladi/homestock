@@ -9,9 +9,11 @@ import { failureMessage, unwrap } from "../../shared/queries";
 import { amountText } from "./amountText";
 import { ChangeList } from "./ChangeList";
 import { CorrectAmount } from "./CorrectAmount";
+import { entryText } from "./entryText";
 import { getItem, type Household, type Item, loaded, removeItem } from "./inventoryCalls";
 import { Notice } from "./Notice";
 import { useBackAfterChange } from "./useBackAfterChange";
+import { useEntries, useNewEntry } from "./useEntries";
 import { useItemPatch } from "./useItemPatch";
 import { usePlaces } from "./usePlaces";
 import { useTap } from "./useTap";
@@ -49,6 +51,7 @@ export function ItemPage({ household }: { household: Household }) {
               )}
             </div>
             <Details householdId={household.id} item={item} />
+            <OnTheList key={`${item.id}-list`} household={household} item={item} />
             {mayChangeAmounts(household.role) && (
               <ChangeAmount key={item.id} householdId={household.id} item={item} />
             )}
@@ -63,6 +66,62 @@ export function ItemPage({ household }: { household: Household }) {
           </section>
         </>
       )}
+    </>
+  );
+}
+
+/** Whether the item is to buy or on its way, or else the button for putting it on the list. */
+function OnTheList({ household, item }: { household: Household; item: Item }) {
+  const entries = useEntries(household.id);
+  const add = useNewEntry(household.id);
+  const [failure, setFailure] = useState<string>();
+  const adding = useRef(false);
+  const added = useRef(false);
+  const link = useRef<HTMLAnchorElement>(null);
+  const entry = entries.data?.find(({ itemId }) => itemId === item.id);
+  const isOnTheList = entry !== undefined;
+
+  useEffect(() => {
+    // The button goes away, and the focus with it.
+    if (added.current && isOnTheList && document.activeElement === document.body) {
+      link.current?.focus();
+    }
+    added.current = false;
+  }, [isOnTheList]);
+
+  async function addToList() {
+    if (adding.current) return;
+    adding.current = true;
+    added.current = true;
+    setFailure(undefined);
+    const answer = await add({ itemId: item.id });
+    adding.current = false;
+    if (!answer.ok) {
+      added.current = false;
+      setFailure(problemMessage(answer.problem));
+    }
+  }
+
+  if (entry !== undefined) {
+    return (
+      <Link ref={link} className="on-the-list" to={`/households/${household.id}/to-buy`}>
+        {entry.status === "TO_BUY" ? "To buy" : `On its way: ${entryText(entry)}`}
+      </Link>
+    );
+  }
+  if (entries.data === undefined) {
+    return entries.error === null ? null : <p role="alert">{failureMessage(entries.error)}</p>;
+  }
+  return (
+    <>
+      {mayChangeItems(household.role) && (
+        <div className="actions">
+          <button type="button" onClick={() => void addToList()}>
+            Add to list
+          </button>
+        </div>
+      )}
+      {failure !== undefined && <p role="alert">{failure}</p>}
     </>
   );
 }
@@ -153,6 +212,8 @@ function Details({ householdId, item }: { householdId: string; item: Item }) {
 }
 
 function RemoveItem({ household, item }: { household: Household; item: Item }) {
+  const entries = useEntries(household.id);
+  const isOnTheList = entries.data?.some(({ itemId }) => itemId === item.id) === true;
   const backToItems = useBackAfterChange(household.id, `/households/${household.id}/items`);
   const [asking, setAsking] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -186,7 +247,7 @@ function RemoveItem({ household, item }: { household: Household; item: Item }) {
       {failure !== undefined && <p role="alert">{failure}</p>}
       {asking ? (
         <Confirm
-          question={`Remove ${item.name}?`}
+          question={`Remove ${item.name}?${isOnTheList ? " It also disappears from the list." : ""}`}
           yes="Remove"
           onYes={() => void remove()}
           onNo={() => {

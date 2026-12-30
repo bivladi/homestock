@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import type { Change } from "./inventoryCalls";
-import type { TapNotice } from "./useTap";
+import type { TapNotice, Undoable } from "./useTap";
 
 /**
  * What the last tap did, at the bottom of the screen. Always on the page, because a screen reader
@@ -13,7 +12,7 @@ export function Notice({
 }: {
   notice: TapNotice | undefined;
   /** Left out where "Undo" stands next to each change anyway. */
-  onUndo?: (change: Change) => void;
+  onUndo?: (change: Undoable) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const had = useRef(false);

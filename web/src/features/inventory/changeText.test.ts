@@ -37,6 +37,16 @@ it.each<[Partial<Change>, string]>([
     "Anna undid a change of Toilet paper, 8 left",
   ],
   [{ type: "UNDO", runningLow: false }, "Anna undid a change of Toilet paper"],
+  [
+    { type: "BOUGHT", amountDifference: 8, amountAfter: 9, runningLow: false },
+    "Anna bought 8 Toilet paper, 9 left",
+  ],
+  [{ type: "BOUGHT", runningLow: false }, "Anna bought Toilet paper"],
+  [
+    { type: "ARRIVED", amountDifference: 8, amountAfter: 9 },
+    "Anna received 8 Toilet paper, 9 left",
+  ],
+  [{ type: "ARRIVED" }, "Anna received Toilet paper"],
   [{ type: "REMOVED", amountAfter: 4 }, "Anna removed Toilet paper"],
 ])("says what happened: %j", (change, expected) => {
   expect(text(change)).toBe(expected);

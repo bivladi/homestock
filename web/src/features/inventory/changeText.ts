@@ -17,6 +17,11 @@ export function changeText(change: Change): string {
       return `${who} corrected ${what} from ${String(after - difference)} to ${String(after)}`;
     case "RUNNING_LOW":
       return `${who} marked ${what} as ${runningLow === false ? "not " : ""}running low`;
+    case "BOUGHT":
+    case "ARRIVED": {
+      const verb = type === "BOUGHT" ? "bought" : "received";
+      return `${who} ${verb} ${after === undefined ? "" : `${String(difference)} `}${what}${left}`;
+    }
     case "UNDO":
       return `${who} undid a change of ${what}${left}`;
     case "REMOVED":
