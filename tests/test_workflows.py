@@ -110,9 +110,31 @@ def test_java_libraries_are_reported_after_a_merge() -> None:
     }
 
 
+def test_images_are_built_only_from_main() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "images.yml").read_text(encoding="utf-8"))
+    [job] = workflow["jobs"].values()
+    pushed = [
+        step["with"]
+        for step in job["steps"]
+        if step.get("uses", "").startswith("docker/build-push-action@")
+    ]
+
+    assert workflow[True] == {"push": {"branches": ["main"]}}
+    assert workflow["permissions"] == {}
+    assert job["permissions"] == {"contents": "read", "packages": "write"}
+    # The full commit id only: a name such as "latest" would not say what runs on the server.
+    assert sorted(step["tags"] for step in pushed) == [
+        f"ghcr.io/bivladi/homestock-{name}:${{{{ github.sha }}}}"
+        for name in ["agent", "backend", "bff", "web"]
+    ]
+    for step in pushed:
+        assert step["push"] is True
+        assert step["platforms"] == "linux/amd64,linux/arm64"
+
+
 def test_only_known_workflows_may_write() -> None:
     """Code from a pull request must never run with write access."""
-    may_write = {"dependency-submission.yml"}
+    may_write = {"dependency-submission.yml", "images.yml"}
     for path in sorted(WORKFLOWS.glob("*.y*ml")):
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
         if path.name in may_write:
