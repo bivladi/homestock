@@ -119,6 +119,7 @@ format-tooling:
 
 lint-stack:
     {{ compose }} config --quiet
+    helm lint --strict --quiet deploy/helm/homestock --set url=https://app.test,authUrl=https://auth.test,images.tag=test
     {{ ruff }} check deploy/tests
     {{ ruff }} format --check deploy/tests
 

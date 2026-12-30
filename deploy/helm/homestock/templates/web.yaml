@@ -1,0 +1,26 @@
+{{ include "homestock.service" (list "web" 8080) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      {{- include "homestock.pod" 101 | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ include "homestock.ourImage" (list . "web") }}
+          ports:
+            - {containerPort: 8080}
+          env: []
+          {{- include "homestock.probes" (list "/" 8080) | nindent 10 }}
+          resources:
+            {{- include "homestock.resources" (list . "web") | nindent 12 }}
+          {{- include "homestock.container" . | nindent 10 }}

@@ -1,0 +1,36 @@
+{{ include "homestock.service" (list "backend" 8082) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: backend}
+  template:
+    metadata:
+      labels: {app: backend}
+    spec:
+      {{- include "homestock.pod" 10001 | nindent 6 }}
+      {{- include "homestock.waitForPostgres" . | nindent 6 }}
+      containers:
+        - name: backend
+          image: {{ include "homestock.ourImage" (list . "backend") }}
+          ports:
+            - {containerPort: 8082}
+          env:
+            # Half of the limit for the heap. The rest is for everything else Java needs.
+            - {name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=50"}
+            - {name: HOMESTOCK_DB_URL, value: "jdbc:postgresql://postgres:5432/homestock"}
+            {{- include "homestock.secret" (list "HOMESTOCK_DB_PASSWORD" "core-db-password") | nindent 12 }}
+            - {name: HOMESTOCK_ISSUER, value: "{{ include "homestock.authUrl" . }}/realms/homestock"}
+            - {name: HOMESTOCK_KEYCLOAK_URL, value: "http://keycloak:8080/realms/homestock"}
+            - {name: HOMESTOCK_SMTP_HOST, value: mailpit}
+            - {name: HOMESTOCK_MAIL_FROM, value: "homestock@{{ include "homestock.host" . }}"}
+            - {name: HOMESTOCK_PUBLIC_URL, value: {{ include "homestock.url" . | quote }}}
+          {{- include "homestock.probes" (list "/actuator/health" 8082) | nindent 10 }}
+          resources:
+            {{- include "homestock.resources" (list . "backend") | nindent 12 }}
+          {{- include "homestock.container" . | nindent 10 }}

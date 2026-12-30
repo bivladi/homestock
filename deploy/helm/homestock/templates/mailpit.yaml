@@ -1,0 +1,36 @@
+# Keeps every email. It has no address on the internet; docs/runbooks/server.md says how to look.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+spec:
+  selector: {app: mailpit}
+  ports:
+    - {name: http, port: 8025}
+    - {name: smtp, port: 1025}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mailpit}
+  template:
+    metadata:
+      labels: {app: mailpit}
+    spec:
+      {{- include "homestock.pod" 1000 | nindent 6 }}
+      containers:
+        - name: mailpit
+          image: {{ include "homestock.localImage" (list . "mailpit") }}
+          ports:
+            - {containerPort: 8025}
+            - {containerPort: 1025}
+          env: []
+          {{- include "homestock.probes" (list "/readyz" 8025) | nindent 10 }}
+          resources:
+            {{- include "homestock.resources" (list . "mailpit") | nindent 12 }}
+          {{- include "homestock.container" . | nindent 10 }}
