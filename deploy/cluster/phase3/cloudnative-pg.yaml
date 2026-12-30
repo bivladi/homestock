@@ -1,0 +1,2 @@
+# The operator only. Postgres itself runs already, and would only change its owner.
+replicaCount: 1
