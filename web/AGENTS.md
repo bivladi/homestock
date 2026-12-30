@@ -10,7 +10,7 @@ src
 ├── app                   App with the routes, Layout, styles.css
 ├── features
 │   ├── households        the list and the form, and the page of a household with its tabs
-│   ├── inventory         the tab "Items": items and places
+│   ├── inventory         the tabs "To buy", "Items" and "Activity"
 │   ├── members           the members section of the tab "Settings"
 │   └── invitations       the invitations section of that tab, and the page of a link
 ├── shared                what several features need: the client, results, queries, permissions, problems
@@ -39,7 +39,9 @@ Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a
 - Every call goes through `client` in `src/shared/client.ts`, which adds the CSRF header to changes and sends the user to sign in on 401. Only `getMe` uses `anonymousClient`, because there a 401 means "signed out".
 - Calls live in the feature's `*Calls.ts`, such as `src/features/households/householdCalls.ts`, one function per operation, returning `Result<T>`: the data, or the server's `Problem`. Components never call `client` themselves.
 - `inventory` reads through TanStack Query, set up in `src/shared/queries.ts`: `queryFn` is a call wrapped in `unwrap`. After a change, invalidate the lists it touches, also when the person has left the page: `refreshAfterChange` does it for everything about an item. New features do the same.
-- Using one and undoing go through `useTap`. It sends taps one after the other, keeps the key of a tap that got no answer, and shows the new amount before the list has loaded again.
+- Using one and undoing go through `useTap`. It sends taps one after the other, keeps the key of a tap that got no answer, and shows the new amount before the list has loaded again. Its `say` shows any other message of the page in the same place.
+- Changing an entry of the "to buy" list goes through `useEntryPatch`. It sends nothing twice at the same time, and `refusal` says who was faster, from the list as it is after the refusal. Adding one goes through `useNewEntry`.
+- The home page reads through TanStack Query too, so that the number to buy is new when a person comes back to the browser tab.
 
 ## UI
 

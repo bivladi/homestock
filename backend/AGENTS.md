@@ -4,11 +4,13 @@ The Java app that owns all business data and rules. To add or change an API oper
 
 ## Modules
 
-Each folder under `dev.homestock` is a module: `identity`, `households`, `inventory`, `security`, `text`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser` (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only, and `text` holds the rules for names; both have no ports.
+Each folder under `dev.homestock` is a module: `identity`, `households`, `inventory`, `security`, `text`, and `contract`, which is generated. A module uses only what another publishes: the types in its base package, or a package marked with `@NamedInterface`, such as `identity.application.port.in` with `CurrentUser`, or a single port with that annotation (`modulesUseOnlyEachOthersPublicTypes`). `security` is configuration only, and `text` holds the rules for names; both have no ports.
 
-A module that keeps data of a household asks `HouseholdAccess` first, the one port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module. `inventory`, with items and places, is the example.
+A module that keeps data of a household asks `HouseholdAccess` first, the one input port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module. `inventory`, with items and places, is the example.
 
-An item has an amount and a record of every change of it, which must always agree ([ADR 7](../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). `Effects` says what a change does. A tap locks only the item; any other change locks the household and then the item, and nothing reads an item before locking it.
+An item has an amount and a record of every change of it, which must always agree ([ADR 7](../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). `Effects` says what a change does. The locks are taken in the order household, item, entry of the list, and nothing reads an item or entry before locking it. A tap, an undo and any change of an entry leave out the household. Adding something locks it.
+
+The "to buy" list follows the items: after every change of an item, in the same transaction, the service calls `LowItems.check`, which adds or removes the entry of the app. Whoever writes the entry of an item holds the lock of that item. `households` shows how much there is to buy without knowing the list: it publishes the output port `ToBuyCounts`, and `inventory` implements it.
 
 ## Ports and adapters
 
