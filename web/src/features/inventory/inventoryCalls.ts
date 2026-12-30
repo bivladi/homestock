@@ -1,5 +1,7 @@
 // Calls for the items and places of a household.
 
+import type { QueryClient } from "@tanstack/react-query";
+
 import type { components } from "../../generated/api";
 import { client } from "../../shared/client";
 import { type Result, send } from "../../shared/result";
@@ -8,6 +10,9 @@ export type Household = components["schemas"]["Household"];
 export type Item = components["schemas"]["Item"];
 export type NewItem = components["schemas"]["NewItem"];
 export type ItemChanges = components["schemas"]["ItemChanges"];
+export type Change = components["schemas"]["Change"];
+export type ChangePage = components["schemas"]["ChangePage"];
+export type NewChange = components["schemas"]["NewChange"];
 export type Place = components["schemas"]["Place"];
 
 /** The names of what is loaded, for TanStack Query. */
@@ -15,7 +20,21 @@ export const loaded = {
   items: (householdId: string) => ["items", householdId],
   item: (householdId: string, itemId: string) => ["item", householdId, itemId],
   places: (householdId: string) => ["places", householdId],
+  /** All of them, or those of one item. */
+  changes: (householdId: string, itemId?: string) =>
+    itemId === undefined ? ["changes", householdId] : ["changes", householdId, itemId],
 };
+
+/** After something happened to an item: everything on the page that shows items is old. */
+export function refreshAfterChange(queryClient: QueryClient, householdId: string) {
+  for (const queryKey of [
+    loaded.items(householdId),
+    ["item", householdId],
+    loaded.changes(householdId),
+  ]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+}
 
 export async function listItems(householdId: string): Promise<Result<Item[]>> {
   return send(
@@ -65,6 +84,37 @@ export async function removeItem(householdId: string, itemId: string): Promise<R
         params: { path: { householdId, itemId } },
       })
       .then(withoutBody),
+  );
+}
+
+/** Newest first. The next page starts before the last change of the one before. */
+export async function listChanges(
+  householdId: string,
+  itemId?: string,
+  before?: string,
+): Promise<Result<ChangePage>> {
+  const query = {
+    ...(itemId === undefined ? {} : { itemId }),
+    ...(before === undefined ? {} : { before }),
+  };
+  return send(
+    client.GET("/api/households/{householdId}/changes", {
+      params: { path: { householdId }, query },
+    }),
+  );
+}
+
+/** The same key again changes nothing and answers with the first change. */
+export async function addChange(
+  householdId: string,
+  key: string,
+  change: NewChange,
+): Promise<Result<Change>> {
+  return send(
+    client.POST("/api/households/{householdId}/changes", {
+      params: { path: { householdId }, header: { "Idempotency-Key": key } },
+      body: change,
+    }),
   );
 }
 

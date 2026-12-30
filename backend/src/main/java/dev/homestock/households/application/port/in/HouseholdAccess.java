@@ -24,4 +24,13 @@ public interface HouseholdAccess {
    * @throws HouseholdNotFoundException as for {@link #requireMember}
    */
   void requireMayChangeItems(UUID userId, UUID householdId);
+
+  /**
+   * For changing how much there is of one item. Locks nothing, so that people who tap never wait
+   * for each other: the caller locks the item. A caller who needs both locks takes this module's
+   * first.
+   *
+   * @throws HouseholdNotFoundException as for {@link #requireMember}
+   */
+  void requireMayChangeAmounts(UUID userId, UUID householdId);
 }

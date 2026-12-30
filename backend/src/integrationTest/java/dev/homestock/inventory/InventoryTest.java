@@ -7,7 +7,9 @@ import dev.homestock.DatabaseTest;
 import dev.homestock.TestApi;
 import dev.homestock.TestApi.Answer;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +78,30 @@ abstract class InventoryTest extends DatabaseTest {
   UUID newPlace(String name) {
     var body = TestApi.JSON.createObjectNode().put("name", name).toString();
     return idOf(api.add(path("/places"), member, body));
+  }
+
+  /** Adds an item as the MEMBER, from its JSON with single quotes. */
+  UUID newItem(String body) {
+    return idOf(api.add(path("/items"), member, json(body)));
+  }
+
+  /** What the database keeps about the changes of an item, oldest first. Without nulls. */
+  List<Map<String, Object>> changesOf(UUID item) {
+    return jdbc
+        .sql(
+            """
+            select kind, user_id, amount_difference, amount_after, counting, running_low
+            from item_change where item_id = ? order by id
+            """)
+        .param(item)
+        .query()
+        .listOfRows()
+        .stream()
+        .map(row ->
+            row.entrySet().stream()
+                .filter(column -> column.getValue() != null)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)))
+        .toList();
   }
 
   static UUID idOf(Answer answer) {

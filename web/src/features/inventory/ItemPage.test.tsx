@@ -1,5 +1,5 @@
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -18,9 +18,10 @@ import {
   paper,
   problem,
   sentBodies,
+  sentHeaders,
+  undonePaper,
+  usedPaper,
 } from "../../testing/testing";
-import { newQueryClient } from "../../shared/queries";
-import { loaded } from "./inventoryCalls";
 import { ItemPage } from "./ItemPage";
 
 const path = `/api/households/${apartment.id}`;
@@ -35,6 +36,7 @@ function renderPage(answers: Answers = {}, role: Role = "MEMBER") {
   const fetchMock = fakeBff({
     [`GET ${path}/places`]: Response.json([bathroom, kitchen]),
     [`GET ${item}`]: Response.json(paper),
+    [`GET ${path}/changes`]: page([]),
     ...answers,
   });
   render(
@@ -50,71 +52,10 @@ function renderPage(answers: Answers = {}, role: Role = "MEMBER") {
   return fetchMock;
 }
 
+const page = (changes: object[]) => Response.json({ changes, more: false });
 const save = async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 };
-
-it("sends only what changed, with the version", async () => {
-  const fetchMock = renderPage({ [`PATCH ${item}`]: Response.json({ ...paper, version: 1 }) });
-  const minimum = await screen.findByRole("textbox", { name: "Minimum" });
-  expect(screen.getByRole("heading", { name: "Toilet paper" })).toBeInTheDocument();
-  expect(screen.getByText("8 rolls")).toBeInTheDocument();
-  expect(await screen.findByRole("checkbox", { name: "Bathroom" })).toBeChecked();
-
-  await userEvent.clear(minimum);
-  await userEvent.type(minimum, "4");
-  await userEvent.clear(screen.getByRole("textbox", { name: "Unit, such as rolls" }));
-  await save();
-
-  expect(await screen.findByText("The list")).toBeInTheDocument();
-  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
-    { version: 0, minimum: 4, unit: "" },
-  ]);
-});
-
-it("sends all places when one is added", async () => {
-  const fetchMock = renderPage({ [`PATCH ${item}`]: Response.json({ ...paper, version: 1 }) });
-  await userEvent.click(await screen.findByRole("checkbox", { name: "Kitchen" }));
-  await save();
-  expect(await screen.findByText("The list")).toBeInTheDocument();
-  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
-    { version: 0, placeIds: [bathroom.id, kitchen.id] },
-  ]);
-});
-
-it("says so when somebody else changed the item first", async () => {
-  renderPage({ [`PATCH ${item}`]: problem(409, "version-conflict", "Conflict") });
-  await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), " soft");
-  await save();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Someone else changed this first. Reload to see the latest version.",
-  );
-  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Toilet paper soft");
-});
-
-it("does not touch the open form when the person comes back to the browser tab", async () => {
-  const changed = { ...paper, name: "Kitchen roll", version: 1 };
-  const fetchMock = renderPage({
-    [`GET ${item}`]: inTurn(Response.json(paper), Response.json(changed)),
-    [`PATCH ${item}`]: problem(409, "version-conflict", "Conflict"),
-  });
-  const name = await screen.findByRole("textbox", { name: "Name" });
-  await userEvent.type(name, " soft");
-
-  act(() => {
-    focusManager.setFocused(false);
-    focusManager.setFocused(true);
-  });
-  await new Promise((resolve) => setTimeout(resolve, 20));
-
-  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Toilet paper soft");
-  // The change is based on what the person saw, so it must not overwrite the newer one.
-  await save();
-  expect(await screen.findByRole("alert")).toBeInTheDocument();
-  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
-    { version: 0, name: "Toilet paper soft" },
-  ]);
-});
 
 it("asks before it removes the item, and goes back to the list", async () => {
   const fetchMock = renderPage({ [`DELETE ${item}`]: new Response(null, { status: 204 }) });
@@ -123,7 +64,7 @@ it("asks before it removes the item, and goes back to the list", async () => {
   expect(screen.getByRole("group", { name: "Remove Toilet paper?" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("button", { name: "Remove item" })).toHaveFocus();
-  expect(fetchMock.mock.calls.length).toBe(2);
+  expect(sentHeaders(fetchMock, `DELETE ${item}`, "Accept")).toHaveLength(0);
 
   await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
   await userEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -153,78 +94,14 @@ it("shows a viewer the item without any control", async () => {
   expect(await screen.findByText("Bathroom")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
-});
-
-it("keeps a place that only an old list of places does not know", async () => {
-  const attic = "p3";
-  const fetchMock = fakeBff({
-    [`GET ${path}/places`]: offline,
-    [`GET ${item}`]: Response.json({ ...paper, placeIds: [bathroom.id, attic] }),
-    [`PATCH ${item}`]: offline,
-  });
-  const client = newQueryClient();
-  client.setQueryData(loaded.places(apartment.id), [bathroom, kitchen]);
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/items/${paper.id}`]}>
-        <Routes>
-          <Route
-            path="/items/:itemId"
-            element={<ItemPage household={{ ...apartment, role: "MEMBER" }} />}
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), " soft");
-  await save();
-  await screen.findByText(/The server could not be reached.*what was saved/);
-  await userEvent.click(screen.getByRole("checkbox", { name: "Kitchen" }));
-  await save();
-
-  await waitFor(async () => {
-    expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
-      { version: 0, name: "Toilet paper soft" },
-      { version: 0, name: "Toilet paper soft", placeIds: [bathroom.id, attic, kitchen.id] },
-    ]);
-  });
-});
-
-it("puts the focus on the field that was refused", async () => {
-  renderPage({ [`PATCH ${item}`]: problem(409, "name-taken", "Taken.", "name") });
-  const name = await screen.findByRole("textbox", { name: "Name" });
-  await userEvent.type(name, " soft");
-  await save();
-  await waitFor(() => {
-    expect(name).toHaveFocus();
-  });
-  expect(name).toHaveAccessibleDescription("Taken.");
-
-  await userEvent.clear(screen.getByRole("textbox", { name: "Minimum" }));
-  await save();
-  expect(screen.getByRole("textbox", { name: "Minimum" })).toHaveFocus();
-});
-
-it("leaves the focus where the person went while the server was deciding", async () => {
-  const deciding = later(problem(409, "name-taken", "Taken.", "name"));
-  renderPage({ [`PATCH ${item}`]: deciding.answer });
-  const name = await screen.findByRole("textbox", { name: "Name" });
-  await userEvent.type(name, " soft");
-  await save();
-  const unit = screen.getByRole("textbox", { name: "Unit, such as rolls" });
-  await userEvent.click(unit);
-  deciding.release();
-  await waitFor(() => {
-    expect(name).toHaveAccessibleDescription("Taken.");
-  });
-  expect(unit).toHaveFocus();
+  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
 });
 
 it("tells a viewer that the places are loading, not that there are none", async () => {
   const loading = later(Response.json([bathroom, kitchen]));
   renderPage({ [`GET ${path}/places`]: loading.answer }, "VIEWER");
   await screen.findByText("8 rolls");
-  expect(screen.getByText("Loading…")).toBeInTheDocument();
+  expect(screen.getByText("Loading…", { selector: "dd" })).toBeInTheDocument();
   expect(screen.queryByText("none")).not.toBeInTheDocument();
   loading.release();
   expect(await screen.findByText("Bathroom")).toBeInTheDocument();
@@ -239,4 +116,195 @@ it("tells a viewer that the places could not be loaded", async () => {
 it("tells a viewer when an item has no place", async () => {
   renderPage({ [`GET ${item}`]: Response.json({ ...paper, placeIds: [] }) }, "VIEWER");
   expect(await screen.findByText("none")).toBeInTheDocument();
+});
+
+it("shows everyone the details and what happened to this item last", async () => {
+  const fetchMock = renderPage({ [`GET ${path}/changes`]: page([usedPaper]) }, "VIEWER");
+  expect(await screen.findByText("Anna Adams used 1 Toilet paper, 7 left")).toBeInTheDocument();
+  expect(screen.getByText("Minimum")).toBeInTheDocument();
+  const asked = fetchMock.mock.calls.map(([input]) =>
+    input instanceof Request ? new URL(input.url).search : "",
+  );
+  expect(asked).toContain(`?itemId=${paper.id}`);
+});
+
+it("uses one, and takes it back in the list of changes", async () => {
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(
+      Response.json(paper),
+      Response.json({ ...paper, amount: 7 }),
+      Response.json(paper),
+    ),
+    [`GET ${path}/changes`]: inTurn(page([]), page([usedPaper]), page([undonePaper])),
+    [`POST ${path}/changes`]: inTurn(
+      Response.json(usedPaper, { status: 201 }),
+      Response.json(undonePaper, { status: 201 }),
+    ),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Use one Toilet paper" }));
+  expect(await screen.findByText("7 rolls")).toBeInTheDocument();
+  // One button for it, not one more in the message.
+  await userEvent.click(await screen.findByRole("button", { name: /^Undo/ }));
+  expect(await screen.findByText("8 rolls")).toBeInTheDocument();
+  expect(await sentBodies(fetchMock, `POST ${path}/changes`)).toHaveLength(2);
+});
+
+it("corrects the amount", async () => {
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(Response.json(paper), Response.json({ ...paper, amount: 5 })),
+    [`GET ${path}/changes`]: inTurn(
+      page([]),
+      page([{ ...usedPaper, type: "CORRECTED", amountDifference: -3, amountAfter: 5 }]),
+    ),
+    [`PATCH ${item}`]: Response.json({ ...paper, amount: 5 }),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Correct" }));
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  expect(amount).toHaveValue("8");
+  expect(amount).toHaveFocus();
+
+  await userEvent.clear(amount);
+  await userEvent.type(amount, "2,5");
+  await save();
+  expect(amount).toHaveAccessibleDescription("Enter a whole number from 0 to 9999.");
+  expect(amount).toHaveFocus();
+
+  await userEvent.clear(amount);
+  await userEvent.type(amount, "5");
+  await save();
+  expect(await screen.findByText("5 rolls")).toBeInTheDocument();
+  expect(await screen.findByText(/corrected Toilet paper from 8 to 5/)).toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Correct" })).toHaveFocus();
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([{ version: 0, amount: 5 }]);
+});
+
+it("sends an amount that looks the same, because the page may be old", async () => {
+  const fetchMock = renderPage({ [`PATCH ${item}`]: Response.json(paper) });
+  await userEvent.click(await screen.findByRole("button", { name: "Correct" }));
+  await save();
+  await waitFor(() => {
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([{ version: 0, amount: 8 }]);
+});
+
+it("stops and starts counting", async () => {
+  const notCounted: Partial<typeof paper> = { ...paper };
+  delete notCounted.amount;
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(
+      Response.json(paper),
+      Response.json(notCounted),
+      Response.json({ ...paper, amount: 3 }),
+    ),
+    [`PATCH ${item}`]: inTurn(Response.json(notCounted), Response.json({ ...paper, amount: 3 })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Correct" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Count this item" }));
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  await save();
+  expect(await screen.findByText("not counted")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Use one/ })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Correct" }));
+  expect(screen.getByRole("checkbox", { name: "Count this item" })).not.toBeChecked();
+  await userEvent.click(screen.getByRole("checkbox", { name: "Count this item" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "Amount" }), "3");
+  await save();
+  expect(await screen.findByText("3 rolls")).toBeInTheDocument();
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
+    { version: 0, counted: false },
+    { version: 0, amount: 3 },
+  ]);
+});
+
+it("closes the correction without sending it", async () => {
+  const fetchMock = renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "Correct" }));
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "Correct" })).toHaveFocus();
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([]);
+});
+
+it("lets a person correct again after somebody else changed the item", async () => {
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(Response.json(paper), Response.json({ ...paper, version: 1 })),
+    [`PATCH ${item}`]: inTurn(
+      problem(409, "version-conflict", "Conflict"),
+      Response.json({ ...paper, version: 1 }),
+    ),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Correct" }));
+  await save();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Someone else changed this first.");
+  await save();
+  await waitFor(() => {
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
+    { version: 0, amount: 8 },
+    { version: 1, amount: 8 },
+  ]);
+});
+
+it("marks the item as running low and takes the mark away", async () => {
+  const marked = { ...paper, low: true, runningLow: true, version: 1 };
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(
+      Response.json(paper),
+      Response.json(marked),
+      Response.json({ ...paper, version: 2 }),
+    ),
+    [`PATCH ${item}`]: inTurn(Response.json(marked), Response.json({ ...paper, version: 2 })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Running low" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Not running low" }));
+  expect(await screen.findByRole("button", { name: "Running low" })).toHaveFocus();
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toEqual([
+    { version: 0, runningLow: true },
+    { version: 1, runningLow: false },
+  ]);
+});
+
+it("says so when marking fails, and sends one request for a double click", async () => {
+  const refusal = later(problem(409, "version-conflict", "Conflict"));
+  const fetchMock = renderPage({ [`PATCH ${item}`]: refusal.answer });
+  await userEvent.dblClick(await screen.findByRole("button", { name: "Running low" }));
+  refusal.release();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Someone else changed this first.");
+  expect(await sentBodies(fetchMock, `PATCH ${item}`)).toHaveLength(1);
+});
+
+it("leads to the form", async () => {
+  renderPage();
+  expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute(
+    "href",
+    `/households/${apartment.id}/items/${paper.id}/edit`,
+  );
+});
+
+it("counts a new tap on this page after the amount was corrected back", async () => {
+  const fetchMock = renderPage({
+    [`GET ${item}`]: inTurn(
+      Response.json(paper),
+      Response.json({ ...paper, amount: 7 }),
+      Response.json(paper),
+    ),
+    [`PATCH ${item}`]: Response.json(paper),
+    [`POST ${path}/changes`]: inTurn(offline, Response.json(usedPaper, { status: 201 })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Use one Toilet paper" }));
+  await screen.findByText("7 rolls");
+  await userEvent.click(screen.getByRole("button", { name: "Correct" }));
+  await userEvent.clear(screen.getByRole("textbox", { name: "Amount" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "Amount" }), "8");
+  await save();
+  await screen.findByText("8 rolls");
+  await userEvent.click(screen.getByRole("button", { name: "Use one Toilet paper" }));
+  await waitFor(() => {
+    expect(sentHeaders(fetchMock, `POST ${path}/changes`, "Idempotency-Key")).toHaveLength(2);
+  });
+  const [lost, next] = sentHeaders(fetchMock, `POST ${path}/changes`, "Idempotency-Key");
+  expect(next).not.toBe(lost);
 });

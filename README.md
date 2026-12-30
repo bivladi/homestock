@@ -2,7 +2,7 @@
 
 Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low or about to expire, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
 
-**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. You can also keep a list of items, label them with places and find what is low. Counting what you use and the shopping list come next, and the AI agent after them. See the [roadmap](docs/high-level-design.md#13-roadmap).
+**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. You can also keep a list of items, label them with places, use one with a tap, see who did what and undo it. The shopping list comes next, and the AI agent after them. See the [roadmap](docs/high-level-design.md#13-roadmap).
 
 ## How it is built
 
@@ -53,6 +53,7 @@ There are two demo users, `anna@example.com` and `ben@example.com`, both with th
 4. Open the link in a private window, so that Anna stays signed in, and sign in as Ben.
 5. Accept. Ben is now a member, and Anna sees him after reloading her page.
 6. Add an item with an amount of 1 as Ben. It is low, because its minimum is 2. Anna sees it on the tab "Items".
+7. Tap `−` next to it as Anna. Ben sees who used it on the tab "Activity", and can undo it.
 
 To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 5 minutes.
 

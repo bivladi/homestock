@@ -14,7 +14,7 @@ public final class Permissions {
     return switch (action) {
       case VIEW, LEAVE -> true;
       case CHANGE_DETAILS, MANAGE_INVITATIONS -> role == Role.ADMIN || role == Role.OWNER;
-      case CHANGE_ITEMS -> role != Role.VIEWER;
+      case CHANGE_ITEMS, CHANGE_AMOUNTS -> role != Role.VIEWER;
     };
   }
 

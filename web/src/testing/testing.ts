@@ -127,6 +127,7 @@ export const paper = {
   amount: 8,
   minimum: 2,
   low: false,
+  runningLow: false,
   placeIds: [bathroom.id],
   version: 0,
 };
@@ -136,6 +137,7 @@ export const soap = {
   amount: 1,
   minimum: 2,
   low: true,
+  runningLow: false,
   placeIds: [kitchen.id],
   version: 0,
 };
@@ -144,6 +146,31 @@ export const oatMilk = {
   name: "Oat Milk",
   minimum: 2,
   low: false,
+  runningLow: false,
   placeIds: [kitchen.id],
   version: 0,
+};
+
+/** Anna used one of paper, and 7 are left. */
+export const usedPaper = {
+  id: "c1",
+  type: "USED",
+  itemId: paper.id,
+  itemName: paper.name,
+  itemRemoved: false,
+  userName: anna.name,
+  at: "2026-12-29T10:00:00Z",
+  amountDifference: -1,
+  amountAfter: 7,
+  undone: false,
+  undoable: true,
+};
+export const undonePaper = {
+  ...usedPaper,
+  id: "c2",
+  type: "UNDO",
+  amountDifference: 1,
+  amountAfter: 8,
+  undoes: usedPaper.id,
+  undoable: false,
 };

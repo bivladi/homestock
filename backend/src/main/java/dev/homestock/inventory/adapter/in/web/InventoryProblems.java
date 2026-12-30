@@ -1,9 +1,15 @@
 package dev.homestock.inventory.adapter.in.web;
 
+import dev.homestock.inventory.domain.exception.AlreadyUndoneException;
+import dev.homestock.inventory.domain.exception.CannotUndoException;
+import dev.homestock.inventory.domain.exception.ChangeNotFoundException;
+import dev.homestock.inventory.domain.exception.InvalidChangeException;
 import dev.homestock.inventory.domain.exception.InvalidItemException;
 import dev.homestock.inventory.domain.exception.InvalidPlaceException;
 import dev.homestock.inventory.domain.exception.ItemNotFoundException;
 import dev.homestock.inventory.domain.exception.NameTakenException;
+import dev.homestock.inventory.domain.exception.NoneLeftException;
+import dev.homestock.inventory.domain.exception.NotCountedException;
 import dev.homestock.inventory.domain.exception.PlaceNotFoundException;
 import dev.homestock.inventory.domain.exception.TooManyItemsException;
 import dev.homestock.inventory.domain.exception.TooManyPlacesException;
@@ -15,7 +21,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Answers of the items and places API that are not a success. The codes are listed in
+ * Answers of the items, places and changes API that are not a success. The codes are listed in
  * contracts/openapi.yaml. Refused access is answered by CommonProblems in households.
  */
 @RestControllerAdvice(basePackageClasses = InventoryProblems.class)
@@ -64,6 +70,38 @@ class InventoryProblems {
   @ExceptionHandler
   ProblemDetail conflict(VersionConflictException e) {
     return problem(HttpStatus.CONFLICT, "version-conflict", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail changeNotFound(ChangeNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "change-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail noneLeft(NoneLeftException e) {
+    return problem(HttpStatus.CONFLICT, "none-left", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail notCounted(NotCountedException e) {
+    return problem(HttpStatus.CONFLICT, "not-counted", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail alreadyUndone(AlreadyUndoneException e) {
+    return problem(HttpStatus.CONFLICT, "already-undone", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail cannotUndo(CannotUndoException e) {
+    return problem(HttpStatus.CONFLICT, "cannot-undo", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invalid(InvalidChangeException e) {
+    var answer = problem(HttpStatus.BAD_REQUEST, "invalid-change", e.getMessage());
+    answer.setProperty("field", e.field());
+    return answer;
   }
 
   private static ProblemDetail problem(HttpStatus status, String code, @Nullable String detail) {

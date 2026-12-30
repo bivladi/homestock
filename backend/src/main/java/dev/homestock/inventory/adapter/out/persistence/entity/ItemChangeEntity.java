@@ -1,11 +1,15 @@
 package dev.homestock.inventory.adapter.out.persistence.entity;
 
 import dev.homestock.inventory.domain.enums.ChangeKind;
+import dev.homestock.inventory.domain.model.Effect;
+import dev.homestock.inventory.domain.model.ItemChange;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.Generated;
 import org.jspecify.annotations.Nullable;
@@ -25,9 +29,16 @@ public class ItemChangeEntity {
   private ChangeKind kind;
 
   private UUID userId;
+
+  /** From the database, with now(). Null until saved. */
+  @Generated private @Nullable Instant at;
+
   private @Nullable Integer amountDifference;
   private @Nullable Integer amountAfter;
+  private @Nullable Boolean counting;
+  private @Nullable Boolean runningLow;
   private @Nullable UUID idempotencyKey;
+  private @Nullable UUID undoes;
 
   protected ItemChangeEntity() {}
 
@@ -44,12 +55,43 @@ public class ItemChangeEntity {
     return this;
   }
 
+  public ItemChangeEntity withEffect(Effect effect, @Nullable Integer after) {
+    counting = effect.counting();
+    runningLow = effect.runningLow();
+    return withAmount(effect.difference(), after);
+  }
+
   public ItemChangeEntity withKey(UUID key) {
     idempotencyKey = key;
     return this;
   }
 
+  public ItemChangeEntity undoing(@Nullable UUID change) {
+    undoes = change;
+    return this;
+  }
+
+  public UUID id() {
+    return Objects.requireNonNull(id, "not saved yet");
+  }
+
   public UUID itemId() {
     return itemId;
+  }
+
+  public ItemChange toDomain(
+      String itemName, boolean itemRemoved, String userName, boolean undone) {
+    return new ItemChange(
+        id(),
+        kind,
+        itemId,
+        itemName,
+        itemRemoved,
+        userName,
+        Objects.requireNonNull(at, "not saved yet"),
+        new Effect(amountDifference, counting, runningLow),
+        amountAfter,
+        undoes,
+        undone);
   }
 }

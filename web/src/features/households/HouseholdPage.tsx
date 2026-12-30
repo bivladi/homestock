@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from "react-router";
 
 import type { Me } from "../../shared/api";
+import { Activity } from "../inventory/Activity";
+import { EditItemPage } from "../inventory/EditItemPage";
 import { ItemPage } from "../inventory/ItemPage";
 import { Items } from "../inventory/Items";
 import { NewItemPage } from "../inventory/NewItemPage";
@@ -62,6 +64,7 @@ export function HouseholdPage({ me }: { me: Me }) {
             >
               Items
             </Link>
+            <NavLink to={`/households/${id}/activity`}>Activity</NavLink>
             <NavLink to={`/households/${id}/settings`}>Settings</NavLink>
           </nav>
           <Routes>
@@ -73,7 +76,12 @@ export function HouseholdPage({ me }: { me: Me }) {
               element={<NewItemPage key={id} household={state.household} />}
             />
             <Route path="items/:itemId" element={<ItemPage household={state.household} />} />
+            <Route
+              path="items/:itemId/edit"
+              element={<EditItemPage household={state.household} />}
+            />
             <Route path="places" element={<Places key={id} household={state.household} />} />
+            <Route path="activity" element={<Activity key={id} household={state.household} />} />
             <Route
               path="settings"
               element={

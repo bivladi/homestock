@@ -8,6 +8,8 @@ Each folder under `dev.homestock` is a module: `identity`, `households`, `invent
 
 A module that keeps data of a household asks `HouseholdAccess` first, the one port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module. `inventory`, with items and places, is the example.
 
+An item has an amount and a record of every change of it, which must always agree ([ADR 7](../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). `Effects` says what a change does. A tap locks only the item; any other change locks the household and then the item, and nothing reads an item before locking it.
+
 ## Ports and adapters
 
 `households`, `identity`, `inventory` and every new module have this structure ([ADR 6](../docs/adr/0006-ports-and-adapters-in-the-java-app.md)). Other packages fail the build (`everyClassHasAPlace`). The names in brackets are tests in `ArchitectureTest`.

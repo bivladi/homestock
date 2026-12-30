@@ -67,7 +67,13 @@ class ItemsController implements ItemsApi {
             itemId,
             changes.version(),
             new dev.homestock.inventory.domain.model.ItemChanges(
-                changes.name(), changes.unit(), changes.minimum(), placeIds(changes.placeIds())));
+                changes.name(),
+                changes.unit(),
+                changes.minimum(),
+                placeIds(changes.placeIds()),
+                changes.amount(),
+                changes.counted(),
+                changes.runningLow()));
     return ResponseEntity.ok(item(item));
   }
 
@@ -96,6 +102,7 @@ class ItemsController implements ItemsApi {
         item.amount(),
         item.details().minimum(),
         item.low(),
+        item.runningLow(),
         item.placeIds().stream().sorted().toList(),
         item.version());
   }

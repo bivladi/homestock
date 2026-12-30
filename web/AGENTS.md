@@ -38,7 +38,8 @@ Types from `generated` may be used anywhere. Lint (`eslint.config.js`) refuses a
 - Types come from `contracts/openapi.yaml`: `pnpm generate` writes `src/generated/api.ts`, and build, lint, typecheck and test run it first. Never edit or commit `src/generated/`.
 - Every call goes through `client` in `src/shared/client.ts`, which adds the CSRF header to changes and sends the user to sign in on 401. Only `getMe` uses `anonymousClient`, because there a 401 means "signed out".
 - Calls live in the feature's `*Calls.ts`, such as `src/features/households/householdCalls.ts`, one function per operation, returning `Result<T>`: the data, or the server's `Problem`. Components never call `client` themselves.
-- `inventory` reads through TanStack Query, set up in `src/shared/queries.ts`: `queryFn` is a call wrapped in `unwrap`. After a change, invalidate the lists it touches, also when the person has left the page. New features do the same.
+- `inventory` reads through TanStack Query, set up in `src/shared/queries.ts`: `queryFn` is a call wrapped in `unwrap`. After a change, invalidate the lists it touches, also when the person has left the page: `refreshAfterChange` does it for everything about an item. New features do the same.
+- Using one and undoing go through `useTap`. It sends taps one after the other, keeps the key of a tap that got no answer, and shows the new amount before the list has loaded again.
 
 ## UI
 

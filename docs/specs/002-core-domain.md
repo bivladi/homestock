@@ -59,7 +59,7 @@ It would be a failure if keeping the app right became a chore. When in doubt, a 
 
 - Two people who tap at the same moment both count.
 - Sending the same tap twice, for example after a lost connection, counts once.
-- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, or if the item was removed.
+- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, if the item is no longer counted or is counted again, if the mark was already changed back, or if the item was removed.
 
 ### 2.4 To buy
 
@@ -153,7 +153,7 @@ New tables in `core`:
 | `item` | id, household id, name, unit word, amount (null: not counted), minimum, marked low, version, created at, removed at |
 | `place` | id, household id, name, version, idempotency key, created at |
 | `item_place` | item id, place id |
-| `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, mark set or removed, idempotency key, undoes, entry id |
+| `item_change` | id, item id, household id, kind, by, at, amount difference, amount after, counting started or stopped, mark set or removed, idempotency key, undoes, entry id |
 | `shopping_list_entry` | id, household id, item id or text, status (TO_BUY, ORDERED, DONE), quantity, added by (null: by the app), ordered by, ordered at, version |
 
 - The number and its change are written in one transaction that locks the item first. The database itself refuses a negative amount. Starting to count is a change from 0, and stopping is a change to 0, so the amount is always the sum of the changes.
@@ -196,7 +196,7 @@ What a tap sends:
 |---|---|
 | Used one | `POST /changes` `{"type": "USED", "itemId": "…", "quantity": 1}` |
 | Undo | `POST /changes` `{"type": "UNDO", "changeId": "…"}` |
-| Correct | `PATCH /items/{itemId}` `{"version": 3, "amount": 5}`; `"amount": null` stops counting |
+| Correct | `PATCH /items/{itemId}` `{"version": 3, "amount": 5}`; `"counted": false` in place of an amount stops counting |
 | Running low, and back | `PATCH /items/{itemId}` `{"version": 3, "runningLow": true}`, or `false` |
 | Add to the list | `POST /shopping-list/entries` `{"itemId": "…"}` or `{"text": "Birthday candles"}` |
 | Ordered | `PATCH /shopping-list/entries/{entryId}` `{"version": 1, "status": "ORDERED", "quantity": 8}` |

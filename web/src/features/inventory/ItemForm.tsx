@@ -7,6 +7,7 @@ import { failureMessage } from "../../shared/queries";
 import { useRefocus } from "../../shared/useRefocus";
 import { loaded } from "./inventoryCalls";
 import { useNewPlace, usePlaces } from "./usePlaces";
+import { NOT_A_WHOLE_NUMBER, wholeNumber } from "./wholeNumber";
 
 export type ItemValues = {
   name: string;
@@ -21,11 +22,6 @@ type Field = TextField | "placeIds";
 
 function isField(field: string | undefined): field is Field {
   return ["name", "amount", "unit", "minimum", "placeIds"].includes(field ?? "");
-}
-
-/** Only digits: "2,5" and "1e3" are not whole numbers a person would mean. */
-function wholeNumber(text: string): number | undefined {
-  return /^\d{1,4}$/.test(text.trim()) ? Number(text.trim()) : undefined;
 }
 
 /**
@@ -92,8 +88,8 @@ export function ItemForm({
     const askAmount = withAmount && counted;
     const wrong: typeof errors = {};
     if (texts.name.trim() === "") wrong.name = "Enter a name.";
-    if (askAmount && amount === undefined) wrong.amount = "Enter a whole number from 0 to 9999.";
-    if (minimum === undefined) wrong.minimum = "Enter a whole number from 0 to 9999.";
+    if (askAmount && amount === undefined) wrong.amount = NOT_A_WHOLE_NUMBER;
+    if (minimum === undefined) wrong.minimum = NOT_A_WHOLE_NUMBER;
     setErrors(wrong);
     if (minimum === undefined || Object.keys(wrong).length > 0) {
       focus.refused();
