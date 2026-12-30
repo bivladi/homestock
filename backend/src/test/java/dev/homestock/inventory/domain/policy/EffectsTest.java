@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.homestock.inventory.domain.enums.ChangeKind;
 import dev.homestock.inventory.domain.exception.CannotUndoException;
+import dev.homestock.inventory.domain.exception.InvalidEntryException;
 import dev.homestock.inventory.domain.exception.NoneLeftException;
 import dev.homestock.inventory.domain.exception.NotCountedException;
 import dev.homestock.inventory.domain.model.Effect;
@@ -107,10 +108,62 @@ class EffectsTest {
     assertCannotUndo(marked, ChangeKind.RUNNING_LOW, unmarked);
   }
 
+  @Test
+  void whatArrivesIsAddedAndTakesTheMarkAway() {
+    var received = Effects.receive(item(1), 8);
+    assertThat(received).isEqualTo(new Effect(8, null, null));
+    assertThat(item(1).after(received).amount()).isEqualTo(9);
+    assertThat(Effects.receive(item(1).after(MARKED), 8)).isEqualTo(new Effect(8, null, false));
+  }
+
+  @Test
+  void whatIsNotCountedArrivesWithoutANumber() {
+    var marked = item(null).after(MARKED);
+    var received = new Effect(null, null, false);
+    assertThat(Effects.receive(marked, null)).isEqualTo(received);
+    assertThat(Effects.receive(marked, 8)).isEqualTo(received);
+    assertThat(marked.after(received).amount()).isNull();
+    assertThat(Effects.receive(item(null), null)).isEqualTo(new Effect(null, null, null));
+  }
+
+  @Test
+  void aCountedItemNeedsANumberThatFits() {
+    for (var wrong : new Integer[] {null, 0, 10000}) {
+      assertInvalidQuantity(item(1), wrong);
+    }
+    assertInvalidQuantity(item(9999), 1);
+  }
+
+  @ParameterizedTest
+  @EnumSource(names = {"BOUGHT", "ARRIVED"})
+  void undoTakesBackWhatArrived(ChangeKind kind) {
+    var eight = new Effect(8, null, null);
+    assertThat(undo(item(9), kind, eight)).isEqualTo(new Effect(-8, null, null));
+    assertCannotUndo(item(5), kind, eight);
+    assertCannotUndo(item(null), kind, eight);
+
+    var andMark = new Effect(8, null, false);
+    assertThat(undo(item(9), kind, andMark)).isEqualTo(new Effect(-8, null, true));
+    // Marked again since then.
+    assertThat(undo(item(9).after(MARKED), kind, andMark)).isEqualTo(new Effect(-8, null, null));
+
+    var onlyMark = new Effect(null, null, false);
+    assertThat(undo(item(null), kind, onlyMark)).isEqualTo(MARKED);
+    var nothing = new Effect(null, null, null);
+    assertThat(undo(item(null).after(MARKED), kind, onlyMark)).isEqualTo(nothing);
+    assertThat(undo(item(null), kind, nothing)).isEqualTo(nothing);
+  }
+
   @ParameterizedTest
   @EnumSource(names = {"ADDED", "REMOVED", "UNDO"})
   void someChangesCannotBeUndone(ChangeKind kind) {
     assertCannotUndo(item(8), kind, new Effect(1, null, null));
+  }
+
+  private static void assertInvalidQuantity(Item item, @Nullable Integer quantity) {
+    assertThatThrownBy(() -> Effects.receive(item, quantity))
+        .isInstanceOfSatisfying(
+            InvalidEntryException.class, e -> assertThat(e.field()).isEqualTo("quantity"));
   }
 
   private static Effect undo(Item item, ChangeKind kind, Effect effect) {

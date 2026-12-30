@@ -8,6 +8,10 @@ public enum ChangeKind {
   CORRECTED,
   /** The mark "running low" was set or taken away. */
   RUNNING_LOW,
+  /** Came home without being ordered. */
+  BOUGHT,
+  /** An order came. */
+  ARRIVED,
   UNDO,
   REMOVED
 }

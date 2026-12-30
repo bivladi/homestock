@@ -32,7 +32,7 @@ public record ItemChange(
     return !undone
         && !itemRemoved
         && switch (kind) {
-          case USED, CORRECTED, RUNNING_LOW -> true;
+          case USED, CORRECTED, RUNNING_LOW, BOUGHT, ARRIVED -> true;
           case ADDED, UNDO, REMOVED -> false;
         };
   }

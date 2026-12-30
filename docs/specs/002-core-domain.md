@@ -59,7 +59,7 @@ It would be a failure if keeping the app right became a chore. When in doubt, a 
 
 - Two people who tap at the same moment both count.
 - Sending the same tap twice, for example after a lost connection, counts once.
-- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, if the item is no longer counted or is counted again, if the mark was already changed back, or if the item was removed.
+- **Undo** is offered right after a change and in the activity. It reverses a change of the amount or of the "running low" mark, whoever made it. Adding and removing an item cannot be undone. A change can be undone once, and an undo cannot be undone. It is refused if the amount would fall below 0 or rise above 9999, if the item is no longer counted or is counted again, if the mark was already changed back, or if the item was removed. Undoing "Arrived" or "Bought" does not depend on the mark: it comes back, or stays if somebody has set it again.
 
 ### 2.4 To buy
 
@@ -78,14 +78,14 @@ On its way                                    [Everything arrived]
 - People can add an item that is not low, or an entry of free text (1 to 80 characters) for something the household does not track. An entry can be removed with `[x]`, unless its item is low.
 - **Ordered** moves an entry to "On its way", for everyone. It stays there even if the item is no longer low.
 - **Arrived** and **Bought** raise the amount and finish the entry.
-- For counted items the app asks how many when ordering or buying, and suggests what is missing up to the minimum, but at least 1. "Arrived" suggests the number that was ordered. Both can be changed. When fewer arrive, the order is finished anyway, and the item appears again if it is still low.
+- For counted items the app asks how many when ordering or buying, and suggests what is missing up to the minimum, but at least 1. For anything else it asks nothing. "Arrived" suggests the number that was ordered. Both can be changed. When fewer arrive, the order is finished anyway, and the item appears again if it is still low.
 - **Everything arrived** takes every order as it was ordered. If one fails, it stays on its way and the others still count.
-- **Put back** is for an order that will not come. The entry returns to "To buy", and can be removed there if the item is not low.
+- **Put back** is for an order that will not come. The entry returns to "To buy". If the item is no longer low, it counts as added by the person who put it back, so it stays until somebody removes it.
 - A list can have 200 entries added by people.
 - An item is on the list once: either "To buy" or "On its way".
 - If two people tap "Ordered" for the same entry, the second is told who ordered it already.
 - An item that arrives and is still low appears under "To buy" again.
-- Undoing "Arrived" puts the order back on its way. Undoing "Bought" brings back an entry that a person had added. If the item has a new entry by then, only the amount changes.
+- Undoing "Arrived" puts the order back on its way. Undoing "Bought" brings back an entry that a person had added. If the item is on the list again by then because a person added or ordered it, only the amount changes. An entry that the app has added since gives way.
 - Entries of free text do not become items and do not appear in the activity.
 
 ### 2.5 Activity
