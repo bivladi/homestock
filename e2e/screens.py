@@ -55,6 +55,16 @@ def invite(page: Page, email: str, role: str) -> None:
     expect(page.get_by_role("status")).to_have_text(f"Invited {email}.")
 
 
+def act_on(page: Page, action: str, name: str, quantity: int | None = None) -> None:
+    """Orders, buys, or lets arrive on the tab "To buy". A counted item needs a number."""
+    page.get_by_role("button", name=f"{action}: {name}").click()
+    if quantity is not None:
+        # The suggestion is selected, so typing replaces it.
+        expect(page.get_by_role("textbox", name="How many?")).to_be_focused()
+        page.keyboard.type(str(quantity))
+        page.get_by_role("button", name=action, exact=True).click()
+
+
 def come_back_to_the_tab(page: Page) -> None:
     """As if the person had looked at another browser tab. The page then loads again."""
     page.evaluate("window.dispatchEvent(new Event('visibilitychange', { bubbles: true }))")
