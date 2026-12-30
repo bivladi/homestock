@@ -1,7 +1,8 @@
 """Measure how much memory a cluster uses, on this computer or on the server.
 
 Prints a Markdown table. Fails when something was restarted or killed meanwhile, because then the
-numbers are too low. Memory is what Kubernetes counts: without files that only happen to be cached.
+numbers are too low. Memory is what Kubernetes counts: files that were cached and not read again
+are left out.
 """
 
 import argparse

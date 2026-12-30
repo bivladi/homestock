@@ -215,6 +215,12 @@ def test_who_signs_the_certificate(issuer: str, server: str | None) -> None:
     assert ("selfSigned" in spec) == (server is None)
 
 
+def test_a_broken_postgres_is_replaced_by_the_old_one(objects: list[dict[str, Any]]) -> None:
+    """With the default, Kubernetes keeps waiting for the broken pod, even after going back."""
+    [postgres] = of_kind(objects, "StatefulSet").values()
+    assert postgres["spec"].get("podManagementPolicy") == "Parallel"
+
+
 @pytest.mark.parametrize("missing", ["url", "authUrl", "images.tag"])
 def test_missing_settings_are_refused(missing: str) -> None:
     result = helm_template(SETTINGS | {missing: ""})

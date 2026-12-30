@@ -4,6 +4,8 @@ One virtual machine runs everything in k3s ([ADR 9](../adr/0009-k3s-from-the-fir
 
 Try every step on your own computer first: `just cluster` runs the same chart at https://homestock.localhost:28443, `just test-cluster` tests it, and `just cluster-down` deletes it. It needs `brew install k3d helm`, and Docker with 12 GB of memory.
 
+Your computer needs `just setup` once, and `brew install kubectl`. Helm has to be version 4: `helm version --short`.
+
 Replace `SERVER` with the address of the server, and `example.org` with your domain.
 
 ## Set up
@@ -14,7 +16,7 @@ Replace `SERVER` with the address of the server, and `example.org` with your dom
 - Ubuntu LTS, with your SSH key and without a password.
 - Firewall of the provider: let in TCP 22, 80 and 443, and nothing else.
 
-`ssh root@SERVER true` prints nothing and asks for no password.
+`ssh root@SERVER true` asks for no password. The first time, it asks whether you trust the server.
 
 ### 2. Two addresses
 
@@ -35,11 +37,11 @@ ssh root@SERVER 'curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.4+k3s1
 The port of Kubernetes stays closed, so everything goes through SSH. The file with the access rights is as valuable as the server itself.
 
 ```bash
-ssh root@SERVER cat /etc/rancher/k3s/k3s.yaml | sed 's/: default$/: homestock-server/' > ~/.kube/homestock-server
+mkdir -p ~/.kube && install -m 600 /dev/null ~/.kube/homestock-server
 ```
 
 ```bash
-chmod 600 ~/.kube/homestock-server
+ssh root@SERVER cat /etc/rancher/k3s/k3s.yaml | sed 's/: default$/: homestock-server/' > ~/.kube/homestock-server
 ```
 
 In every terminal in which you work with the server:
@@ -76,9 +78,11 @@ issuer: letsencrypt-staging
 
 Start with `letsencrypt-staging`: browsers do not trust its certificates, but mistakes do not count towards the limits of Let's Encrypt. Change it to `letsencrypt` once the certificate below is ready, and deploy again.
 
+Choose the addresses for good. Keycloak stores them on its first start and refuses to sign in from others; changing them means [starting from nothing](#start-from-nothing).
+
 ### 7. Deploy
 
-See below. Then `kubectl --context homestock-server --namespace homestock get certificate` says `True`, usually within two minutes. If not, `describe challenge` in the same namespace says why; mostly an address does not lead to the server yet.
+See below. Then `kubectl --context homestock-server --namespace homestock get certificate` says `True`, usually within two minutes. A deployment does not wait for it. If it stays `False`, `describe challenge` in the same namespace says why; mostly an address does not lead to the server yet. It tries again by itself.
 
 ## Deploy
 
@@ -88,9 +92,28 @@ See below. Then `kubectl --context homestock-server --namespace homestock get ce
 just deploy main
 ```
 
-It also takes the id of an older commit of `main`. It prints what runs now, what comes, and "Done.". The app is away for about a minute. A version that does not become ready within ten minutes is replaced by the one before it, and the command fails. The app is away for that time, because there is memory for one copy only.
+It also takes the id of an older commit of `main`. It prints what runs now, what comes, and "Done.". The app is away for about a minute. A version that does not become ready within ten minutes is replaced by the one before it, and the command fails. The app is away for that time, because there is memory for one copy only. Ctrl-C does the same at once; wait until the command has ended.
 
 **Going back** is deploying the older commit. The database keeps its newer form, so this works only when the migrations in between just added something.
+
+### When a deployment fails
+
+- **"… is deployed again"**: nothing to repair. To see why the new version failed, run `kubectl … get pods` and `describe pod` from [Look inside](#look-inside) while you deploy it again.
+- **The very first one failed**: it stays, so look at its pods in the same way. Then deploy again, no matter which commit.
+- **"… was cut off, or still runs"**: somebody else deploys right now, or a computer went to sleep in the middle. `helm history homestock --kube-context homestock-server --namespace homestock` shows since when. If nobody does:
+  - When a version was deployed before, go back to it, and then deploy again:
+
+    ```bash
+    helm rollback homestock --kube-context homestock-server --namespace homestock --wait=legacy --force-conflicts
+    ```
+
+  - When it was the first one, remove it, and then deploy again:
+
+    ```bash
+    helm uninstall homestock --kube-context homestock-server --namespace homestock
+    ```
+
+  Both keep the database and the passwords.
 
 ## Test
 
@@ -154,7 +177,7 @@ Measured on 2026-12-30 with `just cluster`: k3s in Docker on an ARM Mac, limited
 
 Nothing was killed or restarted. Single parts under load: Keycloak 584, backend 364, BFF 270, Postgres 102, agent 69, Prometheus 407, Grafana 234, Loki 152, all of Argo CD 120.
 
-**It fits in 8 GB, but Phase 3 leaves little room.** The highest number is 5.8 GB, and the plan allowed 6. About 0.9 GB of it are cached files that Linux gives back when a program needs the memory, and k3s itself takes about 1.1 GB. The application alone, as it is deployed now, needs less than half of the server.
+**It fits in 8 GB, but Phase 3 leaves little room.** The highest number is 5566 MiB, or 5.8 GB, and the plan allowed 6 GB. The numbers count files that were read recently, about 900 MiB of them with everything installed; Linux can give some of that back when a program needs it. k3s itself takes about 1200 MiB. The application as it is deployed now needs less than half of the server.
 
 What these numbers do not show, and what will add to them:
 

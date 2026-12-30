@@ -23,6 +23,9 @@ metadata:
 spec:
   serviceName: postgres
   replicas: 1
+  # The default never replaces a pod that did not become ready, not even when going back to the
+  # version before. It cannot be changed later.
+  podManagementPolicy: Parallel
   selector:
     matchLabels: {app: postgres}
   template:

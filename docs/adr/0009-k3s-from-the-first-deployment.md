@@ -16,7 +16,7 @@ The first deployment runs on k3s already, on one virtual machine.
 
 ## Alternatives considered
 
-- **Docker Compose on the server first**: the file exists, everybody can read it, and it saves the 1.1 GB that k3s needs. Rejected because certificates, secrets, updates with a way back and limits would be built twice, and the first version thrown away in Phase 3.
+- **Docker Compose on the server first**: the file exists, everybody can read it, and it saves the 1.2 GB that k3s needs. Rejected because certificates, secrets, updates with a way back and limits would be built twice, and the first version thrown away in Phase 3.
 - **A managed platform, such as a hosted Kubernetes or an application platform**: no server to look after. Rejected because Keycloak, two Java services, Python and Postgres would each be paid for, which does not fit the budget.
 - **k3s with Argo CD, CloudNativePG and Terraform at once**: the final form from the start. Rejected because they serve automation and backups, and test data needs neither.
 

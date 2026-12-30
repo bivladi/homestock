@@ -4,9 +4,11 @@ Only through a browser, because nothing else is reachable there. `just test-clus
 docs/runbooks/server.md say how to run it.
 """
 
+import http.client
 import os
 import re
 import socket
+import ssl
 import uuid
 from collections.abc import Iterator
 from typing import Any
@@ -105,8 +107,6 @@ def test_nobody_can_register(new_person: NewPerson) -> None:
         "/admin/master/console/",
         "/realms/master/",
         "/realms/master/protocol/openid-connect/auth",
-        "/realms/homestock/../master/",
-        "/realms/homestock/%2e%2e/master/",
         "/metrics",
         "/health",
         "/health/ready",
@@ -117,6 +117,30 @@ def test_only_the_login_of_keycloak_is_reachable(new_person: NewPerson, path: st
 
     assert response is not None
     assert response.status == 404
+
+
+def status_of_raw_path(path: str) -> int:
+    """A browser tidies up a path before it sends it. An attacker does not."""
+    host, port = urlsplit(AUTH_URL).hostname, urlsplit(AUTH_URL).port
+    assert host
+    context = ssl.create_default_context()
+    if os.environ.get("ONLINE_INSECURE"):
+        context = ssl._create_unverified_context()
+    connection = http.client.HTTPSConnection(host, port, timeout=10, context=context)
+    try:
+        connection.request("GET", path)
+        return connection.getresponse().status
+    finally:
+        connection.close()
+
+
+@pytest.mark.parametrize("up", ["..", "%2e%2e", "%2E%2E", "..;", "x/../..", "..%2f..%2frealms"])
+def test_no_detour_leads_to_the_admin_realm(up: str) -> None:
+    ours = "/realms/homestock/.well-known/openid-configuration"
+    assert status_of_raw_path(ours) == 200
+
+    for path in [f"/realms/homestock/{up}/master/", f"/resources/{up}/admin/master/console/"]:
+        assert status_of_raw_path(path) in (400, 404), path
 
 
 def test_services_show_nothing_internal(new_person: NewPerson, password: str) -> None:
