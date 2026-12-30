@@ -1,6 +1,9 @@
 package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
+import dev.homestock.inventory.application.port.in.AddEntry;
+import dev.homestock.inventory.application.port.in.ChangeEntry;
+import dev.homestock.inventory.application.port.in.EntryView;
 import dev.homestock.inventory.application.port.in.ManageShoppingList;
 import dev.homestock.inventory.application.port.out.EntryStore;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
@@ -50,23 +53,26 @@ class ShoppingListService implements ManageShoppingList {
   private final ItemChangeStore changes;
   private final EntryStore entries;
   private final LowItems lowItems;
+  private final EntryViews views;
 
   ShoppingListService(
       HouseholdAccess access,
       ItemStore items,
       ItemChangeStore changes,
       EntryStore entries,
-      LowItems lowItems) {
+      LowItems lowItems,
+      EntryViews views) {
     this.access = access;
     this.items = items;
     this.changes = changes;
     this.entries = entries;
     this.lowItems = lowItems;
+    this.views = views;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<ListEntry> list(UUID userId, UUID householdId, @Nullable EntryStatus status) {
+  public List<EntryView> list(UUID userId, UUID householdId, @Nullable EntryStatus status) {
     access.requireMember(userId, householdId);
     if (status == EntryStatus.DONE) {
       throw new InvalidEntryException("status", "What is done is not on the list.");
@@ -78,19 +84,21 @@ class ShoppingListService implements ManageShoppingList {
         .map(named -> new ListEntry(named, byId.get(named.entry().itemId())))
         // Its item was removed between the two queries.
         .filter(one -> one.item() != null || one.named().entry().itemId() == null)
+        .map(views::view)
         .toList();
   }
 
   @Override
   @Transactional(readOnly = true)
-  public ListEntry get(UUID userId, UUID householdId, UUID entryId) {
+  public EntryView get(UUID userId, UUID householdId, UUID entryId) {
     access.requireMember(userId, householdId);
     return find(householdId, entryId);
   }
 
   @Override
   @Transactional
-  public ListEntry add(UUID userId, UUID householdId, UUID key, NewEntry entry) {
+  public EntryView add(UUID userId, UUID householdId, UUID key, AddEntry added) {
+    var entry = new NewEntry(added.itemId(), added.text());
     access.requireMayChangeItems(userId, householdId);
     var earlier = entries.findByKey(householdId, key);
     if (earlier.isPresent()) {
@@ -115,18 +123,14 @@ class ShoppingListService implements ManageShoppingList {
 
   @Override
   @Transactional
-  public ListEntry change(
-      UUID userId,
-      UUID householdId,
-      UUID entryId,
-      long version,
-      EntryStatus status,
-      @Nullable Integer quantity) {
+  public EntryView change(UUID userId, UUID householdId, UUID entryId, ChangeEntry change) {
+    var status = change.status();
+    var quantity = change.quantity();
     access.requireMayChangeAmounts(userId, householdId);
     var locked = lock(householdId, entryId);
     var entry = locked.entry();
     var item = locked.item();
-    if (entry.version() != version) {
+    if (entry.version() != change.version()) {
       throw new VersionConflictException();
     }
     if (entry.status() == EntryStatus.DONE) {
@@ -199,13 +203,13 @@ class ShoppingListService implements ManageShoppingList {
     return new Locked(entry, item);
   }
 
-  private ListEntry find(UUID householdId, UUID entryId) {
+  private EntryView find(UUID householdId, UUID entryId) {
     var named = entries.find(householdId, entryId).orElseThrow(EntryNotFoundException::new);
     var itemId = named.entry().itemId();
     var item =
         itemId == null
             ? null
             : items.find(householdId, itemId).orElseThrow(EntryNotFoundException::new);
-    return new ListEntry(named, item);
+    return views.view(new ListEntry(named, item));
   }
 }

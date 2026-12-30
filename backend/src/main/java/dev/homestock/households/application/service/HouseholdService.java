@@ -1,5 +1,9 @@
 package dev.homestock.households.application.service;
 
+import dev.homestock.households.application.port.in.ChangeHousehold;
+import dev.homestock.households.application.port.in.CreateHousehold;
+import dev.homestock.households.application.port.in.HouseholdSummaryView;
+import dev.homestock.households.application.port.in.HouseholdView;
 import dev.homestock.households.application.port.in.ManageHouseholds;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
@@ -12,7 +16,6 @@ import dev.homestock.households.domain.exception.VersionConflictException;
 import dev.homestock.households.domain.model.Household;
 import dev.homestock.households.domain.model.HouseholdChange;
 import dev.homestock.households.domain.model.HouseholdDetails;
-import dev.homestock.households.domain.model.HouseholdOverview;
 import dev.homestock.households.domain.model.HouseholdSummary;
 import dev.homestock.households.domain.policy.Permissions;
 import java.util.ArrayList;
@@ -32,66 +35,76 @@ class HouseholdService implements ManageHouseholds {
   private final HouseholdStore households;
   private final MembershipStore memberships;
   private final ToBuyCounts toBuyCounts;
+  private final HouseholdViews views;
 
   HouseholdService(
-      HouseholdStore households, MembershipStore memberships, ToBuyCounts toBuyCounts) {
+      HouseholdStore households,
+      MembershipStore memberships,
+      ToBuyCounts toBuyCounts,
+      HouseholdViews views) {
     this.households = households;
     this.memberships = memberships;
     this.toBuyCounts = toBuyCounts;
+    this.views = views;
   }
 
   @Override
   @Transactional
-  public Household create(UUID userId, HouseholdDetails details) {
+  public HouseholdView create(UUID userId, CreateHousehold household) {
+    var details =
+        new HouseholdDetails(household.name(), household.timezone(), household.currency());
     var id = households.create(details);
     memberships.add(id, userId, Role.OWNER);
     // Ids only: names are personal data.
     log.info("Household {} created by user {}", id, userId);
-    return new Household(id, details.name(), details.timezone(), details.currency(), 0, Role.OWNER);
+    return views.view(
+        new Household(id, details.name(), details.timezone(), details.currency(), 0, Role.OWNER));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<HouseholdOverview> list(UUID userId) {
+  public List<HouseholdSummaryView> list(UUID userId) {
     var found = households.listFor(userId);
     var toBuy =
         toBuyCounts.toBuy(
             found.stream().map(HouseholdSummary::id).collect(Collectors.toUnmodifiableSet()));
     return found.stream()
-        .map(household -> new HouseholdOverview(household, toBuy.getOrDefault(household.id(), 0)))
+        .map(household -> views.summary(household, toBuy.getOrDefault(household.id(), 0)))
         .toList();
   }
 
   @Override
   @Transactional(readOnly = true)
-  public Household get(UUID userId, UUID householdId) {
-    return allowed(userId, householdId, Action.VIEW);
+  public HouseholdView get(UUID userId, UUID householdId) {
+    return views.view(allowed(userId, householdId, Action.VIEW));
   }
 
   @Override
   @Transactional
-  public Household change(UUID userId, UUID householdId, long version, HouseholdChange change) {
+  public HouseholdView change(UUID userId, UUID householdId, ChangeHousehold change) {
     var household = allowed(userId, householdId, Action.CHANGE_DETAILS);
-    var details = change.applyTo(household);
-    if (household.version() != version) {
+    var details =
+        new HouseholdChange(change.name(), change.timezone(), change.currency()).applyTo(household);
+    if (household.version() != change.version()) {
       throw new VersionConflictException();
     }
     var fields = changedFields(household, details);
     if (fields.isEmpty()) {
-      return household;
+      return views.view(household);
     }
-    if (!households.update(householdId, version, details)) {
+    if (!households.update(householdId, change.version(), details)) {
       throw new VersionConflictException();
     }
     // Field names only: the values may be personal data.
     log.info("Household {} changed by user {}: {}", householdId, userId, fields);
-    return new Household(
-        householdId,
-        details.name(),
-        details.timezone(),
-        details.currency(),
-        version + 1,
-        household.role());
+    return views.view(
+        new Household(
+            householdId,
+            details.name(),
+            details.timezone(),
+            details.currency(),
+            change.version() + 1,
+            household.role()));
   }
 
   private static List<String> changedFields(Household before, HouseholdDetails after) {

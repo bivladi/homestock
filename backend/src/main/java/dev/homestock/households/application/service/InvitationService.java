@@ -1,6 +1,10 @@
 package dev.homestock.households.application.service;
 
+import dev.homestock.households.application.port.in.InvitationPreviewView;
+import dev.homestock.households.application.port.in.InvitationView;
 import dev.homestock.households.application.port.in.ManageInvitations;
+import dev.homestock.households.application.port.in.SendInvitation;
+import dev.homestock.households.application.port.in.SentInvitationView;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.InvitationMailer;
 import dev.homestock.households.application.port.out.InvitationStore;
@@ -18,9 +22,7 @@ import dev.homestock.households.domain.exception.TooManyInvitationsException;
 import dev.homestock.households.domain.model.EmailAddress;
 import dev.homestock.households.domain.model.Invitation;
 import dev.homestock.households.domain.model.InvitationCreated;
-import dev.homestock.households.domain.model.InvitationDetails;
 import dev.homestock.households.domain.model.InvitationToken;
-import dev.homestock.households.domain.model.PendingInvitation;
 import dev.homestock.households.domain.policy.Permissions;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -46,30 +48,35 @@ class InvitationService implements ManageInvitations {
   private final InvitationStore invitations;
   private final InvitationMailer mailer;
   private final ApplicationEventPublisher events;
+  private final InvitationViews views;
 
   InvitationService(
       HouseholdStore households,
       MembershipStore memberships,
       InvitationStore invitations,
       InvitationMailer mailer,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      InvitationViews views) {
     this.households = households;
     this.memberships = memberships;
     this.invitations = invitations;
     this.mailer = mailer;
     this.events = events;
+    this.views = views;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<PendingInvitation> list(UUID userId, UUID householdId) {
+  public List<InvitationView> list(UUID userId, UUID householdId) {
     requireManager(userId, householdId);
-    return invitations.usable(householdId, Instant.now());
+    return views.views(invitations.usable(householdId, Instant.now()));
   }
 
   @Override
   @Transactional
-  public Invitation send(UUID userId, UUID householdId, EmailAddress email, Role role) {
+  public SentInvitationView send(UUID userId, UUID householdId, SendInvitation sent) {
+    var email = new EmailAddress(sent.email());
+    var role = sent.role();
     var actor = lockAndRequireManager(userId, householdId);
     if (!Permissions.mayAssign(actor, role)) {
       throw NotAllowedException.toAssign(role);
@@ -92,7 +99,7 @@ class InvitationService implements ManageInvitations {
         householdId,
         role,
         userId);
-    return invitation;
+    return views.sent(invitation);
   }
 
   @Override
@@ -113,18 +120,18 @@ class InvitationService implements ManageInvitations {
 
   @Override
   @Transactional(readOnly = true)
-  public InvitationDetails preview(InvitationToken token) {
+  public InvitationPreviewView preview(String token) {
     return invitations
-        .details(token.hash())
+        .details(parse(token).hash())
         .filter(details -> details.invitation().usable(Instant.now()))
+        .map(views::preview)
         .orElseThrow(InvitationNotValidException::new);
   }
 
   @Override
   @Transactional
-  public UUID accept(
-      UUID userId, @Nullable String email, boolean emailVerified, InvitationToken token) {
-    var hash = token.hash();
+  public UUID accept(UUID userId, @Nullable String email, boolean emailVerified, String token) {
+    var hash = parse(token).hash();
     var householdId = invitations.householdOf(hash).orElseThrow(InvitationNotValidException::new);
     households.lock(householdId);
     var invitation =
@@ -161,6 +168,11 @@ class InvitationService implements ManageInvitations {
     } else {
       log.info("Invitation {} ended while it was emailed, so its link does not work", invitationId);
     }
+  }
+
+  /** Text that cannot be a token is answered like a token that nobody has. */
+  private static InvitationToken parse(String token) {
+    return InvitationToken.parse(token).orElseThrow(InvitationNotValidException::new);
   }
 
   /** Replacing revokes, so it needs the same right, unless the old one has expired anyway. */

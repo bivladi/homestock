@@ -1,6 +1,9 @@
 package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
+import dev.homestock.inventory.application.port.in.AddItem;
+import dev.homestock.inventory.application.port.in.ChangeItem;
+import dev.homestock.inventory.application.port.in.ItemView;
 import dev.homestock.inventory.application.port.in.ManageItems;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
 import dev.homestock.inventory.application.port.out.ItemStore;
@@ -14,12 +17,14 @@ import dev.homestock.inventory.domain.exception.VersionConflictException;
 import dev.homestock.inventory.domain.model.Effect;
 import dev.homestock.inventory.domain.model.Item;
 import dev.homestock.inventory.domain.model.ItemChanges;
+import dev.homestock.inventory.domain.model.ItemDetails;
 import dev.homestock.inventory.domain.model.NewItem;
 import dev.homestock.inventory.domain.policy.Effects;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,41 +46,45 @@ class ItemService implements ManageItems {
   private final ItemChangeStore changes;
   private final PlaceStore places;
   private final LowItems lowItems;
+  private final ItemViews views;
 
   ItemService(
       HouseholdAccess access,
       ItemStore items,
       ItemChangeStore changes,
       PlaceStore places,
-      LowItems lowItems) {
+      LowItems lowItems,
+      ItemViews views) {
     this.access = access;
     this.items = items;
     this.changes = changes;
     this.places = places;
     this.lowItems = lowItems;
+    this.views = views;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<Item> list(UUID userId, UUID householdId) {
+  public List<ItemView> list(UUID userId, UUID householdId) {
     access.requireMember(userId, householdId);
-    return items.listOf(householdId);
+    return views.views(items.listOf(householdId));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public Item get(UUID userId, UUID householdId, UUID itemId) {
+  public ItemView get(UUID userId, UUID householdId, UUID itemId) {
     access.requireMember(userId, householdId);
-    return find(householdId, itemId);
+    return views.view(find(householdId, itemId));
   }
 
   @Override
   @Transactional
-  public Item add(UUID userId, UUID householdId, UUID key, NewItem newItem) {
+  public ItemView add(UUID userId, UUID householdId, UUID key, AddItem added) {
+    var newItem = newItem(added);
     access.requireMayChangeItems(userId, householdId);
     var earlier = changes.itemAddedWith(householdId, key);
     if (earlier.isPresent()) {
-      return find(householdId, earlier.get());
+      return views.view(find(householdId, earlier.get()));
     }
     if (items.findByName(householdId, newItem.details().name()).isPresent()) {
       throw new NameTakenException();
@@ -88,15 +97,16 @@ class ItemService implements ManageItems {
     changes.added(householdId, item, userId, key);
     lowItems.check(householdId, item);
     log.info("Item {} added to household {} by user {}", item.id(), householdId, userId);
-    return item;
+    return views.view(item);
   }
 
   @Override
   @Transactional
-  public Item change(UUID userId, UUID householdId, UUID itemId, long version, ItemChanges change) {
+  public ItemView change(UUID userId, UUID householdId, UUID itemId, ChangeItem asked) {
+    var change = itemChanges(asked);
     access.requireMayChangeItems(userId, householdId);
     var item = lock(householdId, itemId);
-    if (item.version() != version) {
+    if (item.version() != asked.version()) {
       throw new VersionConflictException();
     }
     var details = change.appliedTo(item.details());
@@ -107,7 +117,7 @@ class ItemService implements ManageItems {
         && placeIds.equals(item.placeIds())
         && corrected == null
         && marked == null) {
-      return item;
+      return views.view(item);
     }
     // The same item may get its own name in other case.
     if (items
@@ -130,7 +140,7 @@ class ItemService implements ManageItems {
     var changed = items.save(after);
     lowItems.check(householdId, changed);
     log.info("Item {} of household {} changed by user {}", itemId, householdId, userId);
-    return changed;
+    return views.view(changed);
   }
 
   @Override
@@ -142,6 +152,37 @@ class ItemService implements ManageItems {
     changes.removed(householdId, item, userId);
     lowItems.forget(householdId, itemId);
     log.info("Item {} removed from household {} by user {}", itemId, householdId, userId);
+  }
+
+  private static NewItem newItem(AddItem added) {
+    var placeIds = placeIds(added.placeIds());
+    var minimum = Objects.requireNonNullElse(added.minimum(), ItemDetails.PRESET_MINIMUM);
+    return new NewItem(
+        new ItemDetails(added.name(), added.unit(), minimum),
+        added.amount(),
+        placeIds == null ? Set.of() : placeIds);
+  }
+
+  private static ItemChanges itemChanges(ChangeItem asked) {
+    return new ItemChanges(
+        asked.name(),
+        asked.unit(),
+        asked.minimum(),
+        placeIds(asked.placeIds()),
+        asked.amount(),
+        asked.counted(),
+        asked.runningLow());
+  }
+
+  private static @Nullable Set<UUID> placeIds(@Nullable List<UUID> ids) {
+    if (ids == null) {
+      return null;
+    }
+    // JSON can hold a null inside a list, whatever the type says.
+    if (ids.stream().anyMatch(Objects::isNull)) {
+      throw new InvalidItemException("placeIds", "One of the places does not exist.");
+    }
+    return ids.stream().collect(Collectors.toUnmodifiableSet());
   }
 
   private static @Nullable Effect amountEffect(Item item, ItemChanges change) {

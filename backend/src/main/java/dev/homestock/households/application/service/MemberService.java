@@ -1,6 +1,7 @@
 package dev.homestock.households.application.service;
 
 import dev.homestock.households.application.port.in.ManageMembers;
+import dev.homestock.households.application.port.in.MemberView;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Action;
@@ -8,7 +9,6 @@ import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
 import dev.homestock.households.domain.exception.MemberNotFoundException;
 import dev.homestock.households.domain.exception.NotAllowedException;
-import dev.homestock.households.domain.model.Member;
 import dev.homestock.households.domain.policy.Owners;
 import dev.homestock.households.domain.policy.Permissions;
 import java.util.List;
@@ -28,25 +28,27 @@ class MemberService implements ManageMembers {
 
   private final HouseholdStore households;
   private final MembershipStore memberships;
+  private final MemberViews views;
 
-  MemberService(HouseholdStore households, MembershipStore memberships) {
+  MemberService(HouseholdStore households, MembershipStore memberships, MemberViews views) {
     this.households = households;
     this.memberships = memberships;
+    this.views = views;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<Member> list(UUID userId, UUID householdId) {
+  public List<MemberView> list(UUID userId, UUID householdId) {
     var role = memberships.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
     if (!Permissions.allows(role, Action.VIEW)) {
       throw new NotAllowedException(Action.VIEW);
     }
-    return memberships.members(householdId);
+    return views.views(memberships.members(householdId));
   }
 
   @Override
   @Transactional
-  public Member changeRole(UUID userId, UUID householdId, UUID memberId, Role role) {
+  public MemberView changeRole(UUID userId, UUID householdId, UUID memberId, Role role) {
     var actor = lockAndGetRole(householdId, userId);
     var target = targetRole(householdId, memberId);
     if (!Permissions.mayManage(actor, target)) {
@@ -68,6 +70,7 @@ class MemberService implements ManageMembers {
     return memberships.members(householdId).stream()
         .filter(member -> member.userId().equals(memberId))
         .findFirst()
+        .map(views::view)
         .orElseThrow(MemberNotFoundException::new);
   }
 

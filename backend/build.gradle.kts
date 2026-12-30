@@ -22,6 +22,10 @@ dependencies {
   implementation(platform(libs.spring.modulith.bom))
   implementation(libs.spring.modulith.starter.jdbc)
 
+  // Writes the mappers between the contract, the input ports and the domain (ADR 8).
+  implementation(libs.mapstruct)
+  annotationProcessor(libs.mapstruct.processor)
+
   // Signed tokens and a key server for tests, shared by both test suites.
   testFixturesImplementation(platform(libs.spring.boot.bom))
   testFixturesImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
@@ -74,7 +78,19 @@ sourceSets.main {
   java.srcDir(generatedApi)
 }
 
-tasks.compileJava { dependsOn(tasks.openApiGenerate) }
+tasks.compileJava {
+  dependsOn(tasks.openApiGenerate)
+  options.compilerArgs.addAll(
+    listOf(
+      "-Amapstruct.defaultComponentModel=spring",
+      "-Amapstruct.defaultInjectionStrategy=constructor",
+      // A field without a counterpart fails the build.
+      "-Amapstruct.unmappedTargetPolicy=ERROR",
+      // The same sources give the same output.
+      "-Amapstruct.suppressGeneratorTimestamp=true",
+    ),
+  )
+}
 
 // The name the Dockerfile copies.
 tasks.bootJar { archiveFileName = "app.jar" }

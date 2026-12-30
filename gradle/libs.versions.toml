@@ -10,6 +10,7 @@ spotless-plugin = "8.12.0"
 openapi-generator-plugin = "7.28.0"
 spring-modulith = "2.2.0"
 archunit = "1.5.1"
+mapstruct = "1.7.0"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -37,6 +38,8 @@ spring-modulith-starter-test = { module = "org.springframework.modulith:spring-m
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 jspecify = { module = "org.jspecify:jspecify" }
+mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
+mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 
 # Also the plugins used by build-logic. Dependabot looks for plugins only in this section.

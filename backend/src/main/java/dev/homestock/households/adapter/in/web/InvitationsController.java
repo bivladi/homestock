@@ -7,13 +7,7 @@ import dev.homestock.contract.NewInvitation;
 import dev.homestock.contract.PendingInvitation;
 import dev.homestock.contract.TokenBody;
 import dev.homestock.households.application.port.in.ManageInvitations;
-import dev.homestock.households.domain.enums.Role;
-import dev.homestock.households.domain.exception.InvitationNotValidException;
-import dev.homestock.households.domain.model.EmailAddress;
-import dev.homestock.households.domain.model.InvitationToken;
 import dev.homestock.identity.application.port.in.CurrentUser;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -25,29 +19,25 @@ import org.springframework.web.bind.annotation.RestController;
 class InvitationsController implements InvitationsApi {
   private final ManageInvitations invitations;
   private final CurrentUser currentUser;
+  private final InvitationsWebMapper mapper;
 
-  InvitationsController(ManageInvitations invitations, CurrentUser currentUser) {
+  InvitationsController(
+      ManageInvitations invitations, CurrentUser currentUser, InvitationsWebMapper mapper) {
     this.invitations = invitations;
     this.currentUser = currentUser;
+    this.mapper = mapper;
   }
 
   @Override
   public ResponseEntity<List<PendingInvitation>> listInvitations(UUID householdId) {
-    var list =
-        invitations.list(currentUser.id(), householdId).stream()
-            .map(i -> pending(i.id(), i.email(), i.role(), i.invitedBy(), i.expiresAt()))
-            .toList();
-    return ResponseEntity.ok(list);
+    return ResponseEntity.ok(mapper.pending(invitations.list(currentUser.id(), householdId)));
   }
 
   @Override
   public ResponseEntity<PendingInvitation> sendInvitation(UUID householdId, NewInvitation body) {
     var caller = currentUser.get();
-    var role = Role.valueOf(body.role().name());
-    var sent = invitations.send(caller.id(), householdId, new EmailAddress(body.email()), role);
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(
-            pending(sent.id(), sent.email().value(), sent.role(), caller.name(), sent.expiresAt()));
+    var sent = invitations.send(caller.id(), householdId, mapper.send(body));
+    return ResponseEntity.status(HttpStatus.CREATED).body(mapper.sent(sent, caller.name()));
   }
 
   @Override
@@ -58,31 +48,14 @@ class InvitationsController implements InvitationsApi {
 
   @Override
   public ResponseEntity<InvitationPreview> previewInvitation(TokenBody body) {
-    var details = invitations.preview(token(body));
-    return ResponseEntity.ok(
-        new InvitationPreview(
-            details.householdName(),
-            HouseholdsController.role(details.invitation().role()),
-            details.inviterName(),
-            details.invitation().email().value()));
+    return ResponseEntity.ok(mapper.preview(invitations.preview(body.token())));
   }
 
   @Override
   public ResponseEntity<AcceptedInvitation> acceptInvitation(TokenBody body) {
     var caller = currentUser.get();
     var householdId =
-        invitations.accept(caller.id(), caller.email(), caller.emailVerified(), token(body));
+        invitations.accept(caller.id(), caller.email(), caller.emailVerified(), body.token());
     return ResponseEntity.ok(new AcceptedInvitation(householdId));
-  }
-
-  /** Text that cannot be a token is answered like a token that nobody has. */
-  private static InvitationToken token(TokenBody body) {
-    return InvitationToken.parse(body.token()).orElseThrow(InvitationNotValidException::new);
-  }
-
-  private static PendingInvitation pending(
-      UUID id, String email, Role role, String invitedBy, Instant expiresAt) {
-    return new PendingInvitation(
-        id, email, HouseholdsController.role(role), invitedBy, expiresAt.atOffset(ZoneOffset.UTC));
   }
 }

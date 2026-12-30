@@ -2,12 +2,12 @@ package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
 import dev.homestock.inventory.application.port.in.ManagePlaces;
+import dev.homestock.inventory.application.port.in.PlaceView;
 import dev.homestock.inventory.application.port.out.PlaceStore;
 import dev.homestock.inventory.domain.exception.NameTakenException;
 import dev.homestock.inventory.domain.exception.PlaceNotFoundException;
 import dev.homestock.inventory.domain.exception.TooManyPlacesException;
 import dev.homestock.inventory.domain.exception.VersionConflictException;
-import dev.homestock.inventory.domain.model.Place;
 import dev.homestock.inventory.domain.model.PlaceName;
 import java.util.List;
 import java.util.UUID;
@@ -27,26 +27,29 @@ class PlaceService implements ManagePlaces {
 
   private final HouseholdAccess access;
   private final PlaceStore places;
+  private final PlaceViews views;
 
-  PlaceService(HouseholdAccess access, PlaceStore places) {
+  PlaceService(HouseholdAccess access, PlaceStore places, PlaceViews views) {
     this.access = access;
     this.places = places;
+    this.views = views;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<Place> list(UUID userId, UUID householdId) {
+  public List<PlaceView> list(UUID userId, UUID householdId) {
     access.requireMember(userId, householdId);
-    return places.listOf(householdId);
+    return views.views(places.listOf(householdId));
   }
 
   @Override
   @Transactional
-  public Place add(UUID userId, UUID householdId, UUID key, PlaceName name) {
+  public PlaceView add(UUID userId, UUID householdId, UUID key, String newName) {
+    var name = new PlaceName(newName);
     access.requireMayChangeItems(userId, householdId);
     var earlier = places.findByKey(householdId, key);
     if (earlier.isPresent()) {
-      return earlier.get();
+      return views.view(earlier.get());
     }
     if (places.findByName(householdId, name).isPresent()) {
       throw new NameTakenException();
@@ -56,19 +59,21 @@ class PlaceService implements ManagePlaces {
     }
     var place = places.add(householdId, key, name);
     log.info("Place {} added to household {} by user {}", place.id(), householdId, userId);
-    return place;
+    return views.view(place);
   }
 
   @Override
   @Transactional
-  public Place rename(UUID userId, UUID householdId, UUID placeId, long version, PlaceName name) {
+  public PlaceView rename(
+      UUID userId, UUID householdId, UUID placeId, long version, String newName) {
+    var name = new PlaceName(newName);
     access.requireMayChangeItems(userId, householdId);
     var place = places.find(householdId, placeId).orElseThrow(PlaceNotFoundException::new);
     if (place.version() != version) {
       throw new VersionConflictException();
     }
     if (place.name().equals(name.value())) {
-      return place;
+      return views.view(place);
     }
     // The same place may get its own name in other case.
     if (places.findByName(householdId, name).filter(p -> !p.id().equals(placeId)).isPresent()) {
@@ -76,7 +81,7 @@ class PlaceService implements ManagePlaces {
     }
     var renamed = places.rename(placeId, name);
     log.info("Place {} of household {} renamed by user {}", placeId, householdId, userId);
-    return renamed;
+    return views.view(renamed);
   }
 
   @Override

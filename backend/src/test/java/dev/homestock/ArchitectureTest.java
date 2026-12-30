@@ -142,6 +142,22 @@ class ArchitectureTest {
         .check(app);
   }
 
+  /**
+   * A change inside the domain stops at the services (ADR 8). Enums and exceptions may pass: their
+   * names are the words and codes of the contract.
+   */
+  @Test
+  void webAndInputPortsKnowNoDomainModel() {
+    noClasses()
+        .that()
+        .resideInAnyPackage(
+            "dev.homestock.*.adapter.in.web..", "dev.homestock.*.application.port.in..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("dev.homestock.*.domain.model..", "dev.homestock.*.domain.policy..")
+        .check(app);
+  }
+
   @Test
   void applicationUsesNoAdapterContractOrDatabase() {
     noClasses()

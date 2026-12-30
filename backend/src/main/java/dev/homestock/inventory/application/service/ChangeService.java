@@ -1,6 +1,8 @@
 package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
+import dev.homestock.inventory.application.port.in.ChangePageView;
+import dev.homestock.inventory.application.port.in.ChangeView;
 import dev.homestock.inventory.application.port.in.RecordChanges;
 import dev.homestock.inventory.application.port.out.EntryStore;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
@@ -9,7 +11,6 @@ import dev.homestock.inventory.domain.enums.ChangeKind;
 import dev.homestock.inventory.domain.exception.AlreadyUndoneException;
 import dev.homestock.inventory.domain.exception.ChangeNotFoundException;
 import dev.homestock.inventory.domain.exception.ItemNotFoundException;
-import dev.homestock.inventory.domain.model.ChangePage;
 import dev.homestock.inventory.domain.model.Item;
 import dev.homestock.inventory.domain.model.ItemChange;
 import dev.homestock.inventory.domain.policy.Effects;
@@ -35,56 +36,59 @@ class ChangeService implements RecordChanges {
   private final ItemChangeStore changes;
   private final EntryStore entries;
   private final LowItems lowItems;
+  private final ChangeViews views;
 
   ChangeService(
       HouseholdAccess access,
       ItemStore items,
       ItemChangeStore changes,
       EntryStore entries,
-      LowItems lowItems) {
+      LowItems lowItems,
+      ChangeViews views) {
     this.access = access;
     this.items = items;
     this.changes = changes;
     this.entries = entries;
     this.lowItems = lowItems;
+    this.views = views;
   }
 
   @Override
   @Transactional
-  public ItemChange use(UUID userId, UUID householdId, UUID key, UUID itemId, int quantity) {
+  public ChangeView use(UUID userId, UUID householdId, UUID key, UUID itemId, int quantity) {
     access.requireMayChangeAmounts(userId, householdId);
     // Before the item is looked for: a repeated tap has its answer even if the item is gone.
     var earlier = changes.findByKey(householdId, key);
     if (earlier.isPresent()) {
-      return earlier.get();
+      return views.view(earlier.get());
     }
     var item = lock(householdId, itemId);
     // Again, because the first tap may have held the lock until now.
     earlier = changes.findByKey(householdId, key);
     if (earlier.isPresent()) {
-      return earlier.get();
+      return views.view(earlier.get());
     }
     var effect = Effects.use(item, quantity);
     var after = items.save(item.after(effect));
     var id = changes.recordOnce(householdId, after, ChangeKind.USED, effect, userId, key, null);
     lowItems.check(householdId, after);
     log.info("Item {} of household {} used by user {}", itemId, householdId, userId);
-    return find(householdId, id);
+    return views.view(find(householdId, id));
   }
 
   @Override
   @Transactional
-  public ItemChange undo(UUID userId, UUID householdId, UUID key, UUID changeId) {
+  public ChangeView undo(UUID userId, UUID householdId, UUID key, UUID changeId) {
     access.requireMayChangeAmounts(userId, householdId);
     var earlier = changes.findByKey(householdId, key);
     if (earlier.isPresent()) {
-      return earlier.get();
+      return views.view(earlier.get());
     }
     var itemId = changes.itemOf(householdId, changeId).orElseThrow(ChangeNotFoundException::new);
     var item = lock(householdId, itemId);
     earlier = changes.findByKey(householdId, key);
     if (earlier.isPresent()) {
-      return earlier.get();
+      return views.view(earlier.get());
     }
     var change = find(householdId, changeId);
     if (change.undone()) {
@@ -96,25 +100,25 @@ class ChangeService implements RecordChanges {
     reopen(householdId, change);
     lowItems.check(householdId, after);
     log.info("Change {} of household {} undone by user {}", changeId, householdId, userId);
-    return find(householdId, id);
+    return views.view(find(householdId, id));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public ItemChange get(UUID userId, UUID householdId, UUID changeId) {
+  public ChangeView get(UUID userId, UUID householdId, UUID changeId) {
     access.requireMember(userId, householdId);
-    return find(householdId, changeId);
+    return views.view(find(householdId, changeId));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public ChangePage list(
+  public ChangePageView list(
       UUID userId, UUID householdId, @Nullable UUID itemId, @Nullable UUID before) {
     access.requireMember(userId, householdId);
     // One more than a page, to know whether there are older ones.
     var found = changes.list(householdId, itemId, before, PAGE_SIZE + 1);
-    return new ChangePage(
-        found.subList(0, Math.min(found.size(), PAGE_SIZE)), found.size() > PAGE_SIZE);
+    return new ChangePageView(
+        views.views(found.subList(0, Math.min(found.size(), PAGE_SIZE))), found.size() > PAGE_SIZE);
   }
 
   /** Undoing "bought" or "arrived" brings the entry back, unless the item has a new one. */

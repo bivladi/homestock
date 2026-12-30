@@ -1,7 +1,5 @@
 package dev.homestock.inventory.application.port.in;
 
-import dev.homestock.inventory.domain.model.ChangePage;
-import dev.homestock.inventory.domain.model.ItemChange;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -16,12 +14,12 @@ public interface RecordChanges {
    * @param key chosen by the caller. The same key again changes nothing and returns the first
    *     change
    */
-  ItemChange use(UUID userId, UUID householdId, UUID key, UUID itemId, int quantity);
+  ChangeView use(UUID userId, UUID householdId, UUID key, UUID itemId, int quantity);
 
   /** Reverses a change, whoever made it. The key works as for {@link #use}. */
-  ItemChange undo(UUID userId, UUID householdId, UUID key, UUID changeId);
+  ChangeView undo(UUID userId, UUID householdId, UUID key, UUID changeId);
 
-  ItemChange get(UUID userId, UUID householdId, UUID changeId);
+  ChangeView get(UUID userId, UUID householdId, UUID changeId);
 
   /**
    * Newest first, 50 at a time.
@@ -29,5 +27,5 @@ public interface RecordChanges {
    * @param itemId only changes of this item, which may be removed by now. Null for all
    * @param before only changes older than this one. Null to start with the newest
    */
-  ChangePage list(UUID userId, UUID householdId, @Nullable UUID itemId, @Nullable UUID before);
+  ChangePageView list(UUID userId, UUID householdId, @Nullable UUID itemId, @Nullable UUID before);
 }

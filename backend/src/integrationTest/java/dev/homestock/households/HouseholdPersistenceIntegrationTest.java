@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.homestock.DatabaseTest;
+import dev.homestock.households.application.port.in.CreateHousehold;
 import dev.homestock.households.application.port.in.ManageHouseholds;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
-import dev.homestock.households.domain.model.HouseholdDetails;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,9 +59,9 @@ class HouseholdPersistenceIntegrationTest extends DatabaseTest {
   @Test
   void aHouseholdWithoutAnOwnerIsNotKept() {
     var name = "Ownerless " + UUID.randomUUID();
-    var details = new HouseholdDetails(name, "UTC", "EUR");
+    var household = new CreateHousehold(name, "UTC", "EUR");
 
-    assertThatThrownBy(() -> manageHouseholds.create(UUID.randomUUID(), details))
+    assertThatThrownBy(() -> manageHouseholds.create(UUID.randomUUID(), household))
         .isInstanceOf(DataIntegrityViolationException.class);
 
     var kept =
