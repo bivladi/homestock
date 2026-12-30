@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -373,21 +372,5 @@ class ChangesApiIntegrationTest extends InventoryTest {
 
   private int amountOf(UUID item) {
     return get(member, "/items/" + item).body().get("amount").asInt();
-  }
-
-  private Answer use(@Nullable String token, UUID item) {
-    return api.add(path("/changes"), token, using(item));
-  }
-
-  private Answer undo(String token, UUID change) {
-    return api.add(path("/changes"), token, undoing(change));
-  }
-
-  private static String using(UUID item) {
-    return json("{'type': 'USED', 'itemId': '%s', 'quantity': 1}".formatted(item));
-  }
-
-  private static String undoing(UUID change) {
-    return json("{'type': 'UNDO', 'changeId': '%s'}".formatted(change));
   }
 }

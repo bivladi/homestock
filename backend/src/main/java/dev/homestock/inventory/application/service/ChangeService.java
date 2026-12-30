@@ -32,11 +32,14 @@ class ChangeService implements RecordChanges {
   private final HouseholdAccess access;
   private final ItemStore items;
   private final ItemChangeStore changes;
+  private final LowItems lowItems;
 
-  ChangeService(HouseholdAccess access, ItemStore items, ItemChangeStore changes) {
+  ChangeService(
+      HouseholdAccess access, ItemStore items, ItemChangeStore changes, LowItems lowItems) {
     this.access = access;
     this.items = items;
     this.changes = changes;
+    this.lowItems = lowItems;
   }
 
   @Override
@@ -111,6 +114,7 @@ class ChangeService implements RecordChanges {
       UUID key,
       @Nullable UUID undoes) {
     var after = items.save(item.after(effect));
+    lowItems.check(householdId, after);
     return find(
         householdId, changes.recordOnce(householdId, after, kind, effect, userId, key, undoes));
   }

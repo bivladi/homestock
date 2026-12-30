@@ -85,6 +85,23 @@ abstract class InventoryTest extends DatabaseTest {
     return idOf(api.add(path("/items"), member, json(body)));
   }
 
+  /** Uses one of an item. */
+  Answer use(@Nullable String token, UUID item) {
+    return api.add(path("/changes"), token, using(item));
+  }
+
+  Answer undo(String token, UUID change) {
+    return api.add(path("/changes"), token, undoing(change));
+  }
+
+  static String using(UUID item) {
+    return json("{'type': 'USED', 'itemId': '%s', 'quantity': 1}".formatted(item));
+  }
+
+  static String undoing(UUID change) {
+    return json("{'type': 'UNDO', 'changeId': '%s'}".formatted(change));
+  }
+
   /** What the database keeps about the changes of an item, oldest first. Without nulls. */
   List<Map<String, Object>> changesOf(UUID item) {
     return jdbc
