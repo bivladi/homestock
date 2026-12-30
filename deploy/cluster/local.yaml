@@ -1,0 +1,4 @@
+# Homestock in the cluster on this computer.
+url: https://homestock.localhost:28443
+authUrl: https://auth.localhost:28443
+issuer: selfsigned

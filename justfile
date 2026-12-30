@@ -46,6 +46,24 @@ down:
 infra-reset:
     {{ compose }} down --volumes
 
+# Run the application in k3s on this computer, as on a server. Needs k3d
+cluster: build-app
+    deploy/cluster/local.sh
+
+# Delete that cluster and its data
+cluster-down:
+    k3d cluster delete homestock
+
+# Test the application in that cluster
+[positional-arguments]
+test-cluster *args:
+    deploy/cluster/test-local.sh "$@"
+
+# Test a running server. docs/runbooks/server.md says which ONLINE_ variables it needs
+[positional-arguments]
+test-online *args: browser
+    {{ pytest_e2e }} e2e/online "$@"
+
 # Run all checks without tests
 lint: lint-java lint-agent lint-web lint-tooling lint-stack lint-e2e
 

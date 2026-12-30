@@ -63,7 +63,8 @@ securityContext:
 initContainers:
   - name: wait-for-postgres
     image: {{ include "homestock.localImage" (list . "postgres") }}
-    command: [sh, -c, "until pg_isready --quiet --host=postgres; do sleep 1; done"]
+    # Without a name for the user, pg_isready does not even try: this pod's user has none.
+    command: [sh, -c, "until pg_isready --quiet --host=postgres --username=postgres; do sleep 1; done"]
     {{- include "homestock.container" . | nindent 4 }}
 {{- end }}
 

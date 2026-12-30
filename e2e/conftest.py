@@ -146,7 +146,8 @@ def short_tokens(keycloak: Keycloak) -> Iterator[int]:
 class Mailbox:
     """The emails that Mailpit, the stack's mail server, has received."""
 
-    URL = f"http://localhost:{SETTINGS['MAILPIT_PORT']}/api/v1"
+    def __init__(self, url: str = f"http://localhost:{SETTINGS['MAILPIT_PORT']}") -> None:
+        self.URL = f"{url}/api/v1"
 
     def _get(self, path: str) -> dict[str, Any]:
         with urlopen(f"{self.URL}{path}", timeout=30) as response:
@@ -219,8 +220,16 @@ def chromium(stack: Stack) -> Iterator[Chromium]:
         chromium.close()
 
 
+@pytest.fixture(scope="session")
+def site() -> dict[str, Any]:
+    """Where the browser opens the app. The online tests put another address here."""
+    return {"base_url": APP}
+
+
 @pytest.fixture
-def new_person(chromium: Chromium, request: pytest.FixtureRequest) -> Iterator[NewPerson]:
+def new_person(
+    chromium: Chromium, site: dict[str, Any], request: pytest.FixtureRequest
+) -> Iterator[NewPerson]:
     """Makes a page in a browser of its own, as another person or device would have.
 
     When the test fails, what each of them did is in e2e/.output. To look at it:
@@ -229,7 +238,7 @@ def new_person(chromium: Chromium, request: pytest.FixtureRequest) -> Iterator[N
     contexts: list[BrowserContext] = []
 
     def new_page() -> Page:
-        context = chromium.new_context(base_url=APP, viewport={"width": 360, "height": 740})
+        context = chromium.new_context(viewport={"width": 360, "height": 740}, **site)
         contexts.append(context)
         context.set_default_timeout(TIMEOUT)
         context.tracing.start(screenshots=True, snapshots=True)
