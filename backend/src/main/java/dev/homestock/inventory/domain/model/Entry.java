@@ -2,6 +2,7 @@ package dev.homestock.inventory.domain.model;
 
 import dev.homestock.inventory.domain.enums.EntryStatus;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -25,11 +26,15 @@ public record Entry(
     @Nullable Instant orderedAt,
     long version) {
 
-  /** On its way. Whoever ordered it first stays the one, also when the quantity changes. */
+  /**
+   * On its way. Whoever ordered it first stays the one, also when the quantity changes. The time is
+   * as exact as the database keeps it, so that it is the same when it is read again.
+   */
   public Entry ordered(@Nullable Integer newQuantity, UUID userId, Instant now) {
     return status == EntryStatus.ORDERED
         ? with(status, newQuantity, addedBy, orderedBy, orderedAt)
-        : with(EntryStatus.ORDERED, newQuantity, addedBy, userId, now);
+        : with(
+            EntryStatus.ORDERED, newQuantity, addedBy, userId, now.truncatedTo(ChronoUnit.MICROS));
   }
 
   /**
