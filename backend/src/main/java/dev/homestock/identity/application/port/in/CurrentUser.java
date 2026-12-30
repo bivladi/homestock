@@ -1,5 +1,6 @@
 package dev.homestock.identity.application.port.in;
 
+import dev.homestock.identity.application.port.in.view.SignedInUser;
 import java.util.UUID;
 
 /**

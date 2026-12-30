@@ -2,7 +2,7 @@ package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
 import dev.homestock.inventory.application.port.in.ManagePlaces;
-import dev.homestock.inventory.application.port.in.PlaceView;
+import dev.homestock.inventory.application.port.in.view.PlaceView;
 import dev.homestock.inventory.application.port.out.PlaceStore;
 import dev.homestock.inventory.domain.exception.NameTakenException;
 import dev.homestock.inventory.domain.exception.PlaceNotFoundException;

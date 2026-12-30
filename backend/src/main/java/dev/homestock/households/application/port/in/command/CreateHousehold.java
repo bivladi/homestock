@@ -1,4 +1,4 @@
-package dev.homestock.households.application.port.in;
+package dev.homestock.households.application.port.in.command;
 
 /**
  * A household that a person wants to have.

@@ -66,6 +66,8 @@ class ArchitectureTest {
             "dev.homestock.*.adapter.out.persistence.entity",
             "dev.homestock.*.adapter.out.persistence.repository",
             "dev.homestock.*.application.port.in",
+            "dev.homestock.*.application.port.in.command",
+            "dev.homestock.*.application.port.in.view",
             "dev.homestock.*.application.port.out",
             "dev.homestock.*.application.service",
             "dev.homestock.*.domain.model",
@@ -139,6 +141,25 @@ class ArchitectureTest {
             "org.jspecify..",
             // @NamedInterface, on the port packages that other modules may use.
             "org.springframework.modulith")
+        .check(app);
+  }
+
+  /** What is asked is a command, what is answered is a view. The ports stand alone. */
+  @Test
+  void inputPortsKeepTheirRecordsApart() {
+    classes()
+        .that()
+        .resideInAPackage("dev.homestock.*.application.port.in")
+        .should()
+        .beInterfaces()
+        .check(app);
+    classes()
+        .that()
+        .resideInAnyPackage(
+            "dev.homestock.*.application.port.in.command",
+            "dev.homestock.*.application.port.in.view")
+        .should()
+        .beRecords()
         .check(app);
   }
 

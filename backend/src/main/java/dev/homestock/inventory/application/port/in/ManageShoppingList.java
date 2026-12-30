@@ -1,5 +1,8 @@
 package dev.homestock.inventory.application.port.in;
 
+import dev.homestock.inventory.application.port.in.command.AddEntry;
+import dev.homestock.inventory.application.port.in.command.ChangeEntry;
+import dev.homestock.inventory.application.port.in.view.EntryView;
 import dev.homestock.inventory.domain.enums.EntryStatus;
 import java.util.List;
 import java.util.UUID;

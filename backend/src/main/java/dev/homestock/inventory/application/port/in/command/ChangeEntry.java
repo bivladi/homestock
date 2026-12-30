@@ -1,4 +1,4 @@
-package dev.homestock.inventory.application.port.in;
+package dev.homestock.inventory.application.port.in.command;
 
 import dev.homestock.inventory.domain.enums.EntryStatus;
 import org.jspecify.annotations.Nullable;

@@ -1,8 +1,8 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.in.InvitationPreviewView;
-import dev.homestock.households.application.port.in.InvitationView;
-import dev.homestock.households.application.port.in.SentInvitationView;
+import dev.homestock.households.application.port.in.view.InvitationPreviewView;
+import dev.homestock.households.application.port.in.view.InvitationView;
+import dev.homestock.households.application.port.in.view.SentInvitationView;
 import dev.homestock.households.domain.model.Invitation;
 import dev.homestock.households.domain.model.InvitationDetails;
 import dev.homestock.households.domain.model.PendingInvitation;

@@ -1,5 +1,9 @@
 package dev.homestock.households.application.port.in;
 
+import dev.homestock.households.application.port.in.command.ChangeHousehold;
+import dev.homestock.households.application.port.in.command.CreateHousehold;
+import dev.homestock.households.application.port.in.view.HouseholdSummaryView;
+import dev.homestock.households.application.port.in.view.HouseholdView;
 import java.util.List;
 import java.util.UUID;
 

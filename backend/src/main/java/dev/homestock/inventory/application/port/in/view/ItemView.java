@@ -1,4 +1,4 @@
-package dev.homestock.inventory.application.port.in;
+package dev.homestock.inventory.application.port.in.view;
 
 import java.util.List;
 import java.util.UUID;

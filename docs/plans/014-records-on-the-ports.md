@@ -29,7 +29,7 @@
 
 ## The records
 
-All in `application.port.in` of their module. `?` means `@Nullable`.
+Requests are in `application.port.in.command` of their module and answers in `application.port.in.view`. `?` means `@Nullable`.
 
 | Port | Request | Answer |
 |---|---|---|

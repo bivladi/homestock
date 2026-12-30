@@ -1,7 +1,7 @@
 package dev.homestock.identity.adapter.in.web;
 
 import dev.homestock.contract.Me;
-import dev.homestock.identity.application.port.in.SignedInUser;
+import dev.homestock.identity.application.port.in.view.SignedInUser;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;

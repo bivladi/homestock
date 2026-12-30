@@ -3,7 +3,7 @@ package dev.homestock.households.adapter.in.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.homestock.contract.HouseholdChanges;
-import dev.homestock.households.application.port.in.ChangeHousehold;
+import dev.homestock.households.application.port.in.command.ChangeHousehold;
 import org.junit.jupiter.api.Test;
 
 class HouseholdsWebMapperTest {

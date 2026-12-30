@@ -2,7 +2,7 @@ package dev.homestock.inventory.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.homestock.inventory.application.port.in.ItemView;
+import dev.homestock.inventory.application.port.in.view.ItemView;
 import dev.homestock.inventory.domain.model.Item;
 import dev.homestock.inventory.domain.model.ItemDetails;
 import java.util.LinkedHashSet;

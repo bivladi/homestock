@@ -10,7 +10,7 @@ The domain is still changing with every step, and the agent's tools will soon be
 
 ## Decision
 
-- Input ports take and return records of their own, in `application.port.in`: what is asked, such as `AddItem`, and what is answered, such as `ItemView`. A single value, such as a name, is passed as it is.
+- Input ports take and return records of their own: what is asked, such as `AddItem`, in `application.port.in.command`, and what is answered, such as `ItemView`, in `application.port.in.view`. A single value, such as a name, is passed as it is.
 - Services build domain values from a request themselves, because the constructors check the rules. They turn the result into a view inside the transaction.
 - Controllers only translate between these records and the contract.
 - [MapStruct](https://mapstruct.org) generates the mappers. A field without a counterpart fails the build.

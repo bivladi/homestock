@@ -1,5 +1,8 @@
 package dev.homestock.inventory.application.port.in;
 
+import dev.homestock.inventory.application.port.in.command.AddItem;
+import dev.homestock.inventory.application.port.in.command.ChangeItem;
+import dev.homestock.inventory.application.port.in.view.ItemView;
 import java.util.List;
 import java.util.UUID;
 

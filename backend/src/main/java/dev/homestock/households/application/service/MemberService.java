@@ -1,7 +1,7 @@
 package dev.homestock.households.application.service;
 
 import dev.homestock.households.application.port.in.ManageMembers;
-import dev.homestock.households.application.port.in.MemberView;
+import dev.homestock.households.application.port.in.view.MemberView;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.domain.enums.Action;

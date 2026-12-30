@@ -1,7 +1,7 @@
 package dev.homestock.inventory.adapter.in.web;
 
 import dev.homestock.contract.Place;
-import dev.homestock.inventory.application.port.in.PlaceView;
+import dev.homestock.inventory.application.port.in.view.PlaceView;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;

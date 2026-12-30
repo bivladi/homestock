@@ -1,6 +1,6 @@
 package dev.homestock.inventory.application.service;
 
-import dev.homestock.inventory.application.port.in.ItemView;
+import dev.homestock.inventory.application.port.in.view.ItemView;
 import dev.homestock.inventory.domain.model.Item;
 import java.util.List;
 import java.util.Set;

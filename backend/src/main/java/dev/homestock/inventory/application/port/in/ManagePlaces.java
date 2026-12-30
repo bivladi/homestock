@@ -1,5 +1,6 @@
 package dev.homestock.inventory.application.port.in;
 
+import dev.homestock.inventory.application.port.in.view.PlaceView;
 import java.util.List;
 import java.util.UUID;
 

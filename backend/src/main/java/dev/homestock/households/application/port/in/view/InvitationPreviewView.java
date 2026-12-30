@@ -1,4 +1,4 @@
-package dev.homestock.households.application.port.in;
+package dev.homestock.households.application.port.in.view;
 
 import dev.homestock.households.domain.enums.Role;
 

@@ -1,6 +1,6 @@
 package dev.homestock.inventory.application.service;
 
-import dev.homestock.inventory.application.port.in.EntryView;
+import dev.homestock.inventory.application.port.in.view.EntryView;
 import dev.homestock.inventory.domain.model.ListEntry;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

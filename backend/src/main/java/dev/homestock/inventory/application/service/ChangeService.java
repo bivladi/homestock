@@ -1,9 +1,9 @@
 package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
-import dev.homestock.inventory.application.port.in.ChangePageView;
-import dev.homestock.inventory.application.port.in.ChangeView;
 import dev.homestock.inventory.application.port.in.RecordChanges;
+import dev.homestock.inventory.application.port.in.view.ChangePageView;
+import dev.homestock.inventory.application.port.in.view.ChangeView;
 import dev.homestock.inventory.application.port.out.EntryStore;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
 import dev.homestock.inventory.application.port.out.ItemStore;

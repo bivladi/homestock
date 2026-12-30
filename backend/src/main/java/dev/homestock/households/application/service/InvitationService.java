@@ -1,10 +1,10 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.in.InvitationPreviewView;
-import dev.homestock.households.application.port.in.InvitationView;
 import dev.homestock.households.application.port.in.ManageInvitations;
-import dev.homestock.households.application.port.in.SendInvitation;
-import dev.homestock.households.application.port.in.SentInvitationView;
+import dev.homestock.households.application.port.in.command.SendInvitation;
+import dev.homestock.households.application.port.in.view.InvitationPreviewView;
+import dev.homestock.households.application.port.in.view.InvitationView;
+import dev.homestock.households.application.port.in.view.SentInvitationView;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.InvitationMailer;
 import dev.homestock.households.application.port.out.InvitationStore;

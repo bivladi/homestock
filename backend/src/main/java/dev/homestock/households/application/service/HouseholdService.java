@@ -1,10 +1,10 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.in.ChangeHousehold;
-import dev.homestock.households.application.port.in.CreateHousehold;
-import dev.homestock.households.application.port.in.HouseholdSummaryView;
-import dev.homestock.households.application.port.in.HouseholdView;
 import dev.homestock.households.application.port.in.ManageHouseholds;
+import dev.homestock.households.application.port.in.command.ChangeHousehold;
+import dev.homestock.households.application.port.in.command.CreateHousehold;
+import dev.homestock.households.application.port.in.view.HouseholdSummaryView;
+import dev.homestock.households.application.port.in.view.HouseholdView;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.application.port.out.ToBuyCounts;

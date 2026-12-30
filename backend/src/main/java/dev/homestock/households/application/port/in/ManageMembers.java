@@ -1,5 +1,6 @@
 package dev.homestock.households.application.port.in;
 
+import dev.homestock.households.application.port.in.view.MemberView;
 import dev.homestock.households.domain.enums.Role;
 import java.util.List;
 import java.util.UUID;

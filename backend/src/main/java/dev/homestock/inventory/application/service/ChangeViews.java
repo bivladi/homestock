@@ -1,6 +1,6 @@
 package dev.homestock.inventory.application.service;
 
-import dev.homestock.inventory.application.port.in.ChangeView;
+import dev.homestock.inventory.application.port.in.view.ChangeView;
 import dev.homestock.inventory.domain.model.ItemChange;
 import java.util.List;
 import org.mapstruct.Mapper;

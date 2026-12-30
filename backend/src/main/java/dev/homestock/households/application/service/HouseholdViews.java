@@ -1,7 +1,7 @@
 package dev.homestock.households.application.service;
 
-import dev.homestock.households.application.port.in.HouseholdSummaryView;
-import dev.homestock.households.application.port.in.HouseholdView;
+import dev.homestock.households.application.port.in.view.HouseholdSummaryView;
+import dev.homestock.households.application.port.in.view.HouseholdView;
 import dev.homestock.households.domain.model.Household;
 import dev.homestock.households.domain.model.HouseholdSummary;
 import org.mapstruct.Mapper;

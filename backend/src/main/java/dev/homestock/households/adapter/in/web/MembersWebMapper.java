@@ -1,7 +1,7 @@
 package dev.homestock.households.adapter.in.web;
 
 import dev.homestock.contract.Member;
-import dev.homestock.households.application.port.in.MemberView;
+import dev.homestock.households.application.port.in.view.MemberView;
 import dev.homestock.households.domain.enums.Role;
 import java.util.List;
 import org.mapstruct.Mapper;

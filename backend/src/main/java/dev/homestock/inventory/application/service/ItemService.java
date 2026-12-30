@@ -1,10 +1,10 @@
 package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
-import dev.homestock.inventory.application.port.in.AddItem;
-import dev.homestock.inventory.application.port.in.ChangeItem;
-import dev.homestock.inventory.application.port.in.ItemView;
 import dev.homestock.inventory.application.port.in.ManageItems;
+import dev.homestock.inventory.application.port.in.command.AddItem;
+import dev.homestock.inventory.application.port.in.command.ChangeItem;
+import dev.homestock.inventory.application.port.in.view.ItemView;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
 import dev.homestock.inventory.application.port.out.ItemStore;
 import dev.homestock.inventory.application.port.out.PlaceStore;

@@ -1,4 +1,4 @@
-package dev.homestock.inventory.application.port.in;
+package dev.homestock.inventory.application.port.in.command;
 
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

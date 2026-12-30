@@ -2,7 +2,7 @@ package dev.homestock.inventory.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.homestock.inventory.application.port.in.EntryView;
+import dev.homestock.inventory.application.port.in.view.EntryView;
 import dev.homestock.inventory.domain.enums.EntryStatus;
 import dev.homestock.inventory.domain.model.Entry;
 import dev.homestock.inventory.domain.model.Item;

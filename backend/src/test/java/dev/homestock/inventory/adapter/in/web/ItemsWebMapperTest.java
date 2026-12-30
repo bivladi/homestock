@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.homestock.contract.ItemChanges;
 import dev.homestock.contract.NewItem;
-import dev.homestock.inventory.application.port.in.AddItem;
-import dev.homestock.inventory.application.port.in.ChangeItem;
+import dev.homestock.inventory.application.port.in.command.AddItem;
+import dev.homestock.inventory.application.port.in.command.ChangeItem;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;

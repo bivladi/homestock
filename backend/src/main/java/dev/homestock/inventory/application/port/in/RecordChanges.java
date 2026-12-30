@@ -1,5 +1,7 @@
 package dev.homestock.inventory.application.port.in;
 
+import dev.homestock.inventory.application.port.in.view.ChangePageView;
+import dev.homestock.inventory.application.port.in.view.ChangeView;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 

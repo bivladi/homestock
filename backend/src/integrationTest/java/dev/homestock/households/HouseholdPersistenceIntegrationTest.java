@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.homestock.DatabaseTest;
-import dev.homestock.households.application.port.in.CreateHousehold;
 import dev.homestock.households.application.port.in.ManageHouseholds;
+import dev.homestock.households.application.port.in.command.CreateHousehold;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import java.util.UUID;
