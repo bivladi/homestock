@@ -9,15 +9,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class MeController implements MeApi {
   private final CurrentUser currentUser;
+  private final MeWebMapper mapper;
 
-  MeController(CurrentUser currentUser) {
+  MeController(CurrentUser currentUser, MeWebMapper mapper) {
     this.currentUser = currentUser;
+    this.mapper = mapper;
   }
 
   /** The signed-in user, and the application that called on their behalf. */
   @Override
   public ResponseEntity<Me> getMe() {
-    var user = currentUser.get();
-    return ResponseEntity.ok(new Me(user.id(), user.name(), user.email(), user.client()));
+    return ResponseEntity.ok(mapper.me(currentUser.get()));
   }
 }

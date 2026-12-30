@@ -18,7 +18,7 @@ The "to buy" list follows the items: after every change of an item, in the same 
 
 ```text
 adapter
-├── in.web                 controllers for the generated interfaces, *Problems
+├── in.web                 controllers for the generated interfaces, *WebMapper, *Problems
 ├── in.event               listeners and jobs, such as InvitationMailing
 ├── out.persistence        *PersistenceAdapter: implements a store with Spring Data
 │   ├── entity             JPA entities and their ids
@@ -26,8 +26,10 @@ adapter
 └── out.<technology>       other output adapters, such as security.TokenCaller, mail
 application
 ├── port.in                input ports: what the module offers
+│   ├── command            records for what is asked, such as AddItem
+│   └── view               records for what is answered, such as ItemView
 ├── port.out               output ports: what the module needs
-└── service                one per feature: checks permissions, logs, starts the transaction
+└── service                one per feature: checks permissions, logs, starts the transaction; *Views
 domain
 ├── model                  records
 ├── enums
@@ -38,14 +40,17 @@ domain
 | Package | May use, besides itself and the JDK | Test |
 |---|---|---|
 | `domain` | `text`, `@Nullable` | `domainUsesOnlyTheDomain`, `domainIsSplitByKind` |
-| `application.port` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
-| `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, `ApplicationEventPublisher`, SLF4J | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
-| `adapter.in.web` | `application.port.in`, `domain`, the contract, Spring Web, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence` |
+| `application.port.in`, `.command`, `.view` | `domain.enums`, `domain.exception`, `@Nullable`, `@NamedInterface` | `inputPortsKeepTheirRecordsApart`, `portsAreInterfacesOrRecords`, `webAndInputPortsKnowNoDomainModel` |
+| `application.port.out` | `domain`, `@Nullable`, `@NamedInterface` | `portsAreInterfacesOrRecords` |
+| `application.service` | the module's ports, `domain`, `@Service`, `@Transactional`, `ApplicationEventPublisher`, SLF4J, MapStruct | `applicationUsesNoAdapterContractOrDatabase`, `applicationReadsNoSecurityContext` |
+| `adapter.in.web` | `application.port.in`, `domain.enums`, `domain.exception`, the contract, Spring Web, MapStruct, published ports of other modules | `controllersCallInputPorts`, `webAdaptersUseNoPersistence`, `webAndInputPortsKnowNoDomainModel` |
 | `adapter.in.event` | `application.port.in`, `domain`, Spring events, scheduling and Modulith | `controllersCallInputPorts` |
 | `adapter.out.*` | `application.port.out`, `domain`, its own technology | `outputAdaptersCallNothingInward` |
 
 - **Transactions** start in `application.service`, one per use case. Every persistence adapter carries `@Transactional(propagation = Propagation.MANDATORY)`, so a call without a transaction fails (`persistenceAdaptersNeedATransaction`). An annotation that contains `@Transactional`, such as `@ApplicationModuleListener`, is allowed only in services.
 - **Entities and Spring Data interfaces** are `public` only for their adapter. Nothing outside `adapter.out.persistence` uses them (`entitiesAndSpringDataStayInPersistence`).
+- **Records of the input ports** keep changes of the domain away from the controllers ([ADR 8](../docs/adr/0008-input-ports-have-their-own-records.md)). What is asked is in `command` and named after it (`AddItem`). What is answered is in `view` and ends in `View` (`ItemView`), except `SignedInUser`. A single value gets no record. The service builds domain values from what is asked itself, first thing in the method, because their constructors check the rules.
+- **Mappers** are interfaces that MapStruct implements while compiling, into `build/generated`. `*Views` in `application.service` turns domain models into views, and `*WebMapper` in `adapter.in.web` translates between the ports and the contract. A field without a counterpart fails the build, in a `*WebMapper` also one that is not used. Mappers hold no rules. An `expression` may only call a method of the domain.
 - **Visibility:** ports and domain types are `public`. Controllers, services and adapters are not.
 - **Names:** an input port says what a person can do with a feature (`ManageMembers`), one port per feature. An output port that keeps data ends in `Store`, its adapter in `PersistenceAdapter`, and a Spring Data interface in `JpaRepository`.
 - **Class names in JPQL** (`select new …`) are text. The compiler does not check them, but the app does not start when one is wrong.
@@ -54,7 +59,7 @@ No test checks the names (except `PersistenceAdapter`), the visibility, that a s
 
 ## Rules
 
-- Permission rules live only in `households.domain.policy.Permissions`. Services check them before anything else; a non-member gets `HouseholdNotFoundException`, never 403, so nobody learns which households exist.
+- Permission rules live only in `households.domain.policy.Permissions`. Services check them before anything else in the database. Only a wrong value in the request is refused earlier, for everybody alike (`InvalidRequestsIntegrationTest`). A non-member gets `HouseholdNotFoundException`, never 403, so nobody learns which households exist.
 - Errors are Problem Details with a stable `code`: `household-not-found` 404, `not-allowed` 403, `version-conflict` 409, `invalid-household` 400 with `field`, `invalid-request` 400. The full list is in the contract. New codes go into `contracts/openapi.yaml`.
 - The API is generated from `contracts/openapi.yaml` into `build/generated/openapi`, package `dev.homestock.contract`. Change the contract, never the generated code.
 - Persistence adapters use Spring Data JPA ([ADR 5](../docs/adr/0005-spring-data-jpa-for-business-data.md)): method names or JPQL, never SQL or JDBC (`noClassTalksToTheDatabaseThroughJdbc`). Tests may use `JdbcClient` to prepare data.

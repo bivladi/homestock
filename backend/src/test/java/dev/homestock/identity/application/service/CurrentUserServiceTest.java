@@ -2,7 +2,7 @@ package dev.homestock.identity.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.homestock.identity.application.port.in.SignedInUser;
+import dev.homestock.identity.application.port.in.view.SignedInUser;
 import dev.homestock.identity.application.port.out.CallerClaims;
 import dev.homestock.identity.domain.model.AppUser;
 import java.util.UUID;

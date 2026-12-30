@@ -1,7 +1,7 @@
 package dev.homestock.identity.application.service;
 
 import dev.homestock.identity.application.port.in.CurrentUser;
-import dev.homestock.identity.application.port.in.SignedInUser;
+import dev.homestock.identity.application.port.in.view.SignedInUser;
 import dev.homestock.identity.application.port.out.AppUserStore;
 import dev.homestock.identity.application.port.out.Caller;
 import java.util.UUID;
