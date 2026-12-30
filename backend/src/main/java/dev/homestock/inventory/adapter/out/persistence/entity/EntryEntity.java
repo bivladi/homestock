@@ -46,6 +46,21 @@ public class EntryEntity {
     this.text = text;
   }
 
+  public EntryEntity addedBy(UUID userId, UUID key) {
+    addedBy = userId;
+    idempotencyKey = key;
+    return this;
+  }
+
+  /** The item or text of an entry never changes. */
+  public void change(Entry entry) {
+    status = entry.status();
+    quantity = entry.quantity();
+    addedBy = entry.addedBy();
+    orderedBy = entry.orderedBy();
+    orderedAt = entry.orderedAt();
+  }
+
   public Entry entry() {
     return new Entry(
         Objects.requireNonNull(id, "not saved yet"),
@@ -55,6 +70,7 @@ public class EntryEntity {
         quantity,
         addedBy,
         orderedBy,
+        orderedAt,
         version);
   }
 }

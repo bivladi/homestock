@@ -17,6 +17,8 @@ tags:
     description: What a household keeps, and how much of it
   - name: changes
     description: What happened to the items of a household. Changes are added, never edited or removed
+  - name: shopping-list
+    description: What a household has to buy, and what is on its way
 
 paths:
   /api/me:
@@ -491,6 +493,114 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/households/{householdId}/shopping-list/entries:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+    get:
+      tags: [shopping-list]
+      operationId: listEntries
+      summary: What is to buy or on its way
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Only TO_BUY, or only ORDERED. Entries that are DONE are not listed
+          schema: { $ref: "#/components/schemas/EntryStatus" }
+      responses:
+        "200":
+          description: The open entries, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Entry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [shopping-list]
+      operationId: addEntry
+      summary: >-
+        Add an item that is not on the list, or a text for something the household does not track.
+        Low items are added by the app. Everyone except a VIEWER
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewEntry" }
+      responses:
+        "201":
+          description: Added
+          headers:
+            Location:
+              description: The address of the entry
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Entry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/households/{householdId}/shopping-list/entries/{entryId}:
+    parameters:
+      - { $ref: "#/components/parameters/HouseholdId" }
+      - name: entryId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [shopping-list]
+      operationId: getEntry
+      summary: One entry, also when it is DONE
+      responses:
+        "200":
+          description: The entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Entry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [shopping-list]
+      operationId: changeEntry
+      summary: >-
+        Set the status. ORDERED puts an entry on its way, TO_BUY puts it back, and DONE says that it
+        was bought or has arrived, which raises the amount of its item. Everyone except a VIEWER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EntryChanges" }
+      responses:
+        "200":
+          description: The entry after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Entry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [shopping-list]
+      operationId: removeEntry
+      summary: >-
+        Take an entry off the list. Not one that is ordered, or whose item is low. Everyone except a
+        VIEWER
+      responses:
+        "204":
+          description: Removed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   # The token is in the body, because addresses end up in logs.
   /api/invitations/preview:
     post:
@@ -553,7 +663,7 @@ components:
 
   responses:
     BadRequest:
-      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation, invalid-place, invalid-item, invalid-change"
+      description: "The request is not valid. Codes: invalid-request, invalid-household, invalid-invitation, invalid-place, invalid-item, invalid-change, invalid-entry"
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -571,6 +681,7 @@ components:
         No such household, or the caller is not a member: household-not-found. No such member
         in it: member-not-found. No such pending invitation in it: invitation-not-found.
         No such place, item or change in it: place-not-found, item-not-found, change-not-found.
+        No such entry on its list, or its item was removed: entry-not-found.
         The link of an invitation is expired, revoked, used or unknown: invitation-not-valid
       content:
         application/problem+json:
@@ -583,7 +694,10 @@ components:
         or item with this name: name-taken. It has 50 places: too-many-places. It has 1000 items:
         too-many-items. There is less of the item than somebody wants to use: none-left. The item
         is not counted: not-counted. The change was undone before: already-undone. It is of a kind
-        that stays, or the item has changed too much since: cannot-undo
+        that stays, or the item has changed too much since: cannot-undo. The item is on the list: already-on-list. People
+        have added 200 entries: too-many-entries. An entry cannot be removed because its item is
+        low: entry-is-low, or because it is on its way: entry-is-ordered. It was bought or has
+        arrived: entry-is-done
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -718,8 +832,8 @@ components:
       type: string
       description: >-
         CORRECTED is a new amount, or the start or end of counting. RUNNING_LOW sets the mark or
-        takes it away
-      enum: [ADDED, USED, CORRECTED, RUNNING_LOW, UNDO, REMOVED]
+        takes it away. BOUGHT and ARRIVED finish an entry of the "to buy" list
+      enum: [ADDED, USED, CORRECTED, RUNNING_LOW, BOUGHT, ARRIVED, UNDO, REMOVED]
 
     Change:
       type: object
@@ -794,6 +908,89 @@ components:
           type: string
           format: uuid
           description: For UNDO, the change to reverse
+
+    EntryStatus:
+      type: string
+      description: TO_BUY, then ORDERED when it is on its way, then DONE. Bought things skip ORDERED
+      enum: [TO_BUY, ORDERED, DONE]
+
+    Entry:
+      type: object
+      description: Something on the "to buy" list
+      required: [id, status, name, low, removable, version]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/EntryStatus" }
+        name:
+          type: string
+          description: The name of the item, or the text
+        itemId:
+          type: string
+          format: uuid
+          description: Missing for a text
+        unit:
+          type: string
+          description: The word for the amount of the item, such as "rolls"
+        amount:
+          type: integer
+          format: int32
+          description: How much of the item there is. Missing when it is not counted
+        minimum:
+          type: integer
+          format: int32
+          description: Missing for a text
+        low:
+          type: boolean
+          description: Whether the item is low. Its entry then stays on the list
+        quantity:
+          type: integer
+          format: int32
+          description: How many were ordered. Missing when that is not known
+        suggestedQuantity:
+          type: integer
+          format: int32
+          description: >-
+            What to offer when ordering or buying, or for what arrives. Missing when the item is not
+            counted, and then no quantity is needed
+        addedBy:
+          type: string
+          description: The display name of who added it. Missing when the app did, because it is low
+        orderedBy:
+          type: string
+          description: The display name of who ordered it, who may have left the household
+        orderedAt: { type: string, format: date-time }
+        removable:
+          type: boolean
+          description: Whether it can be taken off the list
+        changeId:
+          type: string
+          format: uuid
+          description: Once the item was bought or has arrived, the change to undo for taking that back
+        version: { type: integer, format: int64 }
+
+    NewEntry:
+      type: object
+      description: Either an item or a text
+      properties:
+        itemId: { type: string, format: uuid }
+        text:
+          type: string
+          description: 1 to 80 characters, without spaces at the ends
+
+    EntryChanges:
+      type: object
+      required: [version, status]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version this change is based on
+        status: { $ref: "#/components/schemas/EntryStatus" }
+        quantity:
+          type: integer
+          format: int32
+          description: >-
+            For ORDERED and DONE, 1 to 9999. Needed when the item is counted, ignored otherwise
 
     Place:
       type: object
@@ -886,11 +1083,15 @@ components:
 
     HouseholdSummary:
       type: object
-      required: [id, name, role]
+      required: [id, name, role, toBuy]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         role: { $ref: "#/components/schemas/Role" }
+        toBuy:
+          type: integer
+          format: int32
+          description: How many entries of its list are TO_BUY
 
     Household:
       type: object
@@ -956,4 +1157,4 @@ components:
         field:
           type: string
           description: The field that is not valid, for invalid-household, invalid-invitation, invalid-place,
-            invalid-item and name-taken
+            invalid-item, invalid-change, invalid-entry and name-taken

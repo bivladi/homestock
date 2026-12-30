@@ -49,6 +49,15 @@ class ItemChangePersistenceAdapter implements ItemChangeStore {
   }
 
   @Override
+  public void recordReceived(
+      UUID householdId, Item item, ChangeKind kind, Effect effect, UUID userId, UUID entryId) {
+    changes.save(
+        new ItemChangeEntity(householdId, item.id(), kind, userId)
+            .withEffect(effect, item.amount())
+            .finishing(entryId));
+  }
+
+  @Override
   public UUID recordOnce(
       UUID householdId,
       Item item,

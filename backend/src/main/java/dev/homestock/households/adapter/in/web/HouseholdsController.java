@@ -31,7 +31,10 @@ class HouseholdsController implements HouseholdsApi {
   public ResponseEntity<List<HouseholdSummary>> listHouseholds() {
     var list =
         households.list(userId()).stream()
-            .map(h -> new HouseholdSummary(h.id(), h.name(), role(h.role())))
+            .map(one -> {
+              var h = one.household();
+              return new HouseholdSummary(h.id(), h.name(), role(h.role()), one.toBuy());
+            })
             .toList();
     return ResponseEntity.ok(list);
   }

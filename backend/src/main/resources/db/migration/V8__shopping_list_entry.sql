@@ -7,11 +7,12 @@ create table shopping_list_entry (
   text text,
   -- TO_BUY and ORDERED are open: people see them.
   status text not null default 'TO_BUY' check (status in ('TO_BUY', 'ORDERED', 'DONE')),
-  -- How many were ordered or came. Null when that is not counted, or not known yet.
+  -- How many were ordered. Null when nobody said, or nothing is ordered.
   quantity integer check (quantity between 1 and 9999),
   -- Null when the app added it, because the item is low.
   added_by uuid references app_user,
-  -- Both stay when the order has arrived, so that undoing that brings it back as it was.
+  -- Both stay when the order has arrived, as does the quantity, so that undoing the arrival brings
+  -- the order back as it was.
   ordered_by uuid references app_user,
   ordered_at timestamptz,
   -- Chosen by the app of the person who added it, so that a repeated request does nothing.

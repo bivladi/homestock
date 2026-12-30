@@ -18,6 +18,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.JsonNode;
 
 /** A new household for each test, with one person in every role, and a stranger. */
 @SpringBootTest(webEnvironment = RANDOM_PORT)
@@ -143,5 +144,71 @@ abstract class InventoryTest extends DatabaseTest {
   static void assertInvalid(Answer answer, String code, String field) {
     assertProblem(answer, HttpStatus.BAD_REQUEST, code);
     assertThat(answer.body().get("field").asString()).isEqualTo(field);
+  }
+
+  void assertSum(UUID item) {
+    var agrees =
+        jdbc.sql(
+                """
+                select coalesce(amount, 0) = (select coalesce(sum(amount_difference), 0)
+                  from item_change where item_id = item.id)
+                from item where id = ?
+                """)
+            .param(item)
+            .query(Boolean.class)
+            .single();
+    assertThat(agrees).as("the amount is the sum of %s", changesOf(item)).isTrue();
+  }
+
+  JsonNode newest() {
+    return get(member, "/changes").body().get("changes").get(0);
+  }
+
+  static UUID idOf(JsonNode change) {
+    return UUID.fromString(change.get("id").asString());
+  }
+
+  int amountOf(UUID item) {
+    return get(member, "/items/" + item).body().get("amount").asInt();
+  }
+
+  Answer addText(String text) {
+    var body = TestApi.JSON.createObjectNode().put("text", text).toString();
+    return api.add(path("/shopping-list/entries"), member, body);
+  }
+
+  /** The open entry with this name. */
+  JsonNode entry(String name) {
+    return get(member, "/shopping-list/entries")
+        .body()
+        .valueStream()
+        .filter(one -> one.get("name").asString().equals(name))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  static String address(JsonNode entry) {
+    return "/shopping-list/entries/" + entry.get("id").asString();
+  }
+
+  Answer order(JsonNode entry, @Nullable Integer quantity) {
+    return set(entry, "ORDERED", quantity);
+  }
+
+  /** Bought, or arrived. */
+  Answer done(JsonNode entry, @Nullable Integer quantity) {
+    return set(entry, "DONE", quantity);
+  }
+
+  Answer set(JsonNode entry, String status, @Nullable Integer quantity) {
+    var body =
+        TestApi.JSON
+            .createObjectNode()
+            .put("version", entry.get("version").asLong())
+            .put("status", status);
+    if (quantity != null) {
+      body.put("quantity", quantity);
+    }
+    return patch(member, address(entry), body.toString());
   }
 }

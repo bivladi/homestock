@@ -63,7 +63,7 @@ class HouseholdAccessIntegrationTest extends DatabaseTest {
         .hasMessage("Your role does not allow changing items and places.");
     assertThatThrownBy(() -> requireMayChangeAmounts(viewer, household))
         .isInstanceOf(NotAllowedException.class)
-        .hasMessage("Your role does not allow changing amounts.");
+        .hasMessage("Your role does not allow changing amounts and the shopping list.");
   }
 
   @ParameterizedTest

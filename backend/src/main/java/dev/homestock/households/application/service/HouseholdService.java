@@ -3,6 +3,7 @@ package dev.homestock.households.application.service;
 import dev.homestock.households.application.port.in.ManageHouseholds;
 import dev.homestock.households.application.port.out.HouseholdStore;
 import dev.homestock.households.application.port.out.MembershipStore;
+import dev.homestock.households.application.port.out.ToBuyCounts;
 import dev.homestock.households.domain.enums.Action;
 import dev.homestock.households.domain.enums.Role;
 import dev.homestock.households.domain.exception.HouseholdNotFoundException;
@@ -11,11 +12,13 @@ import dev.homestock.households.domain.exception.VersionConflictException;
 import dev.homestock.households.domain.model.Household;
 import dev.homestock.households.domain.model.HouseholdChange;
 import dev.homestock.households.domain.model.HouseholdDetails;
+import dev.homestock.households.domain.model.HouseholdOverview;
 import dev.homestock.households.domain.model.HouseholdSummary;
 import dev.homestock.households.domain.policy.Permissions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -28,10 +31,13 @@ class HouseholdService implements ManageHouseholds {
 
   private final HouseholdStore households;
   private final MembershipStore memberships;
+  private final ToBuyCounts toBuyCounts;
 
-  HouseholdService(HouseholdStore households, MembershipStore memberships) {
+  HouseholdService(
+      HouseholdStore households, MembershipStore memberships, ToBuyCounts toBuyCounts) {
     this.households = households;
     this.memberships = memberships;
+    this.toBuyCounts = toBuyCounts;
   }
 
   @Override
@@ -46,8 +52,14 @@ class HouseholdService implements ManageHouseholds {
 
   @Override
   @Transactional(readOnly = true)
-  public List<HouseholdSummary> list(UUID userId) {
-    return households.listFor(userId);
+  public List<HouseholdOverview> list(UUID userId) {
+    var found = households.listFor(userId);
+    var toBuy =
+        toBuyCounts.toBuy(
+            found.stream().map(HouseholdSummary::id).collect(Collectors.toUnmodifiableSet()));
+    return found.stream()
+        .map(household -> new HouseholdOverview(household, toBuy.getOrDefault(household.id(), 0)))
+        .toList();
   }
 
   @Override

@@ -108,6 +108,6 @@ class ShoppingRulesTest {
       EntryStatus status, @Nullable UUID addedBy, @Nullable Integer quantity) {
     var orderedBy = status == EntryStatus.ORDERED ? BEN : null;
     return new Entry(
-        UUID.randomUUID(), UUID.randomUUID(), null, status, quantity, addedBy, orderedBy, 0);
+        UUID.randomUUID(), UUID.randomUUID(), null, status, quantity, addedBy, orderedBy, null, 0);
   }
 }

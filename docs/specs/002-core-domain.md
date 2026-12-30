@@ -188,7 +188,7 @@ All paths start with `/api/households/{householdId}`.
 | `/changes` | `GET`, `POST` | `GET` is the activity: newest first, 50 at a time, `?itemId=` for one item |
 | `/changes/{changeId}` | `GET` | |
 | `/shopping-list/entries` | `GET`, `POST` | `GET` returns open entries; `?status=ORDERED` for one part. `POST` takes an item or a text |
-| `/shopping-list/entries/{entryId}` | `GET`, `PATCH`, `DELETE` | `PATCH` sets status and quantity |
+| `/shopping-list/entries/{entryId}` | `GET`, `PATCH`, `DELETE` | `PATCH` sets status and quantity. `DELETE` refuses an order and an entry whose item is low |
 
 What a tap sends:
 

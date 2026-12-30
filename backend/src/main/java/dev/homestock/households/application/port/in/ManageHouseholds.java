@@ -3,7 +3,7 @@ package dev.homestock.households.application.port.in;
 import dev.homestock.households.domain.model.Household;
 import dev.homestock.households.domain.model.HouseholdChange;
 import dev.homestock.households.domain.model.HouseholdDetails;
-import dev.homestock.households.domain.model.HouseholdSummary;
+import dev.homestock.households.domain.model.HouseholdOverview;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,7 +13,7 @@ public interface ManageHouseholds {
   Household create(UUID userId, HouseholdDetails details);
 
   /** The person's households, sorted by name. */
-  List<HouseholdSummary> list(UUID userId);
+  List<HouseholdOverview> list(UUID userId);
 
   Household get(UUID userId, UUID householdId);
 
