@@ -2,7 +2,6 @@ package dev.homestock.inventory.application.service;
 
 import dev.homestock.inventory.application.port.in.EntryView;
 import dev.homestock.inventory.domain.model.ListEntry;
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -26,6 +25,4 @@ interface EntryViews {
   @Mapping(target = "changeId", source = "named.finishedBy")
   @Mapping(target = "version", source = "named.entry.version")
   EntryView view(ListEntry listed);
-
-  List<EntryView> views(List<ListEntry> listed);
 }

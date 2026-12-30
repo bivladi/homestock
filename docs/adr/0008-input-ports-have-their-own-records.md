@@ -27,7 +27,7 @@ The domain is still changing with every step, and the agent's tools will soon be
 ## Consequences
 
 - The domain can be reshaped without touching a controller, and all callers share the same simple records.
-- A new field that people see now passes four places: domain, view, contract and web app. The build names the ones that are missing.
+- A new field that people see now passes four places: domain, view, contract and web app. The build names a gap between view and contract, but not a new field of the domain that no view has.
 - Many records look alike: `Item`, `ItemView` and the contract's `Item`.
 - MapStruct is one more annotation processor, and its expressions are text that is only checked when the generated code compiles.
 - Renaming a constant of a visible enum still reaches the contract. The build fails until it is mapped.
