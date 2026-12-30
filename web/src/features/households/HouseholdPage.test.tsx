@@ -8,11 +8,17 @@ import { Queries } from "../../testing/Queries";
 import {
   anna,
   apartment,
+  candles,
   fakeBff,
+  inTurn,
   later,
   offline,
+  paper,
+  paperOrdered,
+  paperToBuy,
   problem,
   sentBodies,
+  usedPaper,
 } from "../../testing/testing";
 
 const noMembers = {
@@ -278,16 +284,16 @@ function tabs() {
   return within(screen.getByRole("navigation", { name: "Household" }));
 }
 
-it("opens the items first, with tabs to the rest", async () => {
+it("opens what is to buy first, with tabs to the rest", async () => {
   fakeBff({
     ...noMembers,
     [`GET /api/households/${apartment.id}`]: Response.json(apartment),
   });
   renderPage(apartment.id, "");
 
-  expect(await screen.findByRole("heading", { name: "Items" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "To buy" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Apartment" })).toBeInTheDocument();
-  expect(tabs().getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
+  expect(tabs().getByRole("link", { name: "To buy" })).toHaveAttribute("aria-current", "page");
   expect(tabs().getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
   expect(screen.queryByRole("heading", { name: "Members" })).not.toBeInTheDocument();
 
@@ -304,12 +310,12 @@ it("has the activity between the items and the settings", async () => {
     [`GET /api/households/${apartment.id}/changes`]: Response.json({ changes: [], more: false }),
   });
   renderPage(apartment.id, "");
-  await screen.findByRole("heading", { name: "Items" });
+  await screen.findByRole("heading", { name: "To buy" });
   expect(
     tabs()
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Items", "Activity", "Settings"]);
+  ).toEqual(["To buy", "Items", "Activity", "Settings"]);
   await userEvent.click(tabs().getByRole("link", { name: "Activity" }));
   expect(await screen.findByText("Nothing has happened yet.")).toBeInTheDocument();
   expect(tabs().getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
@@ -359,4 +365,23 @@ it.each(["items", "items/new", "places"])("marks the tab Items as current on %s"
   await screen.findByRole("navigation", { name: "Household" });
   expect(tabs().getByRole("link", { name: "Items" })).toHaveAttribute("aria-current", "page");
   expect(tabs().getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+});
+
+it("counts in the tab what is to buy, also after a tap on another tab", async () => {
+  const path = `/api/households/${apartment.id}`;
+  fakeBff({
+    [`GET ${path}`]: Response.json(apartment),
+    [`GET ${path}/items`]: Response.json([paper]),
+    [`GET ${path}/places`]: Response.json([]),
+    [`GET ${path}/shopping-list/entries`]: inTurn(
+      Response.json([]),
+      Response.json([paperToBuy, candles, { ...paperOrdered, id: "e9" }]),
+    ),
+    [`POST ${path}/changes`]: Response.json(usedPaper, { status: 201 }),
+  });
+  renderPage(apartment.id, "items");
+  const use = await screen.findByRole("button", { name: "Use one Toilet paper" });
+  expect(tabs().getByRole("link", { name: "To buy" })).toBeInTheDocument();
+  await userEvent.click(use);
+  expect(await tabs().findByRole("link", { name: "To buy 2" })).toBeInTheDocument();
 });

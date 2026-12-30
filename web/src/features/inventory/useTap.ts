@@ -12,8 +12,11 @@ import {
   refreshAfterChange,
 } from "./inventoryCalls";
 
+/** What undoing needs to know about a change. */
+export type Undoable = Pick<Change, "id" | "itemId" | "itemName">;
+
 /** What a person reads after a tap. With undo, they can take that change back. */
-export type TapNotice = { done?: string; failure?: string; undo?: Change };
+export type TapNotice = { done?: string; failure?: string; undo?: Undoable };
 
 /** A tap that may have been saved although no answer came. */
 type Lost = {
@@ -33,7 +36,7 @@ type Tap = {
   /** Set when this repeats a tap that got no answer. */
   repeats?: Lost;
   /** For an undo: offered again when it may not have arrived. */
-  undo?: Change;
+  undo?: Undoable;
 };
 
 function withAmount(item: Item, amount: number | undefined): Item {
@@ -169,6 +172,8 @@ export function useTap(householdId: string) {
 
   return {
     notice,
+    /** For what else happens on the same page, so that a person reads one thing at a time. */
+    say: setNotice,
     use: (item: Item) => {
       add({
         change: { type: "USED", itemId: item.id, quantity: 1 },
@@ -177,7 +182,7 @@ export function useTap(householdId: string) {
         subject: item.id,
       });
     },
-    undo: (change: Change) => {
+    undo: (change: Undoable) => {
       // The button stays until the list has loaded again, and nothing is undone twice.
       if (undone.current.has(change.id)) return;
       undone.current.add(change.id);

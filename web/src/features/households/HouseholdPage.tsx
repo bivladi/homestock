@@ -8,6 +8,8 @@ import { ItemPage } from "../inventory/ItemPage";
 import { Items } from "../inventory/Items";
 import { NewItemPage } from "../inventory/NewItemPage";
 import { Places } from "../inventory/Places";
+import { ToBuy } from "../inventory/ToBuy";
+import { ToBuyTab } from "../inventory/ToBuyTab";
 import { getHousehold, type Household } from "./householdCalls";
 import { HouseholdSettings } from "./HouseholdSettings";
 
@@ -57,6 +59,7 @@ export function HouseholdPage({ me }: { me: Me }) {
         <>
           <h1>{state.household.name}</h1>
           <nav className="tabs" aria-label="Household">
+            <ToBuyTab householdId={id} />
             {/* Places belong to this tab too, though their address does not start with "items". */}
             <Link
               to={`/households/${id}/items`}
@@ -68,8 +71,8 @@ export function HouseholdPage({ me }: { me: Me }) {
             <NavLink to={`/households/${id}/settings`}>Settings</NavLink>
           </nav>
           <Routes>
-            {/* "To buy" comes first once it exists. Links lead here, so they will not change. */}
-            <Route index element={<Navigate to={`/households/${id}/items`} replace />} />
+            <Route index element={<Navigate to={`/households/${id}/to-buy`} replace />} />
+            <Route path="to-buy" element={<ToBuy key={id} household={state.household} />} />
             <Route path="items" element={<Items key={id} household={state.household} />} />
             <Route
               path="items/new"

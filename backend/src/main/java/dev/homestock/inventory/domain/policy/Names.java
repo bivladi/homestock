@@ -22,13 +22,22 @@ public final class Names {
    * @return null when the name is fine
    */
   public static @Nullable String problem(String name) {
+    return problem("name", name);
+  }
+
+  /**
+   * The same rules for something else that people name.
+   *
+   * @param what the word for it in the message
+   */
+  public static @Nullable String problem(String what, String name) {
     var length = VisibleText.length(name);
     if (length == 0 || length > MAX_LENGTH) {
-      return "The name must have 1 to 80 characters.";
+      return "The " + what + " must have 1 to 80 characters.";
     }
     if (name.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
-      return "The name is too long. Use fewer accents or simpler emoji.";
+      return "The " + what + " is too long. Use fewer accents or simpler emoji.";
     }
-    return VisibleText.isOneLine(name) ? null : "The name must be a single line of text.";
+    return VisibleText.isOneLine(name) ? null : "The " + what + " must be a single line of text.";
   }
 }

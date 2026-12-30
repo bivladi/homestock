@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.JsonNode;
 
 /** Spec 2.3, 2.5 and 3.4: using items, undoing changes, and the activity of a household. */
 class ChangesApiIntegrationTest extends InventoryTest {
@@ -281,20 +279,6 @@ class ChangesApiIntegrationTest extends InventoryTest {
     assertSum(item);
   }
 
-  private void assertSum(UUID item) {
-    var agrees =
-        jdbc.sql(
-                """
-                select coalesce(amount, 0) = (select coalesce(sum(amount_difference), 0)
-                  from item_change where item_id = item.id)
-                from item where id = ?
-                """)
-            .param(item)
-            .query(Boolean.class)
-            .single();
-    assertThat(agrees).as("the amount is the sum of %s", changesOf(item)).isTrue();
-  }
-
   @Test
   void showsFiftyAtATimeNewestFirst() {
     var milk = newItem("{'name': 'Milk', 'amount': 100}");
@@ -361,33 +345,5 @@ class ChangesApiIntegrationTest extends InventoryTest {
     assertThat(change.get("undoable").asBoolean()).isFalse();
     assertThat(get(admin, "/changes").status()).isEqualTo(HttpStatus.NOT_FOUND);
     assertThat(newest().get("type").asString()).isEqualTo("REMOVED");
-  }
-
-  private JsonNode newest() {
-    return get(member, "/changes").body().get("changes").get(0);
-  }
-
-  private static UUID idOf(JsonNode change) {
-    return UUID.fromString(change.get("id").asString());
-  }
-
-  private int amountOf(UUID item) {
-    return get(member, "/items/" + item).body().get("amount").asInt();
-  }
-
-  private Answer use(@Nullable String token, UUID item) {
-    return api.add(path("/changes"), token, using(item));
-  }
-
-  private Answer undo(String token, UUID change) {
-    return api.add(path("/changes"), token, undoing(change));
-  }
-
-  private static String using(UUID item) {
-    return json("{'type': 'USED', 'itemId': '%s', 'quantity': 1}".formatted(item));
-  }
-
-  private static String undoing(UUID change) {
-    return json("{'type': 'UNDO', 'changeId': '%s'}".formatted(change));
   }
 }

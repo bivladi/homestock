@@ -34,7 +34,7 @@ def accept(page: Page, household: str) -> None:
     offer = f'Anna Adams invited you to "{household}" as MEMBER'
     expect(page.get_by_text(offer)).to_be_visible()
     page.get_by_role("button", name="Accept").click()
-    expect(page.get_by_role("heading", name="Items")).to_be_visible()
+    expect(page.get_by_role("heading", name="To buy")).to_be_visible()
     open_tab(page, "Settings")
     expect(page.get_by_role("listitem", name="Kim Kay")).to_contain_text("MEMBER")
 

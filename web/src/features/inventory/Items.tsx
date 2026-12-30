@@ -6,16 +6,12 @@ import { byName, compareNames } from "../../shared/byName";
 import { mayChangeAmounts, mayChangeItems } from "../../shared/permissions";
 import { failureMessage, unwrap } from "../../shared/queries";
 import { amountText } from "./amountText";
+import { comparable } from "./comparable";
 import { type Household, type Item, listItems, loaded } from "./inventoryCalls";
 import { Notice } from "./Notice";
 import { UseOne } from "./UseOne";
 import { usePlaces } from "./usePlaces";
 import { useTap } from "./useTap";
-
-/** As the server compares names: case, spaces in a row and the way "é" is stored do not matter. */
-function comparable(text: string): string {
-  return text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
-}
 
 /** The tab "Items": all of them, with search and filters. */
 export function Items({ household }: { household: Household }) {

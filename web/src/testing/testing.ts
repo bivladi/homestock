@@ -174,3 +174,54 @@ export const undonePaper = {
   undoes: usedPaper.id,
   undoable: false,
 };
+
+/** Paper is on the list because only 1 is left. */
+export const paperToBuy = {
+  id: "e1",
+  status: "TO_BUY",
+  name: paper.name,
+  itemId: paper.id,
+  unit: paper.unit,
+  amount: 1,
+  minimum: 2,
+  low: true,
+  suggestedQuantity: 1,
+  removable: false,
+  version: 0,
+};
+export const paperOrdered = {
+  ...paperToBuy,
+  status: "ORDERED",
+  quantity: 8,
+  suggestedQuantity: 8,
+  orderedBy: anna.name,
+  orderedAt: "2026-12-29T10:00:00Z",
+  version: 1,
+};
+export const paperArrived = {
+  ...paperOrdered,
+  status: "DONE",
+  amount: 9,
+  low: false,
+  changeId: "c8",
+  version: 2,
+};
+export const oilToBuy = {
+  id: "e2",
+  status: "TO_BUY",
+  name: "Olive oil",
+  itemId: "i4",
+  minimum: 2,
+  low: true,
+  removable: false,
+  version: 0,
+};
+export const candles = {
+  id: "e3",
+  status: "TO_BUY",
+  name: "Birthday candles",
+  low: false,
+  addedBy: "Ben Brown",
+  removable: true,
+  version: 0,
+};

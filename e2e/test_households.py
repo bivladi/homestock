@@ -33,7 +33,8 @@ def test_owner_creates_and_lists() -> None:
     assert household["role"] == "OWNER"
     listed = anna.open("/api/households")
     assert listed.status == 200
-    assert {"id": household["id"], "name": household["name"], "role": "OWNER"} in listed.json()
+    summary = {"id": household["id"], "name": household["name"], "role": "OWNER", "toBuy": 0}
+    assert summary in listed.json()
 
 
 def test_other_user_gets_404() -> None:

@@ -39,6 +39,7 @@ public class ItemChangeEntity {
   private @Nullable Boolean runningLow;
   private @Nullable UUID idempotencyKey;
   private @Nullable UUID undoes;
+  private @Nullable UUID entryId;
 
   protected ItemChangeEntity() {}
 
@@ -71,6 +72,11 @@ public class ItemChangeEntity {
     return this;
   }
 
+  public ItemChangeEntity finishing(UUID entry) {
+    entryId = entry;
+    return this;
+  }
+
   public UUID id() {
     return Objects.requireNonNull(id, "not saved yet");
   }
@@ -92,6 +98,7 @@ public class ItemChangeEntity {
         new Effect(amountDifference, counting, runningLow),
         amountAfter,
         undoes,
+        entryId,
         undone);
   }
 }

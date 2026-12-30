@@ -40,12 +40,19 @@ class ItemService implements ManageItems {
   private final ItemStore items;
   private final ItemChangeStore changes;
   private final PlaceStore places;
+  private final LowItems lowItems;
 
-  ItemService(HouseholdAccess access, ItemStore items, ItemChangeStore changes, PlaceStore places) {
+  ItemService(
+      HouseholdAccess access,
+      ItemStore items,
+      ItemChangeStore changes,
+      PlaceStore places,
+      LowItems lowItems) {
     this.access = access;
     this.items = items;
     this.changes = changes;
     this.places = places;
+    this.lowItems = lowItems;
   }
 
   @Override
@@ -79,6 +86,7 @@ class ItemService implements ManageItems {
     }
     var item = items.add(householdId, newItem);
     changes.added(householdId, item, userId, key);
+    lowItems.check(householdId, item);
     log.info("Item {} added to household {} by user {}", item.id(), householdId, userId);
     return item;
   }
@@ -120,6 +128,7 @@ class ItemService implements ManageItems {
       changes.record(householdId, after, ChangeKind.RUNNING_LOW, marked, userId);
     }
     var changed = items.save(after);
+    lowItems.check(householdId, changed);
     log.info("Item {} of household {} changed by user {}", itemId, householdId, userId);
     return changed;
   }
@@ -131,6 +140,7 @@ class ItemService implements ManageItems {
     var item = lock(householdId, itemId);
     items.remove(itemId);
     changes.removed(householdId, item, userId);
+    lowItems.forget(householdId, itemId);
     log.info("Item {} removed from household {} by user {}", itemId, householdId, userId);
   }
 

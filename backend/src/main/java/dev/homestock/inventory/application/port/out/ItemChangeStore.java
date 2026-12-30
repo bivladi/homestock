@@ -22,6 +22,15 @@ public interface ItemChangeStore {
   void record(UUID householdId, Item item, ChangeKind kind, Effect effect, UUID userId);
 
   /**
+   * For what was bought or has arrived.
+   *
+   * @param item as it is after the change
+   * @param entryId the entry of the list that this finishes
+   */
+  void recordReceived(
+      UUID householdId, Item item, ChangeKind kind, Effect effect, UUID userId, UUID entryId);
+
+  /**
    * For a change that a person sends with a key.
    *
    * @param item as it is after the change

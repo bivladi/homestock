@@ -16,7 +16,7 @@ import org.testcontainers.utility.MountableFile;
  */
 public abstract class DatabaseTest {
   static final Path COMPOSE = Path.of("../deploy/compose");
-  static final PostgreSQLContainer POSTGRES =
+  protected static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(
               DockerImageName.parse(composeImage("postgres")).asCompatibleSubstituteFor("postgres"))
           .withDatabaseName("homestock")

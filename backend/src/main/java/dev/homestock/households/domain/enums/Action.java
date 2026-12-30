@@ -7,7 +7,7 @@ public enum Action {
   CHANGE_DETAILS("changing this household's details"),
   MANAGE_INVITATIONS("managing invitations"),
   CHANGE_ITEMS("changing items and places"),
-  CHANGE_AMOUNTS("changing amounts");
+  CHANGE_AMOUNTS("changing amounts and the shopping list");
 
   private final String description;
 

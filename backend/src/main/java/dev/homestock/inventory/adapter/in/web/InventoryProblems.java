@@ -1,9 +1,15 @@
 package dev.homestock.inventory.adapter.in.web;
 
+import dev.homestock.inventory.domain.exception.AlreadyOnListException;
 import dev.homestock.inventory.domain.exception.AlreadyUndoneException;
 import dev.homestock.inventory.domain.exception.CannotUndoException;
 import dev.homestock.inventory.domain.exception.ChangeNotFoundException;
+import dev.homestock.inventory.domain.exception.EntryIsDoneException;
+import dev.homestock.inventory.domain.exception.EntryIsLowException;
+import dev.homestock.inventory.domain.exception.EntryIsOrderedException;
+import dev.homestock.inventory.domain.exception.EntryNotFoundException;
 import dev.homestock.inventory.domain.exception.InvalidChangeException;
+import dev.homestock.inventory.domain.exception.InvalidEntryException;
 import dev.homestock.inventory.domain.exception.InvalidItemException;
 import dev.homestock.inventory.domain.exception.InvalidPlaceException;
 import dev.homestock.inventory.domain.exception.ItemNotFoundException;
@@ -11,6 +17,7 @@ import dev.homestock.inventory.domain.exception.NameTakenException;
 import dev.homestock.inventory.domain.exception.NoneLeftException;
 import dev.homestock.inventory.domain.exception.NotCountedException;
 import dev.homestock.inventory.domain.exception.PlaceNotFoundException;
+import dev.homestock.inventory.domain.exception.TooManyEntriesException;
 import dev.homestock.inventory.domain.exception.TooManyItemsException;
 import dev.homestock.inventory.domain.exception.TooManyPlacesException;
 import dev.homestock.inventory.domain.exception.VersionConflictException;
@@ -21,8 +28,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Answers of the items, places and changes API that are not a success. The codes are listed in
- * contracts/openapi.yaml. Refused access is answered by CommonProblems in households.
+ * Answers of the items, places, changes and shopping list API that are not a success. The codes are
+ * listed in contracts/openapi.yaml. Refused access is answered by CommonProblems in households.
  */
 @RestControllerAdvice(basePackageClasses = InventoryProblems.class)
 class InventoryProblems {
@@ -100,6 +107,43 @@ class InventoryProblems {
   @ExceptionHandler
   ProblemDetail invalid(InvalidChangeException e) {
     var answer = problem(HttpStatus.BAD_REQUEST, "invalid-change", e.getMessage());
+    answer.setProperty("field", e.field());
+    return answer;
+  }
+
+  @ExceptionHandler
+  ProblemDetail entryNotFound(EntryNotFoundException e) {
+    return problem(HttpStatus.NOT_FOUND, "entry-not-found", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail alreadyOnList(AlreadyOnListException e) {
+    return problem(HttpStatus.CONFLICT, "already-on-list", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail tooMany(TooManyEntriesException e) {
+    return problem(HttpStatus.CONFLICT, "too-many-entries", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail entryIsLow(EntryIsLowException e) {
+    return problem(HttpStatus.CONFLICT, "entry-is-low", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail entryIsOrdered(EntryIsOrderedException e) {
+    return problem(HttpStatus.CONFLICT, "entry-is-ordered", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail entryIsDone(EntryIsDoneException e) {
+    return problem(HttpStatus.CONFLICT, "entry-is-done", e.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail invalid(InvalidEntryException e) {
+    var answer = problem(HttpStatus.BAD_REQUEST, "invalid-entry", e.getMessage());
     answer.setProperty("field", e.field());
     return answer;
   }

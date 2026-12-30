@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
  * @param userName who did it. They may have left the household
  * @param amountAfter null when the item was not counted afterwards
  * @param undoes the change that this one reversed
+ * @param entryId the entry of the list that this one finished, unless that was removed
  * @param undone somebody has reversed this one
  */
 public record ItemChange(
@@ -25,6 +26,7 @@ public record ItemChange(
     Effect effect,
     @Nullable Integer amountAfter,
     @Nullable UUID undoes,
+    @Nullable UUID entryId,
     boolean undone) {
 
   /** Whether it is worth offering. Undoing can still be refused, which depends on the item. */
@@ -32,7 +34,7 @@ public record ItemChange(
     return !undone
         && !itemRemoved
         && switch (kind) {
-          case USED, CORRECTED, RUNNING_LOW -> true;
+          case USED, CORRECTED, RUNNING_LOW, BOUGHT, ARRIVED -> true;
           case ADDED, UNDO, REMOVED -> false;
         };
   }

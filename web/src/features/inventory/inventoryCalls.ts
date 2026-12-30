@@ -14,23 +14,29 @@ export type Change = components["schemas"]["Change"];
 export type ChangePage = components["schemas"]["ChangePage"];
 export type NewChange = components["schemas"]["NewChange"];
 export type Place = components["schemas"]["Place"];
+export type Entry = components["schemas"]["Entry"];
+export type NewEntry = components["schemas"]["NewEntry"];
+export type EntryChanges = components["schemas"]["EntryChanges"];
 
 /** The names of what is loaded, for TanStack Query. */
 export const loaded = {
   items: (householdId: string) => ["items", householdId],
   item: (householdId: string, itemId: string) => ["item", householdId, itemId],
   places: (householdId: string) => ["places", householdId],
+  /** The "to buy" list. */
+  entries: (householdId: string) => ["entries", householdId],
   /** All of them, or those of one item. */
   changes: (householdId: string, itemId?: string) =>
     itemId === undefined ? ["changes", householdId] : ["changes", householdId, itemId],
 };
 
-/** After something happened to an item: everything on the page that shows items is old. */
+/** After something happened to an item or the list: everything that shows items is old. */
 export function refreshAfterChange(queryClient: QueryClient, householdId: string) {
   for (const queryKey of [
     loaded.items(householdId),
     ["item", householdId],
     loaded.changes(householdId),
+    loaded.entries(householdId),
   ]) {
     void queryClient.invalidateQueries({ queryKey });
   }
@@ -115,6 +121,51 @@ export async function addChange(
       params: { path: { householdId }, header: { "Idempotency-Key": key } },
       body: change,
     }),
+  );
+}
+
+export async function listEntries(householdId: string): Promise<Result<Entry[]>> {
+  return send(
+    client.GET("/api/households/{householdId}/shopping-list/entries", {
+      params: { path: { householdId } },
+    }),
+  );
+}
+
+/** The same key again adds nothing and answers with the entry it added. */
+export async function addEntry(
+  householdId: string,
+  key: string,
+  entry: NewEntry,
+): Promise<Result<Entry>> {
+  return send(
+    client.POST("/api/households/{householdId}/shopping-list/entries", {
+      params: { path: { householdId }, header: { "Idempotency-Key": key } },
+      body: entry,
+    }),
+  );
+}
+
+export async function changeEntry(
+  householdId: string,
+  entryId: string,
+  changes: EntryChanges,
+): Promise<Result<Entry>> {
+  return send(
+    client.PATCH("/api/households/{householdId}/shopping-list/entries/{entryId}", {
+      params: { path: { householdId, entryId } },
+      body: changes,
+    }),
+  );
+}
+
+export async function removeEntry(householdId: string, entryId: string): Promise<Result<null>> {
+  return send(
+    client
+      .DELETE("/api/households/{householdId}/shopping-list/entries/{entryId}", {
+        params: { path: { householdId, entryId } },
+      })
+      .then(withoutBody),
   );
 }
 

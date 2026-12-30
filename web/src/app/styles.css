@@ -113,6 +113,15 @@ h2 {
   color: #5b6474;
 }
 
+.to-buy {
+  flex: none;
+  margin-left: auto;
+}
+
+.on-the-list {
+  overflow-wrap: anywhere;
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -280,6 +289,40 @@ fieldset {
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
+}
+
+/* Next to each other as long as there is room, so that a long list stays short. */
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.entry .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entry .form {
+  max-width: 20rem;
+}
+
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offers li,
+.offers button {
+  max-width: 100%;
+}
+
+.offers button {
+  overflow-wrap: anywhere;
 }
 
 /* Large enough for a thumb. */

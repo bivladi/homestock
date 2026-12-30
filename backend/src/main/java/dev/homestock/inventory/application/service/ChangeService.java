@@ -2,6 +2,7 @@ package dev.homestock.inventory.application.service;
 
 import dev.homestock.households.application.port.in.HouseholdAccess;
 import dev.homestock.inventory.application.port.in.RecordChanges;
+import dev.homestock.inventory.application.port.out.EntryStore;
 import dev.homestock.inventory.application.port.out.ItemChangeStore;
 import dev.homestock.inventory.application.port.out.ItemStore;
 import dev.homestock.inventory.domain.enums.ChangeKind;
@@ -9,10 +10,10 @@ import dev.homestock.inventory.domain.exception.AlreadyUndoneException;
 import dev.homestock.inventory.domain.exception.ChangeNotFoundException;
 import dev.homestock.inventory.domain.exception.ItemNotFoundException;
 import dev.homestock.inventory.domain.model.ChangePage;
-import dev.homestock.inventory.domain.model.Effect;
 import dev.homestock.inventory.domain.model.Item;
 import dev.homestock.inventory.domain.model.ItemChange;
 import dev.homestock.inventory.domain.policy.Effects;
+import dev.homestock.inventory.domain.policy.ShoppingRules;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -32,11 +33,20 @@ class ChangeService implements RecordChanges {
   private final HouseholdAccess access;
   private final ItemStore items;
   private final ItemChangeStore changes;
+  private final EntryStore entries;
+  private final LowItems lowItems;
 
-  ChangeService(HouseholdAccess access, ItemStore items, ItemChangeStore changes) {
+  ChangeService(
+      HouseholdAccess access,
+      ItemStore items,
+      ItemChangeStore changes,
+      EntryStore entries,
+      LowItems lowItems) {
     this.access = access;
     this.items = items;
     this.changes = changes;
+    this.entries = entries;
+    this.lowItems = lowItems;
   }
 
   @Override
@@ -54,10 +64,12 @@ class ChangeService implements RecordChanges {
     if (earlier.isPresent()) {
       return earlier.get();
     }
-    var used =
-        apply(householdId, item, ChangeKind.USED, Effects.use(item, quantity), userId, key, null);
+    var effect = Effects.use(item, quantity);
+    var after = items.save(item.after(effect));
+    var id = changes.recordOnce(householdId, after, ChangeKind.USED, effect, userId, key, null);
+    lowItems.check(householdId, after);
     log.info("Item {} of household {} used by user {}", itemId, householdId, userId);
-    return used;
+    return find(householdId, id);
   }
 
   @Override
@@ -79,9 +91,12 @@ class ChangeService implements RecordChanges {
       throw new AlreadyUndoneException();
     }
     var effect = Effects.undo(item, change.kind(), change.effect());
-    var undone = apply(householdId, item, ChangeKind.UNDO, effect, userId, key, changeId);
+    var after = items.save(item.after(effect));
+    var id = changes.recordOnce(householdId, after, ChangeKind.UNDO, effect, userId, key, changeId);
+    reopen(householdId, change);
+    lowItems.check(householdId, after);
     log.info("Change {} of household {} undone by user {}", changeId, householdId, userId);
-    return undone;
+    return find(householdId, id);
   }
 
   @Override
@@ -102,17 +117,19 @@ class ChangeService implements RecordChanges {
         found.subList(0, Math.min(found.size(), PAGE_SIZE)), found.size() > PAGE_SIZE);
   }
 
-  private ItemChange apply(
-      UUID householdId,
-      Item item,
-      ChangeKind kind,
-      Effect effect,
-      UUID userId,
-      UUID key,
-      @Nullable UUID undoes) {
-    var after = items.save(item.after(effect));
-    return find(
-        householdId, changes.recordOnce(householdId, after, kind, effect, userId, key, undoes));
+  /** Undoing "bought" or "arrived" brings the entry back, unless the item has a new one. */
+  private void reopen(UUID householdId, ItemChange change) {
+    if (change.entryId() == null) {
+      return;
+    }
+    var done = entries.lock(householdId, change.entryId()).orElseThrow();
+    var open = entries.open(householdId, change.itemId()).orElse(null);
+    if (ShoppingRules.reopens(done, change.kind(), open)) {
+      if (open != null) {
+        entries.remove(open.id());
+      }
+      entries.save(done.reopened());
+    }
   }
 
   private Item lock(UUID householdId, UUID itemId) {
