@@ -5,8 +5,8 @@ import java.util.UUID;
 import org.springframework.modulith.NamedInterface;
 
 /**
- * What a person may do in a household, for modules that keep data of households. The only port of
- * this module that others may use. Every call needs a running transaction.
+ * What a person may do in a household, for modules that keep data of households. The only input
+ * port of this module that others may use. Every call needs a running transaction.
  */
 @NamedInterface("access")
 public interface HouseholdAccess {

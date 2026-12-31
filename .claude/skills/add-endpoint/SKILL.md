@@ -12,6 +12,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 - Add the operation under its path, with `operationId` (a verb and a noun, such as `updateHousehold`) and the feature's tag. The tag names the generated Java interface (`households` → `HouseholdsApi`).
 - Paths name things, never actions: `/items/{itemId}`, not `/items/{itemId}/rename`. A state is a field that `PATCH` changes. Something that happens and stays, such as a change of an amount, is a thing of its own that is added with `POST`.
 - A `POST` that adds something takes the `Idempotency-Key` header (`components/parameters/IdempotencyKey`) and answers 201 with `Location`. The same key again adds nothing and answers with what was added. A `PATCH` carries `version`, and an outdated one gets 409 `version-conflict`. Creating a household, inviting and changing a role are older and have neither.
+- A `DELETE` answers 204 without a body, and 404 the second time. It takes no `version` and no body.
 - The generated method takes header parameters before path parameters. Two UUIDs in the wrong order compile, so read the interface.
 - Reuse schemas. A request body gets its own schema; field rules that need code (lengths counted as people count, known timezones) go in a `description`, not in `minLength` or `pattern`: bean validation counts emoji as two characters and would answer `invalid-request` without naming the field.
 - Every 4xx refers to a shared response in `components/responses`, whose description names its problem codes. 401 has no body.
@@ -36,6 +37,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
   - **On an item:** `ItemStore.lock` before anything reads the item, or Hibernate returns it as it was. A tap that only changes the amount calls `requireMayChangeAmounts`, which does not lock the household, and looks for the key before and after the lock of the item. Everything else locks the household first, then the item, then the entry of the "to buy" list, never in another order. After any change of an item, call `LowItems.check` with the item as it is then. Every change of an amount goes through `Effects` and is recorded in `ItemChangeStore` ([ADR 7](../../../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). Add a test in which another transaction holds the item.
   - **On an entry of the list:** read only the id of its item, lock that item, then the entry, and compare the version after that. A change of status goes through `Entry` and `ShoppingRules`.
   - **In `households`, on one the caller belongs to:** load the household with the caller's role, throw `HouseholdNotFoundException` for a non-member before anything else, then check `Permissions`.
+  - **On the whole household,** such as deleting it: lock it, then read the role. Other modules take part through an output port that `households` publishes, such as `HouseholdContents`, in the same transaction.
   - **A change to members** (or invitations) calls `HouseholdStore.lock` first and reads every role after it, then checks `Owners.requireOneLeft`. Add a test that runs two such changes at once.
   - **Without one yet,** such as creating a household or accepting an invitation: load what the request names (the invitation), refuse with that thing's own not-found code when it does not exist or is not the caller's to use, and check the caller's right to it before changing anything. Accepting an invitation adds a member, so it locks the household before reading the invitation and inserting the membership. To find what to lock, read only the household's id: an entity read before the lock comes back from Hibernate's cache afterwards, without what another request just changed.
 - **Log line:** what happened, with the ids involved, such as `Household {} changed by user {}: {fields}` or `Member {} left household {}`. Ids, roles and field names only, never names, emails or tokens.
@@ -48,6 +50,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 - One function per operation in the feature's `*Calls.ts`, such as `web/src/features/members/memberCalls.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes to `web/src/shared/permissions.ts`, such as `mayChangeDetails`.
 - A function that adds something takes the key from `useAddKey`, in `web/src/features/inventory/addKey.ts`, which keeps it for a repeated request and changes it with the contents.
+- A `DELETE` ends with `.then(withoutBody)`, or its success looks like an unexpected answer. When repeating it gives a 404, an earlier try worked: treat it as done.
 - A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
 - Use `client` from `web/src/shared/client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.
@@ -58,7 +61,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
   - controls are hidden for every role that may not use them, and shown for the others: a test that something is hidden passes before the component exists, so it proves nothing alone;
   - the success path;
   - each problem the user can cause is shown in words, next to its field when the problem names one. A new problem code gets its words in `problemMessage` (`web/src/shared/problems.ts`); without them the person sees "Something went wrong".
-- Then the component. Reuse `HouseholdForm` for household details. Keep it usable from 360 px wide.
+- Then the component. Keep it usable from 360 px wide.
 
 ## Finish
 
