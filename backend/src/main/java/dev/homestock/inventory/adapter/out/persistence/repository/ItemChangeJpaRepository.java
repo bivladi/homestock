@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ItemChangeJpaRepository extends JpaRepository<ItemChangeEntity, UUID> {
@@ -48,4 +49,8 @@ public interface ItemChangeJpaRepository extends JpaRepository<ItemChangeEntity,
           """)
   List<ItemChangeRow> list(
       UUID householdId, @Nullable UUID itemId, @Nullable UUID before, Limit limit);
+
+  @Modifying
+  @Query("delete from ItemChangeEntity e where e.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

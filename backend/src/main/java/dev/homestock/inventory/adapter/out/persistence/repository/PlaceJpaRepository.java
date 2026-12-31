@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface PlaceJpaRepository extends JpaRepository<PlaceEntity, UUID> {
@@ -27,4 +28,8 @@ public interface PlaceJpaRepository extends JpaRepository<PlaceEntity, UUID> {
   long countByHouseholdIdAndIdIn(UUID householdId, Set<UUID> ids);
 
   long countByHouseholdId(UUID householdId);
+
+  @Modifying
+  @Query("delete from PlaceEntity e where e.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

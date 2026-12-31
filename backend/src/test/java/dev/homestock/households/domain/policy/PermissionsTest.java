@@ -38,6 +38,10 @@ class PermissionsTest {
     "MEMBER, CHANGE_AMOUNTS, true",
     "ADMIN,  CHANGE_AMOUNTS, true",
     "OWNER,  CHANGE_AMOUNTS, true",
+    "VIEWER, DELETE, false",
+    "MEMBER, DELETE, false",
+    "ADMIN,  DELETE, false",
+    "OWNER,  DELETE, true",
   })
   void allowsActionsAsTheSpecSays(Role role, Action action, boolean allowed) {
     assertThat(Permissions.allows(role, action)).isEqualTo(allowed);

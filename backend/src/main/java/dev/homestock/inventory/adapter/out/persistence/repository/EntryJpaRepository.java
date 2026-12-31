@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface EntryJpaRepository extends JpaRepository<EntryEntity, UUID> {
@@ -75,4 +76,8 @@ public interface EntryJpaRepository extends JpaRepository<EntryEntity, UUID> {
       group by e.householdId
       """)
   List<ToBuyCount> countToBuy(Set<UUID> householdIds);
+
+  @Modifying
+  @Query("delete from EntryEntity e where e.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

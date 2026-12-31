@@ -59,4 +59,7 @@ public interface EntryStore {
   void save(Entry entry);
 
   void remove(UUID entryId);
+
+  /** For deleting the household, after the changes, which refer to entries. */
+  void removeAll(UUID householdId);
 }

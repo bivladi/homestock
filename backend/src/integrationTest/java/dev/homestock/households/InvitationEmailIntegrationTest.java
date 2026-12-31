@@ -133,6 +133,22 @@ class InvitationEmailIntegrationTest extends DatabaseTest {
   }
 
   @Test
+  void anInvitationOfADeletedHouseholdIsNotEmailed() {
+    mail.refuse(email);
+    var invitation = invite();
+    await().until(() -> !mail.refusedTo(email).isEmpty());
+    assertThat(
+            new TestApi(port)
+                .call(HttpMethod.DELETE, "/api/households/" + household, owner, null)
+                .status())
+        .isEqualTo(HttpStatus.NO_CONTENT);
+    mail.acceptAgain(email);
+
+    awaitCompleted(invitation);
+    assertThat(mail.deliveredTo(email)).isEmpty();
+  }
+
+  @Test
   void anExpiredInvitationIsNotEmailed() {
     mail.refuse(email);
     var invitation = invite();

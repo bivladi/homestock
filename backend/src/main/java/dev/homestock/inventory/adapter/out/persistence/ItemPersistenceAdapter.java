@@ -69,4 +69,14 @@ class ItemPersistenceAdapter implements ItemStore {
   public void remove(UUID itemId) {
     items.findById(itemId).orElseThrow().remove(Instant.now());
   }
+
+  @Override
+  public void lockAll(UUID householdId) {
+    items.findAllLockedByHouseholdIdOrderById(householdId);
+  }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    items.deleteAllOf(householdId);
+  }
 }

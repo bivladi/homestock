@@ -58,4 +58,9 @@ class HouseholdPersistenceAdapter implements HouseholdStore {
   public boolean lock(UUID householdId) {
     return households.findLockedById(householdId).isPresent();
   }
+
+  @Override
+  public void remove(UUID householdId) {
+    households.deleteById(householdId);
+  }
 }

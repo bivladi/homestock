@@ -108,6 +108,18 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [households]
+      operationId: deleteHousehold
+      summary: >-
+        Delete a household for good, with everything in it, for all its members. Only an OWNER may.
+        Afterwards it answers like one that never existed
+      responses:
+        "204":
+          description: The household is gone
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /api/households/{householdId}/members:
     parameters:

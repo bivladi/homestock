@@ -22,4 +22,9 @@ public interface ManageHouseholds {
    * is based on. A change that changes nothing keeps the version.
    */
   HouseholdView change(UUID userId, UUID householdId, ChangeHousehold change);
+
+  /**
+   * Deletes the household for good, with everything in it, for all its members. Only an OWNER may.
+   */
+  void delete(UUID userId, UUID householdId);
 }
