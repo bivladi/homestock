@@ -10,6 +10,7 @@ import {
   apartment,
   type Answers,
   fakeBff,
+  inTurn,
   later,
   membersWith,
   offline,
@@ -121,6 +122,15 @@ it.each([
   ["Our  flat 👨‍👩‍👧", "Our flat 👨‍👩‍👧"],
   // The same letter, as one character and as two.
   ["Zo\u00eb's flat", "Zoe\u0308's flat"],
+  // What the keyboard of a phone makes of what a laptop typed, and the other way round.
+  ["Anna's flat", "Anna\u2019s flat"],
+  ["Anna\u2019s flat", "Anna's flat"],
+  ['The "Nest"', "The \u201cNest\u201d"],
+  ["Home - garage", "Home \u2013 garage"],
+  ["Wait...", "Wait\u2026"],
+  // With and without the invisible character that asks for a coloured heart, and a hidden one.
+  ["Home \u2764\ufe0f", "Home \u2764"],
+  ["Ho\u200bme", "Home"],
 ])("deletes %j when someone types %j", async (name, typed) => {
   const fetchMock = renderSettings({}, { ...apartment, name });
 
@@ -157,10 +167,27 @@ it("says so also when it was the last household", async () => {
   ).toBeInTheDocument();
 });
 
-it("counts as deleted when the answer to the first try was lost", async () => {
-  renderSettings({ [DELETE]: problem(404, "household-not-found", "No.") });
+it.each([
+  ["was lost", offline],
+  ["was an error of a server on the way", new Response(null, { status: 502 })],
+])("counts as deleted when the answer to the first try %s", async (_, first) => {
+  renderSettings({ [DELETE]: inTurn(first, problem(404, "household-not-found", "No.")) });
   await deleteIt("Apartment");
+  await screen.findByRole("alert");
+
+  await userEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+
   expect(await screen.findByText("Apartment was deleted.")).toBeInTheDocument();
+});
+
+/** Another owner removed Anna, and the household is still there. */
+it("does not say deleted when the first try finds nothing", async () => {
+  renderSettings({ [DELETE]: problem(404, "household-not-found", "No.") });
+
+  await deleteIt("Apartment");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(gone);
+  expect(screen.queryByText("Apartment was deleted.")).not.toBeInTheDocument();
 });
 
 it.each([

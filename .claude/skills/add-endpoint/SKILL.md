@@ -50,7 +50,7 @@ The order is fixed: contract, permission tests, Java, web client, UI. Each step 
 
 - One function per operation in the feature's `*Calls.ts`, such as `web/src/features/members/memberCalls.ts`, returning `Result<T>`: the data, or the server's `Problem`. A role check for hiding controls goes to `web/src/shared/permissions.ts`, such as `mayChangeDetails`.
 - A function that adds something takes the key from `useAddKey`, in `web/src/features/inventory/addKey.ts`, which keeps it for a repeated request and changes it with the contents.
-- A `DELETE` ends with `.then(withoutBody)`, or its success looks like an unexpected answer. When repeating it gives a 404, an earlier try worked: treat it as done.
+- A `DELETE` ends with `.then(withoutBody)`, or its success looks like an unexpected answer. A 404 means that it is done only when an earlier try got no clear answer. At the first try, the person may have lost access.
 - A change to the household's details sends the `version` and only the fields that changed. Member and invitation changes have no version.
 - Use `client` from `web/src/shared/client.ts`; it adds the CSRF header and handles 401. Never call `fetch` directly.
 - Never edit `web/src/generated/`; it comes from the contract.

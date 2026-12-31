@@ -8,9 +8,19 @@ import { listMembers } from "../members/memberCalls";
 import { deleteHousehold, type Household } from "./householdCalls";
 import { deletedState } from "./useDeleted";
 
-/** As a person reads it: several spaces look like one, and a phone adds one at the end. */
+/**
+ * As a person reads and types it. Several spaces look like one, some characters are invisible, and
+ * a phone writes other quotes and dashes than a laptop. Upper and lower case do count.
+ */
 function readable(name: string): string {
-  return name.normalize("NFC").replace(/\s+/gu, " ").trim();
+  return name
+    .normalize("NFKC")
+    .replace(/\u00ad|\u200b|\u2060|\ufeff|\ufe0e|\ufe0f/gu, "")
+    .replace(/[\u2018\u2019\u02bc\u2032]/gu, "'")
+    .replace(/[\u201c\u201d\u201e]/gu, '"')
+    .replace(/[\u2010-\u2015]/gu, "-")
+    .replace(/\s+/gu, " ")
+    .trim();
 }
 
 /** Deletes the household for everyone, after its name was typed. */
@@ -62,6 +72,8 @@ function TypeTheName({ household, onCancel }: { household: Household; onCancel: 
   const field = useRef<HTMLInputElement>(null);
   const focus = useRefocus(form);
   const mounted = useRef(true);
+  // An earlier try got no clear answer, so the household may be gone because of it.
+  const mayBeGone = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -87,8 +99,10 @@ function TypeTheName({ household, onCancel }: { household: Household; onCancel: 
     }
     setSending(true);
     const answer = await deleteHousehold(household.id);
-    // Not found: an earlier try worked, and only its answer was lost.
-    if (answer.ok || answer.problem.code === "household-not-found") {
+    // Not found at the first try means something else: this person is no longer a member.
+    const wasGone =
+      !answer.ok && answer.problem.code === "household-not-found" && mayBeGone.current;
+    if (answer.ok || wasGone) {
       if (mounted.current) {
         void navigate("/", { replace: true, state: deletedState(household) });
       } else {
@@ -100,6 +114,7 @@ function TypeTheName({ household, onCancel }: { household: Household; onCancel: 
       }
       return;
     }
+    if (answer.problem.status === 0 || answer.problem.status >= 500) mayBeGone.current = true;
     setSending(false);
     setFailure(problemMessage(answer.problem));
     focus.refused();
@@ -123,6 +138,10 @@ function TypeTheName({ household, onCancel }: { household: Household; onCancel: 
         id={`${id}-name`}
         value={typed}
         autoComplete="off"
+        // A phone would change what was typed, and upper and lower case count.
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         aria-invalid={isWrong}
         aria-describedby={`${id}-${isWrong ? "wrong" : "lost"}`}
         onChange={(event) => {

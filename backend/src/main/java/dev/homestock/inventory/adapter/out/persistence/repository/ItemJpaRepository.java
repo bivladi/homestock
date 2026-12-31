@@ -50,7 +50,7 @@ public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
     long getItems();
   }
 
-  /** Also removed items. Always in the same order, so that two who lock several never block. */
+  /** Also removed items. Always in the same order, so that two who lock several cannot deadlock. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   List<ItemEntity> findAllLockedByHouseholdIdOrderById(UUID householdId);
 

@@ -60,7 +60,7 @@ There are two demo users, `anna@example.com` and `ben@example.com`, both with th
 9. The tab "Activity" says who did what. Most of it can be undone.
 10. On the tab "Settings", tap "Delete…" as Anna and type the name of the household. It is gone, for Ben as well.
 
-To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 24 hours.
+To see how a new person joins, invite an address that has no account, such as `kim@example.com`, to a household and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 24 hours.
 
 ### Stop it
 
