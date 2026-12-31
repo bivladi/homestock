@@ -1,6 +1,6 @@
 # Phase 1: core domain
 
-Status: approved · 2026-12-29
+Status: approved · 2026-12-29, changed 2026-12-31: going online moved to phase 3
 Parent: [high-level design](../high-level-design.md)
 
 ## 1. What this phase delivers
@@ -9,7 +9,7 @@ A household no longer runs out of things. People tap when they use something, th
 
 **Why:** things ran out at home. The members of a household are willing to tap "used one", but not to type grams or dates. They shop in different shops and mostly online, where a day or more passes between ordering and having.
 
-**Gate:** in the automated end-to-end test, Anna adds an item with a minimum, Ben uses it until it is low, it appears under "To buy", Anna orders it, Ben sees that it is on its way, and after "Arrived" the amount is right and the activity shows who did what. The app is online with test data only.
+**Gate:** in the automated end-to-end test, Anna adds an item with a minimum, Ben uses it until it is low, it appears under "To buy", Anna orders it, Ben sees that it is on its way, and after "Arrived" the amount is right and the activity shows who did what. The app runs in k3s on a developer's computer, and a [runbook](../runbooks/server.md) says how to put it online.
 
 ### Goals
 
@@ -25,7 +25,7 @@ A household no longer runs out of things. People tap when they use something, th
 - Several lists, shops, and what to buy where
 - Reminders by email or push
 - Events sent to Python: they come with their first reader, the agent (Phase 2)
-- Real household data online, backups, automatic deployment (Phase 3)
+- Going online, real household data, backups, automatic deployment (Phase 3)
 
 It would be a failure if keeping the app right became a chore. When in doubt, a feature asks for less typing.
 
@@ -219,7 +219,7 @@ Step 1 adds these conventions to the `add-endpoint` skill, so later endpoints fo
 
 On 2026-12-29 the application of Phase 0 used about 1.6 GB idle and 1.9 GB under light load, in Docker on an ARM Mac without memory limits. Keycloak took the most, about 0.7 GB.
 
-**Then the server:**
+**Then the server**, in phase 3 or whenever the owner wants it:
 
 - The whole application runs on one VM, at its own address, with HTTPS.
 - **Test data only.** Nobody can register, and only test accounts exist, with passwords that are not in the repository. Emails stay in Mailpit, which is not open to the internet. All data may be deleted at any time.
@@ -235,7 +235,7 @@ On 2026-12-29 the application of Phase 0 used about 1.6 GB idle and 1.9 GB under
 | Java integration (Testcontainers) | Two people using the last one at once; two people ordering the same item; a repeated idempotency key; an item that becomes low gets exactly one entry; the amount always equals the sum of its changes; deleting a household leaves nothing behind |
 | Web unit | One tap uses one, undo, suggestions, controls hidden by role |
 | End to end, browser | The gate scenario at 360 px; a VIEWER sees everything and changes nothing |
-| Deployment | The gate scenario against the server; registration is refused; Mailpit is not reachable |
+| Deployment | The gate scenario against k3s on this computer, and later the server; registration is refused; Mailpit is not reachable |
 
 ## 5. Steps
 
@@ -246,7 +246,7 @@ Each step ends in a working state and is reviewed before the next begins.
 | 1. Items and places | Module `inventory`, items with a first amount, places, search and filter, household tabs | A member adds and finds items; a viewer only sees them |
 | 2. Amounts | Used, correct, running low, activity, undo; ADR 7 on the amount and its changes | The amount equals its changes, also when people tap at once |
 | 3. To buy | The list, ordered, arrived, bought, numbers on the home page | The gate scenario passes locally |
-| 4. First deployment | A local test at the size of the server, then the application online with test data; Keycloak's link valid for 24 hours | Memory use is known before a server is ordered; the gate scenario passes online, with HTTPS |
+| 4. First deployment | A local test at the size of the server, the chart and the runbook for it; Keycloak's link valid for 24 hours | Memory use is known before a server is ordered; the gate scenario passes in k3s, with HTTPS |
 | 5. Finish | Deleting a household, README, review of instructions and skills | The gate is met |
 
 ## 6. Decisions confirmed at approval

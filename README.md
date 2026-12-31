@@ -2,7 +2,9 @@
 
 Homestock tracks what a household keeps (food, cleaning supplies, toiletries) across all the places you look after. It shows what you have and where, what is running low or about to expire, and what to buy. You can also ask its AI agent, which proposes changes and makes none until you approve them.
 
-**Status:** early development. The foundation, phase 0 of 4, is complete: you can sign up, create households, invite people by email and manage who has which role. You can also keep a list of items, label them with places, use one with a tap, see who did what and undo it. What runs low appears on a shared "to buy" list, where you order it and let it arrive. The first deployment comes next, and the AI agent after that. See the [roadmap](docs/high-level-design.md#13-roadmap).
+**Status:** early development, phases 0 and 1 of 4 are complete. You can sign up, create households, invite people by email and manage who has which role. You keep a list of items, label them with places, use one with a tap, see who did what and undo it. What runs low appears on a shared "to buy" list, where you order it and let it arrive. The AI agent comes next, and expiry dates later. Homestock is not online yet: you run it on your own computer. See the [roadmap](docs/high-level-design.md#13-roadmap).
+
+<img src="docs/images/to-buy.png" width="300" alt="The tab &quot;To buy&quot; on a phone: three things to buy, and two that somebody has ordered">
 
 ## How it is built
 
@@ -56,6 +58,7 @@ There are two demo users, `anna@example.com` and `ben@example.com`, both with th
 7. Tap `−` next to it as Anna. One is left, so it appears on the tab "To buy".
 8. Tap "Ordered" there as Anna, and say how many. Ben sees who ordered it, and taps "Arrived" when it is there. The amount goes up.
 9. The tab "Activity" says who did what. Most of it can be undone.
+10. On the tab "Settings", tap "Delete…" as Anna and type the name of the household. It is gone, for Ben as well.
 
 To see how a new person joins, invite an address that has no account, such as `kim@example.com`, and choose "Register" after opening the link. Keycloak's email to confirm the address arrives in Mailpit too. Copy its link as well, and open it in the same private window within 24 hours.
 
@@ -67,7 +70,7 @@ If a port is already in use, choose another one, for example `POSTGRES_PORT=5433
 
 ### Run it on a server
 
-The [runbook](docs/runbooks/server.md) says how to run Homestock in k3s on one server, for now with test data only. `just cluster` tries the same on your computer, at https://homestock.localhost:28443.
+The [runbook](docs/runbooks/server.md) says how to run Homestock in k3s on one server, with test data only until there are backups (phase 3). `just cluster` tries the same on your computer, at https://homestock.localhost:28443.
 
 ## Commands
 
