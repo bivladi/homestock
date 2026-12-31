@@ -1,6 +1,6 @@
 # Homestock: high-level design
 
-Status: approved · 2026-12-16, changed 2026-12-29
+Status: approved · 2026-12-16, changed 2026-12-31
 
 This is the starting point for the system: what it does, how it is split, and the decisions that shape it. Detailed designs live in `docs/specs/`, individual decisions in `docs/adr/`.
 
@@ -336,9 +336,9 @@ Each phase ends with a working system that passes its gate.
 | Phase | Scope | Gate |
 |---|---|---|
 | 0. Foundation | Login through every layer, households, members and roles | A user signs in, creates a household and invites a member; CI is green |
-| 1. Core domain | Items, places as labels, amounts with their history, the "to buy" list; a first basic deployment | A household can track amounts and what to buy; module boundaries are checked in CI; the app is online with test data only |
+| 1. Core domain | Items, places as labels, amounts with their history, the "to buy" list; a first basic deployment | A household can track amounts and what to buy; module boundaries are checked in CI; the app runs in k3s on a developer's computer, and a runbook says how to put it online |
 | 2. AI service | Agent, MCP tools, events, approvals, evals | Eval threshold met; no write without approval; no access to other users' data |
-| 3. Production | Google login, rate limits, Argo CD, backups, signed images, tracing, dashboards, alerts | A backup has been restored successfully; one trace runs from click to audit |
+| 3. Production | Going online, Google login, rate limits, Argo CD, backups, signed images, tracing, dashboards, alerts | A backup has been restored successfully; one trace runs from click to audit |
 | 4. Launch | Digests, agent operations dashboard, cost limits, feedback into evals, data export and account deletion | Safe for real users and their data |
 | Later, phase to be decided | Expiry dates, spending and waste, Open Food Facts, `Quantity`, a general audit | Set in the spec of that phase |
 
