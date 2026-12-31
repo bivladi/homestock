@@ -1,13 +1,39 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { byName } from "../../shared/byName";
 import { failureMessage, unwrap } from "../../shared/queries";
 import { CreateHousehold } from "./CreateHousehold";
 import { type HouseholdSummary, listHouseholds } from "./householdCalls";
+import { useDeleted } from "./useDeleted";
 
 export function Home() {
+  const deleted = useDeleted();
+  return (
+    <>
+      {deleted !== undefined && <Deleted name={deleted} />}
+      <Households />
+    </>
+  );
+}
+
+function Deleted({ name }: { name: string }) {
+  const message = useRef<HTMLParagraphElement>(null);
+
+  // The button that was pressed is gone. The focus also makes a screen reader read this.
+  useEffect(() => {
+    message.current?.focus();
+  }, []);
+
+  return (
+    <p ref={message} tabIndex={-1} role="status" className="wraps">
+      {`${name} was deleted.`}
+    </p>
+  );
+}
+
+function Households() {
   const { data: households, error } = useQuery({
     queryKey: ["households"],
     queryFn: async () => unwrap(await listHouseholds()),

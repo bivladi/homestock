@@ -10,6 +10,7 @@ from screens import (
     add_item,
     assert_fits,
     come_back_to_the_tab,
+    delete_household,
     open_tab,
     run_out_and_restock,
     sign_in,
@@ -257,6 +258,30 @@ def test_household_does_not_run_out(
     add_item(anna, "Toilet paper", 2, unit="rolls")
     ben = opened(new_person, "ben@example.com", household)
     run_out_and_restock(anna, ben, household["name"])
+
+
+def test_owner_deletes_the_household(
+    new_person: NewPerson, household: dict[str, Any], mailbox: Mailbox
+) -> None:
+    join_as_ben(household, mailbox, "MEMBER")
+    anna = opened(new_person, "anna@example.com", household)
+    add_item(anna, "Toilet paper", 1)
+    open_tab(anna, "To buy")
+    act_on(anna, "Ordered", "Toilet paper", 8)
+    ben = opened(new_person, "ben@example.com", household, "To buy")
+    expect(ben.get_by_role("list", name="On its way")).to_contain_text("Toilet paper")
+
+    open_tab(anna, "Settings")
+    delete_household(anna, household["name"], members=2)
+
+    expect(anna.get_by_role("link", name=household["name"])).to_have_count(0)
+    come_back_to_the_tab(ben)
+    expect(ben.get_by_role("alert").first).to_have_text(
+        "This household does not exist, or you are not a member of it."
+    )
+    ben.get_by_role("link", name="Your households").click()
+    expect(ben.get_by_role("main")).not_to_contain_text("Loading…")
+    expect(ben.get_by_role("link", name=household["name"])).to_have_count(0)
 
 
 def test_two_people_order_the_same_thing(

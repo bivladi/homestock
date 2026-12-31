@@ -2,7 +2,7 @@
 
 import type { components } from "../../generated/api";
 import { client } from "../../shared/client";
-import { type Result, send } from "../../shared/result";
+import { type Result, send, withoutBody } from "../../shared/result";
 
 export type Household = components["schemas"]["Household"];
 export type HouseholdSummary = components["schemas"]["HouseholdSummary"];
@@ -33,5 +33,13 @@ export async function updateHousehold(
       params: { path: { householdId: id } },
       body: changes,
     }),
+  );
+}
+
+export async function deleteHousehold(id: string): Promise<Result<null>> {
+  return send(
+    client
+      .DELETE("/api/households/{householdId}", { params: { path: { householdId: id } } })
+      .then(withoutBody),
   );
 }

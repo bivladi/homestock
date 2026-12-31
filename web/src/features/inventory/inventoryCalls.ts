@@ -4,7 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { components } from "../../generated/api";
 import { client } from "../../shared/client";
-import { type Result, send } from "../../shared/result";
+import { type Result, send, withoutBody } from "../../shared/result";
 
 export type Household = components["schemas"]["Household"];
 export type Item = components["schemas"]["Item"];
@@ -210,9 +210,4 @@ export async function removePlace(householdId: string, placeId: string): Promise
       })
       .then(withoutBody),
   );
-}
-
-/** Success has no body, which would otherwise look like an unexpected answer. */
-function withoutBody(answer: { error?: unknown; response: Response }) {
-  return { ...answer, data: answer.response.ok ? null : undefined };
 }
