@@ -59,4 +59,8 @@ public interface InvitationJpaRepository extends JpaRepository<InvitationEntity,
   @Modifying
   @Query("update InvitationEntity set tokenHash = :hash where id = :id and status = PENDING")
   int storeTokenHash(UUID id, byte[] hash);
+
+  @Modifying
+  @Query("delete from InvitationEntity i where i.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

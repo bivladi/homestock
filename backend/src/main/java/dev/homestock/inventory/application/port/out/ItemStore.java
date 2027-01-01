@@ -37,4 +37,10 @@ public interface ItemStore {
   Item save(Item item);
 
   void remove(UUID itemId);
+
+  /** Locks every item, also removed ones, until the transaction ends. */
+  void lockAll(UUID householdId);
+
+  /** For deleting the household, after everything that refers to its items. */
+  void removeAll(UUID householdId);
 }

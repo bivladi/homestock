@@ -225,7 +225,7 @@ it("says the member is gone instead of something went wrong", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Remove" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "This household or member no longer exists for you. Reload the page.",
+    "This person is no longer a member. Reload the page.",
   );
 });
 

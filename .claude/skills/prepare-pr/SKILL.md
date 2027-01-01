@@ -11,7 +11,7 @@ Write two files: a short text for the pull request, and a full report that stays
 
 ## Steps
 
-1. Find the plan for this branch in `docs/plans/`. Read its log, `.superpowers/sdd/<plan name>/progress.md`, then the commits since `main`.
+1. Find the plan for this branch in `docs/plans/`. Read its log, `.superpowers/sdd/<plan name>/progress.md`, then the commits since `origin/main`: the local `main` may be old.
 2. Write the **pull request text** from `.github/pull_request_template.md` and save it as `.superpowers/pr/<branch, with / replaced by ->.md`.
    - It is for someone who has not followed the work: what they can do now, and what might surprise them.
    - Keep it under 200 words, with no tables.

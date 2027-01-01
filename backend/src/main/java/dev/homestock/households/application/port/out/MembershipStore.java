@@ -26,4 +26,7 @@ public interface MembershipStore {
   void changeRole(UUID householdId, UUID userId, Role role);
 
   void remove(UUID householdId, UUID userId);
+
+  /** For deleting the household. */
+  void removeAll(UUID householdId);
 }

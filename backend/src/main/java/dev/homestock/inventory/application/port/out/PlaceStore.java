@@ -33,4 +33,7 @@ public interface PlaceStore {
   Place rename(UUID placeId, PlaceName name);
 
   void remove(UUID placeId);
+
+  /** For deleting the household. */
+  void removeAll(UUID householdId);
 }

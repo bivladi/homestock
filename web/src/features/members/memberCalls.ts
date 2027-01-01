@@ -3,7 +3,7 @@
 import type { components } from "../../generated/api";
 import { client } from "../../shared/client";
 import type { Role } from "../../shared/permissions";
-import { type Result, send } from "../../shared/result";
+import { type Result, send, withoutBody } from "../../shared/result";
 
 export type Member = components["schemas"]["Member"];
 
@@ -35,9 +35,6 @@ export async function removeMember(householdId: string, userId: string): Promise
       .DELETE("/api/households/{householdId}/members/{userId}", {
         params: { path: { householdId, userId } },
       })
-      // Success has no body, which would otherwise look like an unexpected answer.
-      .then((answer) =>
-        answer.response.ok ? { ...answer, data: null } : { ...answer, data: undefined },
-      ),
+      .then(withoutBody),
   );
 }

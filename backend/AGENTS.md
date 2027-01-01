@@ -8,9 +8,9 @@ Each folder under `dev.homestock` is a module: `identity`, `households`, `invent
 
 A module that keeps data of a household asks `HouseholdAccess` first, the one input port that `households` publishes. Its exceptions become answers in `CommonProblems`, for the controllers of every module. `inventory`, with items and places, is the example.
 
-An item has an amount and a record of every change of it, which must always agree ([ADR 7](../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). `Effects` says what a change does. The locks are taken in the order household, item, entry of the list, and nothing reads an item or entry before locking it. A tap, an undo and any change of an entry leave out the household. Adding something locks it.
+An item has an amount and a record of every change of it, which must always agree ([ADR 7](../docs/adr/0007-an-amount-and-a-record-of-every-change.md)). `Effects` says what a change does. The locks are taken in the order household, item, entry of the list, and nothing reads an item or entry before locking it. A tap, an undo and any change of an entry leave out the household. Adding something locks it. Deleting the household locks it, then all its items in the order of their ids.
 
-The "to buy" list follows the items: after every change of an item, in the same transaction, the service calls `LowItems.check`, which adds or removes the entry of the app. Whoever writes the entry of an item holds the lock of that item. `households` shows how much there is to buy without knowing the list: it publishes the output port `ToBuyCounts`, and `inventory` implements it.
+The "to buy" list follows the items: after every change of an item, in the same transaction, the service calls `LowItems.check`, which adds or removes the entry of the app. Whoever writes the entry of an item holds the lock of that item. `households` shows how much there is to buy without knowing the list: it publishes the output port `ToBuyCounts`, and `inventory` implements it. Deleting a household works the same way: **a module with data of a household implements `HouseholdContents`** and deletes it there, or the household cannot be deleted. `nothingIsLeft` finds forgotten tables that have a `household_id`.
 
 ## Ports and adapters
 

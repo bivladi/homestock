@@ -24,6 +24,11 @@ export function mayChangeAmounts(role: Role): boolean {
   return role !== "VIEWER";
 }
 
+/** Phase 1, spec 2.7. */
+export function mayDeleteHousehold(role: Role): boolean {
+  return role === "OWNER";
+}
+
 const ROLES: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
 
 /** Most rights first. */

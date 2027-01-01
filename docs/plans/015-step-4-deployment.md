@@ -197,6 +197,8 @@ def test_only_the_link_that_confirms_an_address_lives_long() -> None:
 
 ### Task 8: Online
 
+> **Waits.** On 2026-12-31 the owner moved going online to phase 3. The [runbook](../runbooks/server.md) has the same steps for whoever wants to try it earlier.
+
 Starts when 4a is merged, the images are on GHCR, and the owner has ordered the server and set the two DNS records. The owner types passwords and accepts terms; nothing here creates an account or costs money without them.
 
 - [ ] **Step 1:** Follow the runbook with `issuer: letsencrypt-staging`, so mistakes do not use up the limits of Let's Encrypt. Both certificates are issued. Then `letsencrypt`.

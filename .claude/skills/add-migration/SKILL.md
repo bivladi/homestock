@@ -22,6 +22,7 @@ If `main` gets the same number before you merge, rename yours.
 It fails because the table or column does not exist yet.
 
 - **A new table:** a `*PersistenceIntegrationTest` that extends `DatabaseTest` and inserts rows with `JdbcClient`. Test what the database must refuse even when Java has a bug: a duplicate, an unknown status, a missing parent.
+- **An index:** a test with as many rows as a large household has, next to a much larger one, and a limit in seconds. Run it with and without the index, and leave the index out when it makes no difference. A foreign key without one makes every deletion of the parent read the whole table.
 - **A change to an existing table:** also a test with rows from before the change. Migrate a new empty schema to the previous version (`Flyway.configure()…target("<n-1>")`), insert rows, migrate to the end, and check the rows.
 
 ## 3. Write the SQL

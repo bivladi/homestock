@@ -95,4 +95,9 @@ class InvitationPersistenceAdapter implements InvitationStore {
   public boolean storeTokenHash(UUID invitationId, byte[] hash) {
     return invitations.storeTokenHash(invitationId, hash) == 1;
   }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    invitations.deleteAllOf(householdId);
+  }
 }

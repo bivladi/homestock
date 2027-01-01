@@ -1,13 +1,14 @@
 import { useState } from "react";
 
 import type { Me } from "../../shared/api";
-import { mayChangeDetails } from "../../shared/permissions";
+import { mayChangeDetails, mayDeleteHousehold } from "../../shared/permissions";
 import { Invitations } from "../invitations/Invitations";
 import { Members } from "../members/Members";
+import { DeleteHousehold } from "./DeleteHousehold";
 import { type Household, type HouseholdChanges, updateHousehold } from "./householdCalls";
 import { HouseholdForm } from "./HouseholdForm";
 
-/** The tab "Settings": details, members and invitations. */
+/** The tab "Settings": details, members, invitations and deleting. */
 export function HouseholdSettings({
   household,
   me,
@@ -54,6 +55,7 @@ export function HouseholdSettings({
       )}
       <Members household={household} me={me} />
       <Invitations household={household} />
+      {mayDeleteHousehold(household.role) && <DeleteHousehold household={household} />}
     </>
   );
 }

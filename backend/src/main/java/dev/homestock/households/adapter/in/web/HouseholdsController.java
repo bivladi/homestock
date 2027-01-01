@@ -50,6 +50,12 @@ class HouseholdsController implements HouseholdsApi {
     return ResponseEntity.ok(mapper.household(household));
   }
 
+  @Override
+  public ResponseEntity<Void> deleteHousehold(UUID householdId) {
+    households.delete(userId(), householdId);
+    return ResponseEntity.noContent().build();
+  }
+
   private UUID userId() {
     return currentUser.id();
   }

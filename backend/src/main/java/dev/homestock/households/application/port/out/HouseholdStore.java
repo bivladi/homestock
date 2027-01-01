@@ -37,4 +37,7 @@ public interface HouseholdStore {
    * @return false when there is no such household
    */
   boolean lock(UUID householdId);
+
+  /** Everything that belongs to it must be gone. */
+  void remove(UUID householdId);
 }

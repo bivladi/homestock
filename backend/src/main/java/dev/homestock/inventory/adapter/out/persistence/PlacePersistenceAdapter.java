@@ -88,4 +88,9 @@ class PlacePersistenceAdapter implements PlaceStore {
     return items.countByPlace(householdId).stream()
         .collect(Collectors.toMap(PlaceCount::getPlaceId, PlaceCount::getItems));
   }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    places.deleteAllOf(householdId);
+  }
 }

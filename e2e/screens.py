@@ -55,6 +55,16 @@ def invite(page: Page, email: str, role: str) -> None:
     expect(page.get_by_role("status")).to_have_text(f"Invited {email}.")
 
 
+def delete_household(page: Page, name: str, members: int) -> None:
+    """On the tab "Settings" of its owner. Ends on the home page."""
+    page.get_by_role("button", name="Delete…").click()
+    expect(page.get_by_text(f"for all {members} members")).to_be_visible()
+    assert_fits(page)
+    page.get_by_label("Type the name").fill(name)
+    page.get_by_role("button", name="Delete for good").click()
+    expect(page.get_by_role("status")).to_have_text(f"{name} was deleted.")
+
+
 def act_on(page: Page, action: str, name: str, quantity: int | None = None) -> None:
     """Orders, buys, or lets arrive on the tab "To buy". A counted item needs a number."""
     page.get_by_role("button", name=f"{action}: {name}").click()

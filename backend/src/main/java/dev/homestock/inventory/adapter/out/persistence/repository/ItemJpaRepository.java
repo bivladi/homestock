@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
@@ -48,4 +49,12 @@ public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
 
     long getItems();
   }
+
+  /** Also removed items. Always in the same order, so that two who lock several cannot deadlock. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  List<ItemEntity> findAllLockedByHouseholdIdOrderById(UUID householdId);
+
+  @Modifying
+  @Query("delete from ItemEntity e where e.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

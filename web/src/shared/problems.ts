@@ -5,8 +5,8 @@ import type { Problem } from "./client";
 const messages: Record<string, string> = {
   "version-conflict": "Someone else changed this first. Reload to see the latest version.",
   "not-allowed": "Your role does not allow this.",
-  "household-not-found": "This household or member no longer exists for you. Reload the page.",
-  "member-not-found": "This household or member no longer exists for you. Reload the page.",
+  "household-not-found": "This household does not exist, or you are not a member of it.",
+  "member-not-found": "This person is no longer a member. Reload the page.",
   // The request may have arrived even though the answer did not.
   unreachable:
     "The server could not be reached. Check your connection, then reload the page to see what was saved.",

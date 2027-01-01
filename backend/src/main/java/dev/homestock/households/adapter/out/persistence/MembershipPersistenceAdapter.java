@@ -59,4 +59,9 @@ class MembershipPersistenceAdapter implements MembershipStore {
   public void remove(UUID householdId, UUID userId) {
     memberships.deleteById(new MembershipId(householdId, userId));
   }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    memberships.deleteAllOf(householdId);
+  }
 }

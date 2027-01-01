@@ -3,7 +3,7 @@
 import type { components } from "../../generated/api";
 import { client } from "../../shared/client";
 import type { Role } from "../../shared/permissions";
-import { type Result, send } from "../../shared/result";
+import { type Result, send, withoutBody } from "../../shared/result";
 
 export type PendingInvitation = components["schemas"]["PendingInvitation"];
 export type InvitationPreview = components["schemas"]["InvitationPreview"];
@@ -38,10 +38,7 @@ export async function revokeInvitation(
       .DELETE("/api/households/{householdId}/invitations/{invitationId}", {
         params: { path: { householdId, invitationId } },
       })
-      // Success has no body, which would otherwise look like an unexpected answer.
-      .then((answer) =>
-        answer.response.ok ? { ...answer, data: null } : { ...answer, data: undefined },
-      ),
+      .then(withoutBody),
   );
 }
 

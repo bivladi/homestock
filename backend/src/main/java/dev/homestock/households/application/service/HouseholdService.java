@@ -5,7 +5,9 @@ import dev.homestock.households.application.port.in.command.ChangeHousehold;
 import dev.homestock.households.application.port.in.command.CreateHousehold;
 import dev.homestock.households.application.port.in.view.HouseholdSummaryView;
 import dev.homestock.households.application.port.in.view.HouseholdView;
+import dev.homestock.households.application.port.out.HouseholdContents;
 import dev.homestock.households.application.port.out.HouseholdStore;
+import dev.homestock.households.application.port.out.InvitationStore;
 import dev.homestock.households.application.port.out.MembershipStore;
 import dev.homestock.households.application.port.out.ToBuyCounts;
 import dev.homestock.households.domain.enums.Action;
@@ -34,17 +36,23 @@ class HouseholdService implements ManageHouseholds {
 
   private final HouseholdStore households;
   private final MembershipStore memberships;
+  private final InvitationStore invitations;
   private final ToBuyCounts toBuyCounts;
+  private final List<HouseholdContents> contents;
   private final HouseholdViews views;
 
   HouseholdService(
       HouseholdStore households,
       MembershipStore memberships,
+      InvitationStore invitations,
       ToBuyCounts toBuyCounts,
+      List<HouseholdContents> contents,
       HouseholdViews views) {
     this.households = households;
     this.memberships = memberships;
+    this.invitations = invitations;
     this.toBuyCounts = toBuyCounts;
+    this.contents = contents;
     this.views = views;
   }
 
@@ -105,6 +113,22 @@ class HouseholdService implements ManageHouseholds {
             details.currency(),
             change.version() + 1,
             household.role()));
+  }
+
+  @Override
+  @Transactional
+  public void delete(UUID userId, UUID householdId) {
+    // Before reading the role, so that nobody joins, leaves or adds something from here on.
+    households.lock(householdId);
+    var role = memberships.roleOf(householdId, userId).orElseThrow(HouseholdNotFoundException::new);
+    if (!Permissions.allows(role, Action.DELETE)) {
+      throw new NotAllowedException(Action.DELETE);
+    }
+    contents.forEach(module -> module.deleteAll(householdId));
+    invitations.removeAll(householdId);
+    memberships.removeAll(householdId);
+    households.remove(householdId);
+    log.info("Household {} deleted by user {}", householdId, userId);
   }
 
   private static List<String> changedFields(Household before, HouseholdDetails after) {

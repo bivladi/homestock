@@ -104,4 +104,9 @@ class ItemChangePersistenceAdapter implements ItemChangeStore {
         new ItemChangeEntity(householdId, item.id(), ChangeKind.REMOVED, userId)
             .withAmount(null, item.amount()));
   }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    changes.deleteAllOf(householdId);
+  }
 }

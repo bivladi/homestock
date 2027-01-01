@@ -93,4 +93,9 @@ class EntryPersistenceAdapter implements EntryStore {
     // Now, because Hibernate would write other changes first, and an item has one open entry.
     entries.flush();
   }
+
+  @Override
+  public void removeAll(UUID householdId) {
+    entries.deleteAllOf(householdId);
+  }
 }

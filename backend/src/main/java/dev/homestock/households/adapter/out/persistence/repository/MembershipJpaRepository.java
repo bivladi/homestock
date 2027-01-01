@@ -7,6 +7,7 @@ import dev.homestock.households.domain.model.Member;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface MembershipJpaRepository extends JpaRepository<MembershipEntity, MembershipId> {
@@ -32,4 +33,8 @@ public interface MembershipJpaRepository extends JpaRepository<MembershipEntity,
   boolean hasMemberWithEmail(UUID householdId, String email);
 
   long countByIdHouseholdIdAndRole(UUID householdId, Role role);
+
+  @Modifying
+  @Query("delete from MembershipEntity m where m.id.householdId = :householdId")
+  void deleteAllOf(UUID householdId);
 }

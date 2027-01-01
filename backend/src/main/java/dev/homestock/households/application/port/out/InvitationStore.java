@@ -52,4 +52,7 @@ public interface InvitationStore {
    * @return false when the invitation is no longer pending
    */
   boolean storeTokenHash(UUID invitationId, byte[] hash);
+
+  /** For deleting the household. */
+  void removeAll(UUID householdId);
 }

@@ -27,3 +27,8 @@ export async function send<T>(
     return { ok: false, problem: { title: "No answer", status: 0, code: "unreachable" } };
   }
 }
+
+/** For a DELETE. Success has no body, which would otherwise look like an unexpected answer. */
+export function withoutBody(answer: { error?: unknown; response: Response }) {
+  return { ...answer, data: answer.response.ok ? null : undefined };
+}

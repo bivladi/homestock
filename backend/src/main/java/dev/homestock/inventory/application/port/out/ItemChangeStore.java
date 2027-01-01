@@ -58,4 +58,7 @@ public interface ItemChangeStore {
   List<ItemChange> list(UUID householdId, @Nullable UUID itemId, @Nullable UUID before, int limit);
 
   void removed(UUID householdId, Item item, UUID userId);
+
+  /** For deleting the household. */
+  void removeAll(UUID householdId);
 }
